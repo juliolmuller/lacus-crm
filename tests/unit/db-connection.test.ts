@@ -36,6 +36,18 @@ describe('withExplicitSslMode', () => {
     },
   );
 
+  it('não mexe em URL que opta por uselibpqcompat=true', () => {
+    const compat = `${BASE}?uselibpqcompat=true&sslmode=require`;
+
+    expect(withExplicitSslMode(compat)).toBe(compat);
+    expect(withExplicitSslMode(`${BASE}?sslmode=require&uselibpqcompat=true`)).toBe(
+      `${BASE}?sslmode=require&uselibpqcompat=true`,
+    );
+    expect(withExplicitSslMode(`${BASE}?uselibpqcompat=false&sslmode=require`)).toBe(
+      `${BASE}?uselibpqcompat=false&sslmode=verify-full`,
+    );
+  });
+
   it('não mexe em URL sem query ou sem sslmode', () => {
     const local = 'postgres://postgres:postgres@localhost:5432/lacus';
 

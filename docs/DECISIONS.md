@@ -306,7 +306,7 @@ Consequências:
 
 Contexto: o primeiro deploy depois do PR #21 imprimiu, no passo de migrations, o `SECURITY WARNING` do `pg`: `prefer`, `require` e `verify-ca` são aliases de `verify-full` no `pg@8`, e o `pg@9` passa a tratá-los com a semântica da libpq (criptografa, mas não verifica o certificado). A URL vem da integração do Neon, que não deve ser editada à mão.
 
-Decisão: `withExplicitSslMode` (`src/lib/db/connection.ts`) troca `prefer`/`require`/`verify-ca` por `verify-full` na string de conexão de todo `pg`/`NeonPool` do app e dos scripts (`migrations.ts`, `rollback.ts`, `db/index.ts`, `drizzle.config.ts`). A troca é textual, só na query string, sem parse da URL. As variáveis de ambiente ficam intactas; `uselibpqcompat=true` foi rejeitado (enfraquece a verificação). Sem `sslmode` na URL, o SSL não é forçado (Postgres local segue como está).
+Decisão: `withExplicitSslMode` (`src/lib/db/connection.ts`) troca `prefer`/`require`/`verify-ca` por `verify-full` na string de conexão de todo `pg`/`NeonPool` do app e dos scripts (`migrations.ts`, `rollback.ts`, `db/index.ts`, `drizzle.config.ts`). A troca é textual, só na query string, sem parse da URL. As variáveis de ambiente ficam intactas; `uselibpqcompat=true` foi rejeitado como solução (enfraquece a verificação), mas uma URL que já o traz fica intacta, por ser uma escolha explícita. Sem `sslmode` na URL, o SSL não é forçado (Postgres local segue como está).
 
 Consequências:
 
