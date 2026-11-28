@@ -301,3 +301,15 @@ Consequências:
 - O lock exige a URL direta (unpooled) e a variável precisa estar exposta ao build em Production. O Neon por TCP depende de `sslmode=require` na URL, como já era no `drizzle-kit migrate`.
 - Aplicar a `0005` no banco de produção continua sendo um passo manual do dono. Se ainda estiver pendente, o primeiro build de Production depois do merge falha com a mensagem de migration manual; é intencional.
 - Não foi possível exercitar o build real da Vercel (Preview ou Production) a partir do ambiente do agente; o que foi verificado está no PR.
+
+## Modo TLS explícito nas conexões pg (28/11/2026)
+
+Contexto: o primeiro deploy depois do PR #21 imprimiu, no passo de migrations, o `SECURITY WARNING` do `pg`: `prefer`, `require` e `verify-ca` são aliases de `verify-full` no `pg@8`, e o `pg@9` passa a tratá-los com a semântica da libpq (criptografa, mas não verifica o certificado). A URL vem da integração do Neon, que não deve ser editada à mão.
+
+Decisão: `withExplicitSslMode` (`src/lib/db/connection.ts`) troca `prefer`/`require`/`verify-ca` por `verify-full` na string de conexão de todo `pg`/`NeonPool` do app e dos scripts (`migrations.ts`, `rollback.ts`, `db/index.ts`, `drizzle.config.ts`). A troca é textual, só na query string, sem parse da URL. As variáveis de ambiente ficam intactas; `uselibpqcompat=true` foi rejeitado como solução (enfraquece a verificação), mas uma URL que já o traz fica intacta, por ser uma escolha explícita. Sem `sslmode` na URL, o SSL não é forçado (Postgres local segue como está).
+
+Consequências:
+
+- Mesmo TLS de hoje, sem o aviso, e o upgrade para o `pg@9` não enfraquece a verificação.
+- Um Postgres com certificado autoassinado e `sslmode=require` falha, como já falhava no `pg@8`; para aceitá-lo, use `sslmode=no-verify` de forma explícita.
+- Só dá para confirmar o fim do aviso no log do primeiro build de Production depois do merge (Preview não migra).

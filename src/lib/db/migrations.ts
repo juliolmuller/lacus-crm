@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { Client, type ClientBase } from 'pg';
 import { z } from 'zod';
 
+import { withExplicitSslMode } from './connection';
+
 const journalSchema = z.object({
   entries: z.array(z.object({ idx: z.number(), tag: z.string(), when: z.number() })),
 });
@@ -136,7 +138,7 @@ export async function checkMigrationStatus(
   try {
     // A construção também pode lançar (URL malformada), então fica dentro do try.
     client = new Client({
-      connectionString: url,
+      connectionString: withExplicitSslMode(url),
       connectionTimeoutMillis: timeoutMs,
       query_timeout: timeoutMs,
     });
@@ -255,7 +257,7 @@ export async function runMigrations(opts: {
   url: string;
 }): Promise<string[]> {
   const { url, folder = './drizzle', deploy, lockTimeoutMs = 120_000 } = opts;
-  const client = new Client({ connectionString: url });
+  const client = new Client({ connectionString: withExplicitSslMode(url) });
 
   client.on('error', () => {});
   await client.connect();
