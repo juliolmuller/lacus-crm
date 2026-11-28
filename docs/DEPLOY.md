@@ -41,6 +41,8 @@ Tecnicamente tudo cabe no Hobby: funções com `maxDuration = 60` (limite do Hob
 
    Histórico: a suspeita da issue #11 (26/11/2026) era que o código com `ticketPoints` em inglês foi ao ar antes da `0005` no Neon, e `crm_update_lead` e `crm_save_diagnosis` falharam ao ler a configuração antiga (causa provável, não confirmada em produção). A [issue #17](https://github.com/juliolmuller/lacus-crm/issues/17) fechou essa lacuna: o deploy aplica o que for seguro e para, com instruções, no que exige passo manual. A `0005`, se ainda estiver pendente, falha o primeiro build de Production depois do merge (veja o passo 9); é o comportamento esperado.
 
+   **Modo TLS do Postgres.** As URLs do Neon trazem `sslmode=require`; o código troca `prefer`/`require`/`verify-ca` por `sslmode=verify-full` (`src/lib/db/connection.ts`), que é o que o `pg@8` já fazia, para o log do build não mostrar o `SECURITY WARNING` do `pg` e o upgrade para o `pg@9` não enfraquecer a verificação. Não edite as variáveis da integração para isso. Se o aviso voltar no log, alguma conexão nova não passa pelo helper.
+
    **Pulo de emergência.** Se o passo automático estiver bloqueando um deploy urgente (por exemplo, para reverter código), defina `SKIP_DB_MIGRATIONS=1` em Production e faça o redeploy: o build imprime `ATENÇÃO: migrations puladas por SKIP_DB_MIGRATIONS` e segue sem migrar. **Remova a variável depois**, ou nenhum deploy volta a migrar.
 
    **Rollback.** `bun run db:rollback 1` (usa `drizzle/down/*.down.sql`), com a URL unpooled de produção, ou restaure o branch de backup do Neon. O "instant rollback" da Vercel volta o código, **não** desfaz migrations: se o código antigo não tolera o schema novo, desfaça a migration antes.

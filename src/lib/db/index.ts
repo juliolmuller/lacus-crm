@@ -7,6 +7,7 @@ import { Pool as PgPool } from 'pg';
 
 import { getEnv } from '@/lib/env';
 
+import { withExplicitSslMode } from './connection';
 import * as schema from './schema';
 
 /**
@@ -17,9 +18,10 @@ export const isNeon = (url: string): boolean => new URL(url).hostname.endsWith('
 
 function create() {
   const url = getEnv().DATABASE_URL;
+  const conn = withExplicitSslMode(url);
   const pool = isNeon(url)
-    ? new NeonPool({ connectionString: url })
-    : new PgPool({ connectionString: url });
+    ? new NeonPool({ connectionString: conn })
+    : new PgPool({ connectionString: conn });
 
   attachDatabasePool(pool);
 
