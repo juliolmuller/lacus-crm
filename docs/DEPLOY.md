@@ -140,7 +140,7 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
 - [ ] `POST /api/jobs/followups` (passo 6) responde 200.
 - [ ] No celular: instalar o app (Android: menu "Instalar app"; iOS: Compartilhar > Adicionar à Tela de Início); abrir offline mostra `/~offline` com os dados do último snapshot.
 - [ ] Uma execução manual da rotina (`docs/ROTINA.md`): item da Fila vira "Concluído" e o painel de uso da API conta as requisições.
-- [ ] Web Analytics (depois de habilitar no passo 7.1), com o console aberto em `/login` e `/privacidade`: `/_vercel/insights/script.js` carrega, um POST para `/_vercel/insights/view` sai com a URL sem parâmetros (confira também o referrer no payload), nenhum erro de CSP; numa página interna (`/leads`) nenhum evento é enviado; o evento aparece na aba Analytics.
+- [ ] Web Analytics (após habilitar no passo 7.1), com o console aberto em `/login` e `/privacidade`: o script do Analytics carrega (por padrão `/_vercel/insights/script.js`; confira na aba Rede o caminho que o deploy realmente usa, porque a Vercel pode injetar um caminho próprio do projeto) e um POST de pageview sai com a URL sem parâmetros e sem referrer com caminho (no máximo a origem); não há erro de CSP. Numa página interna (`/leads`) nenhum evento é enviado. O evento aparece na aba Analytics. Se o caminho real não for `/_vercel/insights/*`, ajuste a exclusão em `src/proxy.ts` e a regra `NEVER` em `src/lib/pwa/cache-rules.ts`.
 - [ ] Vercel > Logs sem erros 5xx depois dessas chamadas.
 
 ## 9. Problemas conhecidos

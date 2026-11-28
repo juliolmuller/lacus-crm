@@ -244,7 +244,7 @@ Confirme o caminho exato da callback na doc do Better Auth.
 - **`/api/mcp` e `/api/v1/*`**: `Authorization: Bearer <PAT>` (MCP também aceita token OAuth, ver PLAN D1); hash + busca em `api_tokens` (não revogado, não expirado) + checagem de escopo; `last_used_at` com throttle de 1×/min; rate limit por token (120 req/min) em memória com fallback no banco. 401 sem token, 403 com escopo insuficiente.
 - **`/api/jobs/*`**: `Authorization: Bearer ${CRON_SECRET}` **ou** PAT com escopo `write`.
 - **Server Actions**: proteção de origem padrão do Next. Nenhuma ação aceita `lead_id` sem checar a existência.
-- **Headers de segurança**: CSP com nonce (verificar o padrão atual do Next), `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` mínima.
+- **Headers de segurança**: CSP com nonce (verificar o padrão atual do Next), `X-Content-Type-Options`, `Referrer-Policy: strict-origin` (só a origem, mesmo entre páginas do app: o Web Analytics lê `document.referrer`) e `Permissions-Policy` mínima.
 - **Logs**: não registram corpo de request com dados de lead nem tokens.
 
 ## 6. Telas e comportamento

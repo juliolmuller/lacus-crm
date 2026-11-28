@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, publicMetadata, RESPONSIBLE, UPDATED_AT } from '../site';
+import { CONTACT_EMAIL, PRIVACY_UPDATED_AT, publicMetadata, RESPONSIBLE } from '../site';
 
 export const metadata = publicMetadata(
   '/privacidade',
@@ -12,7 +12,7 @@ export default function PrivacidadePage(): React.JSX.Element {
   return (
     <>
       <h1>Política de Privacidade</h1>
-      <p className="text-text-muted">Última atualização: {UPDATED_AT}</p>
+      <p className="text-text-muted">Última atualização: {PRIVACY_UPDATED_AT}</p>
 
       <h2>1. Quem é o responsável</h2>
       <p>
@@ -105,11 +105,13 @@ export default function PrivacidadePage(): React.JSX.Element {
       </ul>
       <p>
         Esses prestadores podem processar dados fora do Brasil, conforme as políticas de cada um. As
-        métricas de visitas usam o Vercel Web Analytics, sem cookies e sem identificar quem visita:
-        registram só o endereço da página pública (sem parâmetros), o país, o tipo de dispositivo, o
-        navegador e a origem da visita. As telas internas do app, os leads e qualquer dado
-        cadastrado nunca são enviados. O app não usa outras ferramentas de analytics, rastreamento
-        ou publicidade.
+        métricas de visitas usam o Vercel Web Analytics, sem cookies: o visitante é reconhecido
+        apenas por um código temporário gerado a partir da requisição, que a Vercel renova a cada
+        dia, e não é identificado pelo nome. Cada visita registra o endereço da página pública (sem
+        parâmetros), a data e a hora, a origem da visita (referrer), o país, a região e a cidade
+        aproximados, o tipo de dispositivo, o sistema operacional e o navegador. As telas internas
+        do app, os leads e qualquer dado cadastrado nunca são enviados. O app não usa outras
+        ferramentas de analytics, rastreamento ou publicidade.
       </p>
 
       <h2>6. Uso de dados das APIs do Google</h2>
