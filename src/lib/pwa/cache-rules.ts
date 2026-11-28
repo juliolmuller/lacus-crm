@@ -10,6 +10,7 @@ const NEVER = [
   /^\/api\/jobs(\/|$)/,
   /^\/api\/google(\/|$)/,
   /^\/\.well-known(\/|$)/,
+  /^\/_vercel(\/|$)/, // Web Analytics da Vercel
 ];
 
 export const SNAPSHOT_PATH = '/api/offline/snapshot';

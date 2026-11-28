@@ -2,7 +2,7 @@ import { type Metadata } from 'next';
 
 export const RESPONSIBLE = 'Júlio do Lago Müller';
 export const CONTACT_EMAIL = 'juliodolago@gmail.com';
-export const UPDATED_AT = '21 de novembro de 2026';
+export const UPDATED_AT = '28 de novembro de 2026';
 
 /**
  * Metadados das páginas públicas; URLs absolutas derivam de

@@ -4,8 +4,10 @@ import { type Metadata, type Viewport } from 'next';
 import { headers } from 'next/headers';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
+import { WebAnalytics } from '@/components/analytics/web-analytics';
 import { PwaProvider } from '@/components/pwa/pwa-provider';
 import { Toaster } from '@/components/ui/toaster';
+import { analyticsEnabled } from '@/lib/analytics/before-send';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -55,6 +57,7 @@ export default async function RootLayout({
           <NuqsAdapter>{children}</NuqsAdapter>
         </PwaProvider>
         <Toaster />
+        {analyticsEnabled(process.env) && <WebAnalytics />}
       </body>
     </html>
   );

@@ -46,3 +46,43 @@ test('/design-system abre atrás do login e mostra a marca', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Marca' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Botões' })).toBeVisible();
 });
+
+test('login e páginas públicas sem erros de console, sem violação de CSP e sem Web Analytics local', async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const insights: string[] = [];
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('request', (request) => {
+    if (request.url().includes('/_vercel/insights')) insights.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cspViolations: string[] };
+
+    w.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      w.__cspViolations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+
+  for (const path of ['/login', '/privacidade']) {
+    await page.goto(path);
+    await expect(page.getByRole('main')).toBeVisible();
+    // dá tempo de a hidratação e de scripts tardios rodarem antes de checar
+    await page.waitForLoadState('networkidle');
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __cspViolations: string[] }).__cspViolations,
+      ),
+    ).toEqual([]);
+  }
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  expect(insights).toEqual([]);
+});

@@ -97,11 +97,19 @@ export default function PrivacidadePage(): React.JSX.Element {
       <ul>
         <li>Vercel Inc.: hospedagem do app, execução das funções, logs técnicos e login;</li>
         <li>Neon (Databricks, Inc.): hospedagem do banco de dados;</li>
+        <li>
+          Vercel Inc. (Web Analytics): métricas anônimas de visitas às páginas públicas (Sobre,
+          Política de Privacidade, Termos de Uso e Entrar);
+        </li>
         <li>Google LLC: o próprio Google Agenda, onde os eventos são criados.</li>
       </ul>
       <p>
-        Esses prestadores podem processar dados fora do Brasil, conforme as políticas de cada um. O
-        app não usa ferramentas de analytics, rastreamento ou publicidade.
+        Esses prestadores podem processar dados fora do Brasil, conforme as políticas de cada um. As
+        métricas de visitas usam o Vercel Web Analytics, sem cookies e sem identificar quem visita:
+        registram só o endereço da página pública (sem parâmetros), o país, o tipo de dispositivo, o
+        navegador e a origem da visita. As telas internas do app, os leads e qualquer dado
+        cadastrado nunca são enviados. O app não usa outras ferramentas de analytics, rastreamento
+        ou publicidade.
       </p>
 
       <h2>6. Uso de dados das APIs do Google</h2>

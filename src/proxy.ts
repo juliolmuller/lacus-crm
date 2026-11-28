@@ -61,10 +61,10 @@ export function proxy(request: NextRequest): NextResponse<unknown> {
 }
 
 export const config = {
-  // Fora: assets estáticos, ícones da marca e o service worker.
+  // Fora: assets estáticos, ícones da marca, o service worker e o Web Analytics da Vercel (`/_vercel/*`).
   matcher: [
     {
-      source: '/((?!_next/static|_next/image|brand/|favicon.ico|sw.js|robots.txt).*)',
+      source: '/((?!_next/static|_next/image|_vercel/|brand/|favicon.ico|sw.js|robots.txt).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
