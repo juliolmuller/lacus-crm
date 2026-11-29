@@ -119,7 +119,7 @@ Implemente exatamente estes nomes e tipos. Os campos marcados com ➕ são acré
 - `place_id text unique null`, `maps_category text`, `address text`, `digital_signals text`, `business_summary text`, `pitch text`
 - `priority int null`, `session_url text null`, `do_not_contact bool not null default false`, `source_sheet text`
 - `created_at timestamptz default now()`, `updated_at timestamptz default now()`
-- ➕ `phone_e164 text` (normalizado, `+55DDDNUMERO`), `name_normalized text` (minúsculas, sem acento; usado na busca e na deduplicação), `score_breakdown jsonb`, `score_computed_at timestamptz`, `contact_status_changed_at timestamptz`, `do_not_contact_reason text`, `do_not_contact_at timestamptz`, `data_source text` (`google_places|import_sheet|manual|mcp`)
+- ➕ `phone_e164 text` (normalizado, `+55DDDNUMERO`), `name_normalized text` (minúsculas, sem acento; usado na busca e na deduplicação), `score_breakdown jsonb`, `score_computed_at timestamptz`, `contact_status_changed_at timestamptz`, `do_not_contact_reason text`, `do_not_contact_at timestamptz`, `origin lead_origin NOT NULL DEFAULT 'unknown'` (origem do lead: `prospecting_automatic` Prospecção (automática), `prospecting_manual` Prospecção (manual), `referral` Indicação de outros clientes, `getninjas` GetNinjas, `website` Site, `instagram` Instagram, `other` Outro, `unknown` Não informada). A coluna antiga `data_source text` está **obsoleta**: continua no banco só por expand/contract, nenhum código a lê ou grava, e será removida numa migration futura (docs/DECISIONS.md, "Origem do lead")
 
 **`prospecting_queue`**: `position int pk`, `region_id fk`, `niche_id fk`, `status queue_status` (enum `pending|done|error`), `executed_at timestamptz null`, `leads_added int default 0`, `notes text`. ➕ `sort_order int not null` (ordem de execução; reordenar mexe aqui e **nunca** em `position`), `skipped_at timestamptz null`, `claimed_at timestamptz null` (lease de 30 min), `attempts int default 0`, `unique(region_id, niche_id)`.
 
@@ -275,21 +275,22 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 
 - **Tabela** virtualizada com paginação server-side (cursor, 50 por página) e estado na URL: busca, filtros, ordenação e colunas visíveis.
   - Colunas padrão: Score (badge), Nome, Nicho, Região, Status, Site, Nota/Avaliações, WhatsApp, Próxima ação, Último contato, Prioridade.
-- **Filtros**: status (multi), nicho, região, faixa de score, situação do site, tem WhatsApp, `do_not_contact` (padrão: ocultar); com/sem deal aberto, com lembrete atrasado, data de inclusão, `data_source`. **Filtros salvos** (`saved_views`) aparecem como abas.
+- **Filtros**: status (multi), nicho, região, faixa de score, situação do site, tem WhatsApp, `do_not_contact` (padrão: ocultar); com/sem deal aberto, com lembrete atrasado, data de inclusão e **origem** (as 8 opções fixas; parâmetro `origin` na URL). **Filtros salvos** (`saved_views`) aparecem como abas.
 - **Busca**: `name_normalized` por trigram, telefone por dígitos, Instagram, bairro.
 - **Edição inline mínima**: Status, Próxima ação e Prioridade, com feedback otimista e toast de erro com rollback.
-- **Drawer de detalhe** (no mobile, rota cheia em `/leads/[id]`), com abas: **Resumo** (dados, score com breakdown, pitch, resumo do negócio), **Interações** (linha do tempo e criação rápida), **Negociação**, **Lembretes**, **Dados** (todos os 39 campos editáveis, mais a origem dos dados).
+- **Drawer de detalhe** (no mobile, rota cheia em `/leads/[id]`), com abas: **Resumo** (dados, score com breakdown, pitch, resumo do negócio), **Interações** (linha do tempo e criação rápida), **Negociação**, **Lembretes**, **Dados** (todos os 40 campos editáveis, incluindo a Origem, mais os metadados somente leitura). A origem também aparece como fato na aba Resumo.
 - **Ações rápidas** (barra fixa no drawer): Abrir no Maps; WhatsApp (`https://wa.me/<e164 sem +>?text=<modelo renderizado>`); Instagram; Ligar (`tel:`); Copiar pitch; Copiar mensagem; Abrir sessão do Claude (`session_url`) e Editar link da sessão; Criar negociação; Criar lembrete; **Marcar "Não contatar"** (dialog com motivo). Depois de abrir o WhatsApp, o app pergunta "Registrar como abordado?". Se sim, cria a interação `outbound`/`whatsapp`, muda o status e aplica as regras.
-- **Criar lead**: formulário com validação. Antes de salvar, checa duplicata por `place_id`, `phone_e164` e `name_normalized` + região, e oferece "Abrir existente".
-- **Importação CSV** (`/leads/importar`): 1. Upload. 2. Mapeamento automático pelos 39 cabeçalhos (da coluna A à AM), em inglês ou nos de pt-BR da planilha original, editável. 3. **Dry-run** com contagem de criar/atualizar/ignorar/erro, prévia de 20 linhas e relatório baixável. 4. Confirmação.
+- **Criar lead**: formulário com validação e **Origem** obrigatória (pré-selecionada em "Prospecção (manual)"). Antes de salvar, checa duplicata por `place_id`, `phone_e164` e `name_normalized` + região, e oferece "Abrir existente".
+- **Importação CSV** (`/leads/importar`): 1. Upload. 2. Mapeamento automático pelos 40 cabeçalhos (da coluna A à AN), em inglês ou nos de pt-BR da planilha original, editável. 3. **Dry-run** com contagem de criar/atualizar/ignorar/erro, prévia de 20 linhas e relatório baixável. 4. Confirmação.
   - **Conversões**: "Sim"/vazio → bool; "Não tem" → `none`, "Só rede social" → `social_only`, "Ruim" → `bad`; nota com vírgula → numeric; `dd/mm/aaaa` → date; "Cidade / bairro" → `regions` pelo label (ex.: "Xaxim, Curitiba/PR" → `PR - Curitiba - Xaxim`), criando a região se não existir; "Ticket do nicho" serve só para conferir com `niches.ticket` (divergência entra no relatório).
   - O score é **recalculado**, e o relatório lista as divergências em relação ao score da planilha.
   - Upsert por `id`, depois por `place_id`.
+  - **Origem**: a tela pede a "Origem dos leads novos" do lote (padrão "Não informada"), que vale para os leads criados sem a coluna `Origin`/`Origem`. A coluna é opcional e por linha: aceita a chave (`referral`) ou o rótulo pt-BR, sem distinguir acento nem caixa; valor preenchido vence a origem do lote e também atualiza leads existentes; célula vazia é ignorada; valor desconhecido é erro da linha (`Origem: origem desconhecida "x"`). `scripts/import-data.ts` usa `unknown`.
   - **Modo "somente novos"** (`--insert-only` nos scripts, caixa de seleção na tela, **padrão em produção**): ignora leads que já existem.
   - **Histórico**: para cada lead com "Data do contato" preenchida, crie uma interação `outbound` (`created_by='import'`, às 12:00 `America/Sao_Paulo`, canal e resumo vindos de Canal e Resposta ou objeção). Crie deal para leads em `negotiating`, `client` ou `lost`, ou com valor de proposta (e para Top leads, ver PLAN D4). Não crie lembretes a partir de "Próxima ação".
   - **Top leads sobrepõe**: `priority`, `session_url` e, quando divergir, o status (o do Top leads vence). `do_not_contact` só é aplicado depois de uma lista de casos ser confirmada pelo Júlio.
   - Importadores equivalentes para Nichos, Cidades/Regiões, Fila, Uso da API e Top leads.
-- **Exportação CSV**: os 39 cabeçalhos em inglês (a importação ainda aceita os de pt-BR), UTF-8 com BOM, separador `;` ou `,`, respeitando os filtros atuais.
+- **Exportação CSV**: os 40 cabeçalhos em inglês (o último é `Origin`, exportado como o rótulo pt-BR, inclusive "Não informada", para reimportar sem perdas) (a importação ainda aceita os de pt-BR), UTF-8 com BOM, separador `;` ou `,`, respeitando os filtros atuais.
 
 ### 6.3 Funil (`/funil`)
 
@@ -441,7 +442,7 @@ No tema claro, use fundo `#E3F5EB`/`#FBF0D5`/`#FBE4E2` e texto `#1E7F4F`/`#8A5D0
 2. **Supressão**: se `place_id`, telefone ou nome+região estiver na `suppression_list`, ou se o lead existente tiver `do_not_contact`, o item vai para `skipped` com motivo `suppressed`/`do_not_contact`.
 3. **Casamento**: primeiro `place_id`, depois `phone_e164`, depois `name_normalized` + `region_id`. Duplicata com outro `place_id` → `skipped: duplicate_phone|duplicate_name`.
 4. **Atualização de lead existente**: só "campos de máquina". Sempre atualiza: `maps_rating`, `maps_reviews`, `maps_url`, `address`, `maps_category`, `digital_signals`. Preenche se vazio: `website_url`, `instagram`, `business_summary`, `pitch`. `website_status` só muda se o atual for `unknown`. **Nunca** sobrescreve campos humanos: status, notas, próxima ação, prioridade, `session_url`, `do_not_contact`, resposta/objeção, canal, proposta.
-5. **Inserção**: `id` informado ou v4 novo, `data_source = google_places`, `included_at` = hoje, score calculado.
+5. **Inserção**: `id` informado ou v4 novo, `origin` = o `origin` enviado ou `prospecting_automatic`, só na criação (lead existente mantém a origem), `included_at` = hoje, score calculado.
 6. Tudo numa transação por lote, com `audit_log` registrando `actor = mcp:<tokenId>`.
 
 Repetir a mesma chamada produz o mesmo estado (teste obrigatório).

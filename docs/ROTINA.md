@@ -127,6 +127,7 @@ Chame crm_upsert_leads com {runId, queuePosition: position, leads: [...]}, até 
 - name: displayName, sem sufixos de palavra-chave depois de "|"
 - nicheName: EXATAMENTE o nicheName do item da fila
 - regionLabel: EXATAMENTE o regionLabel do item da fila
+- origin: NÃO envie (opcional; o CRM grava "prospecting_automatic" nos leads criados pela rotina)
 - placeId: id | phone: nationalPhoneNumber | address: formattedAddress
 - mapsRating: rating (número) | mapsReviews: userRatingCount (inteiro) | mapsUrl: googleMapsUri | mapsCategory: primaryTypeDisplayName.text
 - websiteUrl: URL do site próprio, se houver | websiteStatus: "none" (Não tem), "social_only" (Só rede social) ou "bad" (Ruim). Nunca "good".
