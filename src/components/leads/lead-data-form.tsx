@@ -8,11 +8,21 @@ import { updateLeadAction } from '@/app/(app)/leads/actions';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
 import { COLUMNS } from '@/lib/leads/csv';
-import { contactStatuses, siteLabel, statusLabel, websiteStatuses } from '@/lib/leads/labels';
+import {
+  contactStatuses,
+  leadOrigins,
+  originLabel,
+  siteLabel,
+  statusLabel,
+  websiteStatuses,
+} from '@/lib/leads/labels';
 
 interface Props {
+  /**
+   * Metadados somente leitura (planilha de origem, datas...).
+   */
+  meta: Array<{ label: string; value: string }>;
   niches: string[];
-  origin: Array<{ label: string; value: string }>;
   regions: string[];
   /**
    * Cabeçalho da planilha → valor (o mesmo formato da exportação).
@@ -21,10 +31,10 @@ interface Props {
 }
 
 /**
- * Aba Dados: os 39 campos editáveis. A conversão no servidor é a mesma da
+ * Aba Dados: os 40 campos editáveis. A conversão no servidor é a mesma da
  * importação CSV.
  */
-export function LeadDataForm({ row, niches, regions, origin }: Props): React.JSX.Element {
+export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.Element {
   const router = useRouter();
   const [pending, start] = useTransition();
   const listId = useId();
@@ -90,6 +100,16 @@ export function LeadDataForm({ row, niches, regions, origin }: Props): React.JSX
                   ))}
                 </SelectField>
               );
+            case 'origin':
+              return (
+                <SelectField key={c.label} {...common}>
+                  {leadOrigins.map((o) => (
+                    <option key={o} value={originLabel[o]}>
+                      {originLabel[o]}
+                    </option>
+                  ))}
+                </SelectField>
+              );
             case 'place':
               return <Field key={c.label} {...common} list={listId} help="Bairro, Cidade/UF" />;
             case 'site':
@@ -121,7 +141,7 @@ export function LeadDataForm({ row, niches, regions, origin }: Props): React.JSX
         ))}
       </datalist>
       <dl className="grid gap-x-6 gap-y-1 rounded-lg border border-border bg-surface-2 p-3 text-body sm:grid-cols-2">
-        {origin.map((o) => (
+        {meta.map((o) => (
           <div key={o.label} className="flex justify-between gap-3">
             <dt className="text-text-muted">{o.label}</dt>
             <dd className="min-w-0 truncate text-right">{o.value || '—'}</dd>

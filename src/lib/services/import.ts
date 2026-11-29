@@ -3,7 +3,7 @@ import { and, eq, is, or, TransactionRollbackError } from 'drizzle-orm';
 import { type Db, schema } from '@/lib/db';
 import { parseLeadRow } from '@/lib/leads/csv';
 import { dncEvidence } from '@/lib/leads/dnc';
-import { type ContactStatus, statusLabel } from '@/lib/leads/labels';
+import { type ContactStatus, type LeadOrigin, statusLabel } from '@/lib/leads/labels';
 import { normalizeName, parseCityNeighborhood } from '@/lib/normalize';
 
 import { createDeal, stageKeyForStatus } from './deals';
@@ -12,9 +12,12 @@ import { changedFields, createLead, type LeadValues, resolveRegion, updateLead }
 const { leads, niches, deals, interactions } = schema;
 
 export interface ImportOptions {
-  dataSource?: string;
   dryRun: boolean;
   insertOnly: boolean;
+  /**
+   * Origem dos leads criados sem a coluna Origem na linha.
+   */
+  origin?: LeadOrigin;
 }
 export interface RowOutcome {
   action: 'create' | 'error' | 'skip' | 'unchanged' | 'update';
@@ -232,10 +235,7 @@ export async function importLeads(
           }
 
           const { id: _id, ...values } = p.values;
-          const data: LeadValues = {
-            ...(values as LeadValues),
-            dataSource: opts.dataSource ?? 'import_sheet',
-          };
+          const data = values as LeadValues; // `origin` só existe se a linha trouxe a coluna
 
           let lead: typeof leads.$inferSelect;
           let result: Omit<RowOutcome, 'line' | 'name'>;
@@ -243,8 +243,6 @@ export async function importLeads(
           if (existing) {
             if (opts.insertOnly)
               return { r: { action: 'skip', reason: 'já existe (somente novos)' } as const };
-
-            delete data.dataSource; // a origem do cadastro original não muda
 
             // Top leads vence no status: lead priorizado (priority definida) não volta ao status da aba Leads
             if (existing.priority !== null) delete data.contactStatus;
@@ -271,7 +269,9 @@ export async function importLeads(
             if (!regionId) throw new Error('Cidade / bairro é obrigatório');
 
             const created = await createLead(sp, {
-              values: { ...data, id, name } as { name: string } & LeadValues,
+              values: { ...data, id, name, origin: data.origin ?? opts.origin ?? 'unknown' } as {
+                name: string;
+              } & LeadValues,
               nicheId: niche.id,
               regionId,
             });

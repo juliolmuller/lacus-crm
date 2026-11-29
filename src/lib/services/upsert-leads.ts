@@ -167,7 +167,7 @@ export async function upsertLeads(
           ...deriveFields(values, niche, scoreSettings),
           nicheId: niche.id,
           regionId: region.id,
-          dataSource: 'google_places',
+          origin: l.origin ?? 'prospecting_automatic',
         })
         .returning({ id: leads.id });
 

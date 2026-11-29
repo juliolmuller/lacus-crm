@@ -436,15 +436,16 @@ export type ActivityItem =
       source: string;
       to: string;
     }
-  | { at: Date; kind: 'mcp_lead'; leadId: string; leadName: string };
+  | { at: Date; kind: 'auto_lead'; leadId: string; leadName: string };
 
 /**
- * Últimas 15 entre interações, movimentações de deal e leads criados por MCP.
+ * Últimas 15 entre interações, movimentações de deal e leads da prospecção
+ * automática (origin = prospecting_automatic).
  */
 export async function recentActivity(db: Db, f: DashboardFilters): Promise<ActivityItem[]> {
   const sc = scope(f);
   const from = alias(dealStages, 'from_stage');
-  const [ia, mv, mcp] = await Promise.all([
+  const [ia, mv, auto] = await Promise.all([
     db
       .select({
         at: interactions.occurredAt,
@@ -479,14 +480,14 @@ export async function recentActivity(db: Db, f: DashboardFilters): Promise<Activ
     db
       .select({ at: leads.createdAt, leadId: leads.id, leadName: leads.name })
       .from(leads)
-      .where(and(eq(leads.dataSource, 'mcp'), ...sc))
+      .where(and(eq(leads.origin, 'prospecting_automatic'), ...sc))
       .orderBy(desc(leads.createdAt))
       .limit(15),
   ]);
   const items: ActivityItem[] = [
     ...ia.map((r) => ({ kind: 'interaction' as const, ...r })),
     ...mv.map((r) => ({ kind: 'move' as const, ...r })),
-    ...mcp.map((r) => ({ kind: 'mcp_lead' as const, ...r })),
+    ...auto.map((r) => ({ kind: 'auto_lead' as const, ...r })),
   ];
 
   return items.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 15);

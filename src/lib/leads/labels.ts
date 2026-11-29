@@ -25,6 +25,24 @@ export const siteLabel = {
 export type WebsiteStatus = keyof typeof siteLabel;
 export const websiteStatuses = Object.keys(siteLabel) as WebsiteStatus[];
 
+/**
+ * Origem do lead (SPEC 4.2): de onde veio o contato. Único lugar dos rótulos (a
+ * i18n, issue #9, traduz daqui). A ordem é a do enum `lead_origin`. Para
+ * adicionar uma opção, veja docs/DECISIONS.md ("Origem do lead").
+ */
+export const originLabel = {
+  prospecting_automatic: 'Prospecção (automática)',
+  prospecting_manual: 'Prospecção (manual)',
+  referral: 'Indicação de outros clientes',
+  getninjas: 'GetNinjas',
+  website: 'Site',
+  instagram: 'Instagram',
+  other: 'Outro',
+  unknown: 'Não informada',
+} as const;
+export type LeadOrigin = keyof typeof originLabel;
+export const leadOrigins = Object.keys(originLabel) as [LeadOrigin, ...LeadOrigin[]];
+
 export const ticketLabel = { high: 'Alto', medium: 'Médio', low: 'Baixo' } as const;
 
 export const interactionTypes = [

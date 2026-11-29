@@ -95,7 +95,11 @@ export async function createLeadAction(
     const r = await createLead(
       db,
       {
-        values: { ...input.values, name: input.values.name, dataSource: 'manual' },
+        values: {
+          ...input.values,
+          name: input.values.name,
+          origin: input.values.origin ?? 'prospecting_manual',
+        },
         nicheId: input.nicheId,
         regionId: input.regionId,
       },

@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { templateValues } from '@/lib/followups/templates';
 import { formatMoney, formatWhen } from '@/lib/format';
 import { formatDate, leadToRow, spDate } from '@/lib/leads/csv';
-import { siteLabel } from '@/lib/leads/labels';
+import { originLabel, siteLabel } from '@/lib/leads/labels';
 import { formatCityNeighborhood } from '@/lib/normalize';
 import { type ScoreBreakdown as Breakdown } from '@/lib/score';
 import { type LeadDetail as Detail } from '@/lib/services/lead-detail';
@@ -90,6 +90,7 @@ export function LeadDetail({
         <Fact label="Telefone">{lead.phone}</Fact>
         <Fact label="WhatsApp">{lead.hasWhatsapp ? 'Sim' : 'Não'}</Fact>
         <Fact label="Site">{siteLabel[lead.websiteStatus ?? 'unknown']}</Fact>
+        <Fact label="Origem">{originLabel[lead.origin]}</Fact>
         <Fact label="Instagram">{lead.instagram}</Fact>
         <Fact label="Nota no Maps">
           {lead.mapsRating
@@ -200,8 +201,7 @@ export function LeadDetail({
       row={row}
       niches={niches}
       regions={regions}
-      origin={[
-        { label: 'Origem dos dados', value: lead.dataSource ?? '' },
+      meta={[
         { label: 'Planilha de origem', value: lead.sourceSheet ?? '' },
         { label: 'Criado em', value: when(lead.createdAt) },
         { label: 'Atualizado em', value: when(lead.updatedAt) },

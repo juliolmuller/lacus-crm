@@ -6,7 +6,7 @@ import {
   parseAsStringLiteral,
 } from 'nuqs/server';
 
-import { contactStatuses, websiteStatuses } from './labels';
+import { contactStatuses, type LeadOrigin, leadOrigins, websiteStatuses } from './labels';
 
 export const SORTS = ['score', 'name', 'updated', 'included', 'contact', 'priority'] as const;
 
@@ -47,7 +47,7 @@ export const leadSearchParams = {
   overdue: parseAsBoolean.withDefault(false),
   from: parseAsString,
   to: parseAsString,
-  source: parseAsString,
+  origin: parseAsStringLiteral(leadOrigins),
   sort: parseAsStringLiteral(SORTS).withDefault('score'),
   dir: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
   cols: parseAsArrayOf(parseAsStringLiteral(tableColumnIds)).withDefault([...tableColumnIds]),
@@ -65,6 +65,7 @@ export interface LeadFilters {
   hasPriority?: boolean;
   hasSession?: boolean;
   niche: null | number;
+  origin: LeadOrigin | null;
   overdue: boolean;
   q: string;
   region: null | number;
@@ -72,7 +73,6 @@ export interface LeadFilters {
   smax: null | number;
   smin: null | number;
   sort: (typeof SORTS)[number];
-  source: null | string;
   status: Array<(typeof contactStatuses)[number]>;
   to: null | string;
   wa: 'no' | 'yes' | null;
@@ -95,5 +95,5 @@ export const FILTER_KEYS = [
   'overdue',
   'from',
   'to',
-  'source',
+  'origin',
 ] as const;

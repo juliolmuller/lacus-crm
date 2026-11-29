@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
 import { applyMapping } from '@/lib/leads/csv';
+import { leadOrigins } from '@/lib/leads/labels';
 import { importLeads } from '@/lib/services/import';
 import * as cat from '@/lib/services/import-catalog';
 
@@ -15,6 +16,7 @@ const form = z.object({
   dryRun: z.enum(['0', '1']),
   insertOnly: z.enum(['0', '1']).default('0'),
   mapping: z.string().optional(),
+  origin: z.enum(leadOrigins).default('unknown'),
 });
 
 /**
@@ -41,7 +43,7 @@ export async function POST(req: Request): Promise<Response> {
     return Response.json({ error: 'Arquivo maior que 10 MB.' }, { status: 413 });
 
   const text = (await file.text()).replace(/^\ufeff/, '');
-  const { kind, dryRun: dry, insertOnly, mapping } = parsed.data;
+  const { kind, dryRun: dry, insertOnly, mapping, origin } = parsed.data;
   const dryRun = dry === '1';
   const db = getDb();
   const table = (): Array<Record<string, string>> =>
@@ -61,7 +63,7 @@ export async function POST(req: Request): Promise<Response> {
           await importLeads(db, rows, {
             dryRun,
             insertOnly: insertOnly === '1',
-            dataSource: 'import_csv',
+            origin,
           }),
         );
       }

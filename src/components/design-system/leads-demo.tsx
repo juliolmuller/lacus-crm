@@ -20,6 +20,7 @@ const sample: LeadListRow[] = [
   id: `demo-${i}`,
   name: name as string,
   score: score as number,
+  origin: 'unknown' as const,
   contactStatus: status as LeadListRow['contactStatus'],
   websiteStatus: site as LeadListRow['websiteStatus'],
   mapsRating: rating as null | string,

@@ -29,8 +29,8 @@ export async function seedDeals(
       const id = randomUUID();
 
       await db.query(
-        `insert into leads (id, name, name_normalized, niche_id, region_id, data_source, contact_status)
-         values ($1, $2, lower($2), $3, $4, 'manual', 'to_contact')`,
+        `insert into leads (id, name, name_normalized, niche_id, region_id, origin, contact_status)
+         values ($1, $2, lower($2), $3, $4, 'prospecting_manual', 'to_contact')`,
         [id, name, nr[0].id, rr[0].id],
       );
 

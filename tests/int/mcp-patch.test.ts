@@ -53,6 +53,22 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
     });
   });
 
+  it('origin no patch persiste, e um valor fora do enum é recusado', async () => {
+    await inTx(async (tx) => {
+      const id = await world(tx);
+
+      await updateLeadOp.run({ id, patch: { origin: 'getninjas' } }, ctx(tx));
+      expect((await tx.select().from(leads).where(eq(leads.id, id)))[0]?.origin).toBe('getninjas');
+
+      const bad = updateLeadOp.input.safeParse({ id, patch: { origin: 'panfleto' } });
+
+      expect(bad.success).toBe(false);
+      expect(toApiError(bad.error).details).toEqual([
+        expect.objectContaining({ path: 'patch.origin' }),
+      ]);
+    });
+  });
+
   it('patch vazio não grava nada e devolve o lead atual', async () => {
     await inTx(async (tx) => {
       const id = await world(tx);

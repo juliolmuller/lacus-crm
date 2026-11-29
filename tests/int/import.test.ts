@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
 
+import { searchLeads } from '@/lib/api/ops';
 import { applyMapping, autoMapHeaders, HEADERS } from '@/lib/leads/csv';
 import { parseFilters } from '@/lib/leads/filters-server';
 import { exportLeadsCsv } from '@/lib/services/export';
@@ -84,6 +85,84 @@ describe('importLeads', () => {
     });
   });
 
+  it('origem: a do lote vale para os novos; a coluna da linha vence e atualiza existentes', async () => {
+    await inTx(async (tx) => {
+      await seed(tx);
+
+      const row = (name: string, extra: Record<string, string> = {}): Record<string, string> => ({
+        'Nome do negócio': name,
+        'Nicho': 'Clínicas de teste',
+        'Cidade / bairro': 'Xaxim, Curitiba/PR',
+        ...extra,
+      });
+      const origins = async (): Promise<Record<string, string>> =>
+        Object.fromEntries((await tx.select().from(leads)).map((l) => [l.name, l.origin]));
+
+      const ID = 'bbbbbbbb-0000-4000-8000-000000000001';
+      const r = await importLeads(
+        tx,
+        [row('Sem coluna', { ID }), row('Com coluna', { Origem: 'Indicação de outros clientes' })],
+        { ...opts, origin: 'website' },
+      );
+
+      expect(r.errors).toBe(0);
+      expect(await origins()).toEqual({ 'Sem coluna': 'website', 'Com coluna': 'referral' });
+
+      // padrão do lote: unknown
+      await importLeads(tx, [row('Padrão')], opts);
+      expect((await origins()).Padrão).toBe('unknown');
+
+      // reimportar sem a coluna não mexe na origem; com a coluna, atualiza
+      await importLeads(tx, [row('Sem coluna', { ID, Observações: 'x' })], {
+        ...opts,
+        origin: 'instagram',
+      });
+      expect((await origins())['Sem coluna']).toBe('website');
+      await importLeads(tx, [row('Sem coluna', { ID, Origem: 'instagram' })], opts);
+      expect((await origins())['Sem coluna']).toBe('instagram');
+
+      // valor desconhecido: erro da linha, nada gravado
+      const bad = await importLeads(tx, [row('Ruim', { Origem: 'Panfleto' })], opts);
+
+      expect(bad.errors).toBe(1);
+      expect((await origins()).Ruim).toBeUndefined();
+    });
+  });
+
+  it('filtro por origem na lista e em crm_search_leads', async () => {
+    await inTx(async (tx) => {
+      await seed(tx);
+      await importLeads(
+        tx,
+        [
+          {
+            'Nome do negócio': 'A',
+            'Nicho': 'Clínicas de teste',
+            'Cidade / bairro': 'Xaxim, Curitiba/PR',
+            'Origem': 'GetNinjas',
+          },
+          {
+            'Nome do negócio': 'B',
+            'Nicho': 'Clínicas de teste',
+            'Cidade / bairro': 'Xaxim, Curitiba/PR',
+          },
+        ],
+        opts,
+      );
+
+      const list = await listLeads(tx, { ...parseFilters({}), origin: 'getninjas' });
+
+      expect(list.rows.map((x) => [x.name, x.origin])).toEqual([['A', 'getninjas']]);
+
+      const mcp = (await searchLeads.run(searchLeads.input.parse({ origin: 'unknown' }), {
+        db: tx,
+        actor: 'mcp:t',
+      } as never)) as { items: Array<{ name: string; origin: string }> };
+
+      expect(mcp.items.map((x) => [x.name, x.origin])).toEqual([['B', 'unknown']]);
+    });
+  });
+
   it('exports English headers and the export can be imported back', async () => {
     await inTx(async (tx) => {
       await seed(tx);
@@ -93,6 +172,9 @@ describe('importLeads', () => {
       const rows = table(csv);
 
       expect(Object.keys(rows[0]!)).toEqual(HEADERS);
+      expect(HEADERS).toHaveLength(40);
+      expect(HEADERS.at(-1)).toBe('Origin');
+      expect(rows.every((r) => r.Origin === 'Não informada')).toBe(true);
 
       const back = await importLeads(tx, canonical(csv), opts);
 

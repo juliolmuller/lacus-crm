@@ -6,7 +6,7 @@ import { exportLeadsCsv } from '@/lib/services/export';
 export const dynamic = 'force-dynamic';
 
 /**
- * CSV dos leads (39 cabeçalhos, BOM) com os filtros da tela. `?sep=,` troca o
+ * CSV dos leads (40 cabeçalhos, BOM) com os filtros da tela. `?sep=,` troca o
  * `;` padrão.
  */
 export async function GET(req: Request): Promise<Response> {

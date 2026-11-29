@@ -41,7 +41,7 @@ if (existsSync(`${dir}/${leadsFile}`)) {
   const rep = await importLeads(
     db,
     rows.map((r) => applyMapping(r, mapping)),
-    { insertOnly, dryRun, dataSource: 'import_sheet' },
+    { insertOnly, dryRun, origin: 'unknown' },
   );
   out.leads = rep;
 }

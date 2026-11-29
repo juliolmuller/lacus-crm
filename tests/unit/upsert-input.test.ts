@@ -26,3 +26,17 @@ describe('leadInput: placeId e mapsUrl', () => {
       expect(leadInput.safeParse({ ...base, mapsUrl }).success, mapsUrl).toBe(false);
   });
 });
+
+describe('leadInput: origin', () => {
+  it('aceita uma origem válida e a omissão', () => {
+    expect(leadInput.safeParse({ ...base, origin: 'referral' }).success).toBe(true);
+    expect(leadInput.safeParse(base).success).toBe(true);
+  });
+
+  it('recusa uma origem fora do enum, com o caminho do campo', () => {
+    const r = leadInput.safeParse({ ...base, origin: 'foo' });
+
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.path).toEqual(['origin']);
+  });
+});
