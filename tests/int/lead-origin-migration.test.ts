@@ -10,7 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  * Migration 0006 (lead_origin) num banco descartável: migra até a 0005, semeia
  * leads com cada valor legado de `data_source`, aplica o SQL da 0006 e confere
  * o mapeamento; depois aplica o rollback e confere que a coluna e o tipo
- * sumiram e que `data_source` foi preservado.
+ * sumiram e que `data_source` foi preservado. O banco tem nome único por
+ * execução e só é apagado se este teste o criou.
  */
 const TAG = '0006_lead_origin';
 const root = join(process.cwd(), 'drizzle');
@@ -21,18 +22,40 @@ const sqlOf = (path: string): string[] =>
     .filter(Boolean);
 
 const url = new URL(process.env.DATABASE_URL!);
-const scratch = `${url.pathname.slice(1).replace(/_test$/, '')}_origin_migration`;
-let admin: Client;
-let db: Client;
-let tmp: string;
+const scratch = `lacus_om_${process.pid}_${Date.now().toString(36)}`; // < 63 caracteres
+let admin: Client | undefined;
+let db: Client | undefined;
+let tmp: string | undefined;
+let created = false;
 
 const LEGACY = ['google_places', 'mcp', 'manual', 'import_sheet', 'import_csv', null] as const;
+const OLD = new Date('2026-01-02T03:04:05Z');
+
+const client = (): Client => db!;
+
+/**
+ * Roda os statements numa transação, como o migrator e o `db:rollback` fazem.
+ */
+const runAll = async (statements: string[]): Promise<void> => {
+  await client().query('BEGIN');
+
+  try {
+    for (const s of statements) await client().query(s);
+
+    await client().query('COMMIT');
+  } catch (e) {
+    await client().query('ROLLBACK');
+    throw e;
+  }
+};
+const up = (): Promise<void> => runAll(sqlOf(join(root, `${TAG}.sql`)));
+const down = (): Promise<void> => runAll(sqlOf(join(root, 'down', `${TAG}.down.sql`)));
 
 beforeAll(async () => {
   admin = new Client({ connectionString: process.env.DATABASE_URL });
   await admin.connect();
-  await admin.query(`DROP DATABASE IF EXISTS "${scratch}"`);
   await admin.query(`CREATE DATABASE "${scratch}"`);
+  created = true;
 
   const scratchUrl = new URL(url);
 
@@ -52,45 +75,60 @@ beforeAll(async () => {
 
   const pool = new Pool({ connectionString: scratchUrl.toString() });
 
-  await migrate(drizzle(pool), { migrationsFolder: tmp });
-  await pool.end();
+  try {
+    await migrate(drizzle(pool), { migrationsFolder: tmp });
+  } finally {
+    await pool.end();
+  }
 
   db = new Client({ connectionString: scratchUrl.toString() });
   await db.connect();
 });
 
 afterAll(async () => {
-  await db?.end();
-  await admin?.query(`DROP DATABASE IF EXISTS "${scratch}"`);
-  await admin?.end();
+  try {
+    await db?.end();
 
-  if (tmp) rmSync(tmp, { recursive: true, force: true });
+    if (created) await admin?.query(`DROP DATABASE IF EXISTS "${scratch}"`);
+  } finally {
+    await admin?.end();
+
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
-const runAll = async (statements: string[]): Promise<void> => {
-  for (const s of statements) await db.query(s);
+const originsByName = async (): Promise<Record<string, string>> => {
+  const { rows } = await client().query<{ name: string; origin: string }>(
+    'select name, origin::text from leads',
+  );
+
+  return Object.fromEntries(rows.map((r) => [r.name, r.origin]));
 };
 
 describe('migration 0006_lead_origin', () => {
-  it('mapeia os valores legados, tem rollback e preserva data_source', async () => {
-    const { rows: n } = await db.query<{ id: number }>(
+  it('mapeia os valores legados, preserva updated_at, tem rollback e preserva data_source', async () => {
+    const { rows: n } = await client().query<{ id: number }>(
       "insert into niches (name, ticket) values ('N', 'high') returning id",
     );
-    const { rows: r } = await db.query<{ id: number }>(
+    const { rows: r } = await client().query<{ id: number }>(
       "insert into regions (state, city, label) values ('PR', 'Curitiba', 'PR - Curitiba') returning id",
     );
-
-    for (const [i, src] of LEGACY.entries())
-      await db.query(
-        'insert into leads (name, name_normalized, niche_id, region_id, data_source) values ($1, $1, $2, $3, $4)',
-        [`lead-${i}`, n[0]!.id, r[0]!.id, src],
+    const insert = (name: string, src: null | string): Promise<unknown> =>
+      client().query(
+        `insert into leads (name, name_normalized, niche_id, region_id, data_source, updated_at)
+         values ($1, $1, $2, $3, $4, $5)`,
+        [name, n[0]!.id, r[0]!.id, src, OLD],
       );
 
-    await runAll(sqlOf(join(root, `${TAG}.sql`)));
+    for (const [i, src] of LEGACY.entries()) await insert(`lead-${i}`, src);
 
-    const { rows } = await db.query<{ data_source: null | string; origin: string }>(
-      'select data_source, origin::text from leads order by name',
-    );
+    await up();
+
+    const { rows } = await client().query<{
+      data_source: null | string;
+      origin: string;
+      updated_at: Date;
+    }>('select data_source, origin::text, updated_at from leads order by name');
 
     expect(rows.map((x) => [x.data_source, x.origin])).toEqual([
       ['google_places', 'prospecting_automatic'],
@@ -100,9 +138,20 @@ describe('migration 0006_lead_origin', () => {
       ['import_csv', 'unknown'],
       [null, 'unknown'],
     ]);
+    // o backfill não mexe em updated_at (o trigger só fica desligado durante o UPDATE)
+    expect(rows.every((x) => x.updated_at.getTime() === OLD.getTime())).toBe(true);
+
+    // o trigger voltou a valer
+    await client().query("update leads set notes = 'x' where name = 'lead-0'");
+
+    const { rows: touched } = await client().query<{ updated_at: Date }>(
+      "select updated_at from leads where name = 'lead-0'",
+    );
+
+    expect(touched[0]!.updated_at.getTime()).toBeGreaterThan(OLD.getTime());
 
     // o enum tem exatamente as 8 chaves, na ordem
-    const { rows: labels } = await db.query<{ v: string }>(
+    const { rows: labels } = await client().query<{ v: string }>(
       'select unnest(enum_range(null::lead_origin))::text as v',
     );
 
@@ -118,13 +167,13 @@ describe('migration 0006_lead_origin', () => {
     ]);
 
     // rollback: coluna e tipo somem; data_source continua
-    await runAll(sqlOf(join(root, 'down', `${TAG}.down.sql`)));
+    await down();
 
-    const cols = await db.query(
+    const cols = await client().query(
       "select 1 from information_schema.columns where table_name = 'leads' and column_name = 'origin'",
     );
-    const type = await db.query("select 1 from pg_type where typname = 'lead_origin'");
-    const kept = await db.query<{ data_source: null | string }>(
+    const type = await client().query("select 1 from pg_type where typname = 'lead_origin'");
+    const kept = await client().query<{ data_source: null | string }>(
       'select data_source from leads order by name',
     );
 
@@ -133,6 +182,47 @@ describe('migration 0006_lead_origin', () => {
     expect(kept.rows.map((x) => x.data_source)).toEqual([...LEGACY]);
 
     // e volta a migrar sem erro
-    await runAll(sqlOf(join(root, `${TAG}.sql`)));
+    await up();
+  });
+
+  // continua do estado deixado pelo teste anterior (0006 aplicada, leads legados `lead-N`)
+  it('a origem sobrevive a rollback + reaplicação, inclusive nos leads criados depois da promoção', async () => {
+    const { rows: n } = await client().query<{ id: number }>('select id from niches limit 1');
+    const { rows: r } = await client().query<{ id: number }>('select id from regions limit 1');
+    const post = ['referral', 'getninjas', 'website', 'instagram', 'other', 'prospecting_manual'];
+
+    // leads criados pelo código novo: data_source NULL e origin escolhida
+    for (const o of post)
+      await client().query(
+        `insert into leads (name, name_normalized, niche_id, region_id, origin, updated_at)
+         values ($1, $1, $2, $3, $4::lead_origin, $5)`,
+        [`post-${o}`, n[0]!.id, r[0]!.id, o, OLD],
+      );
+    // automática pós-promoção e "não informada" pós-promoção
+    await client().query(
+      `insert into leads (name, name_normalized, niche_id, region_id, origin, updated_at)
+       values ('post-auto', 'post-auto', $1, $2, 'prospecting_automatic', $3),
+              ('post-unknown', 'post-unknown', $1, $2, 'unknown', $3)`,
+      [n[0]!.id, r[0]!.id, OLD],
+    );
+    // lead legado (data_source preenchido) que o dono reclassificou depois
+    await client().query("update leads set origin = 'instagram' where name = 'lead-2'");
+
+    const before = await originsByName();
+
+    await down();
+    await up();
+
+    expect(await originsByName()).toEqual(before);
+    expect(before['post-referral']).toBe('referral');
+    expect(before['lead-2']).toBe('instagram');
+
+    // nem o rollback nem a reaplicação mexem em updated_at
+    const { rows } = await client().query<{ updated_at: Date }>(
+      "select updated_at from leads where name like 'post-%'",
+    );
+
+    expect(rows).toHaveLength(8);
+    expect(rows.every((x) => x.updated_at.getTime() === OLD.getTime())).toBe(true);
   });
 });
