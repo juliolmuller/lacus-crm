@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // só a origem, mesmo em navegações do mesmo site: o Web Analytics lê `document.referrer` e a URL de uma tela interna (`/leads/<id>?q=…`) não pode sair
+          { key: 'Referrer-Policy', value: 'strict-origin' },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), payment=()',

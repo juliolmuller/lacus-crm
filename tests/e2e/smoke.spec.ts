@@ -46,3 +46,66 @@ test('/design-system abre atrás do login e mostra a marca', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Marca' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Botões' })).toBeVisible();
 });
+
+test('login e páginas públicas sem erros de console, sem violação de CSP e sem Web Analytics local', async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const insights: string[] = [];
+
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('request', (request) => {
+    if (request.url().includes('/_vercel/insights')) insights.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cspViolations: string[] };
+
+    w.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      w.__cspViolations.push(`${event.violatedDirective}: ${event.blockedURI}`);
+    });
+  });
+
+  for (const path of ['/login', '/privacidade']) {
+    await page.goto(path);
+    await expect(page.getByRole('main')).toBeVisible();
+    // dá tempo de a hidratação e de scripts tardios rodarem antes de checar
+    await page.waitForLoadState('networkidle');
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __cspViolations: string[] }).__cspViolations,
+      ),
+    ).toEqual([]);
+  }
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  expect(insights).toEqual([]);
+});
+
+test('navegação completa de uma página interna para uma pública não leva o caminho nem a query no referrer', async ({
+  page,
+}) => {
+  // O script do Web Analytics lê `document.referrer` por conta própria (fora do `beforeSend`),
+  // então a política de referrer é o que impede que /leads/<id>?q=… chegue a um terceiro.
+  await page.goto('/api/e2e/login');
+  await page.goto('/leads?q=Padaria%20X');
+  await expect(page).toHaveURL(/\/leads\?q=/);
+
+  const origin = new URL(page.url()).origin;
+
+  await page.evaluate(() => {
+    // clique num <a> comum: carga completa, como o redirect de uma sessão expirada
+    const link = document.createElement('a');
+
+    link.href = '/privacidade';
+    document.body.append(link);
+    link.click();
+  });
+  await expect(page).toHaveURL(/\/privacidade$/);
+  expect(await page.evaluate(() => document.referrer)).toBe(`${origin}/`);
+});
