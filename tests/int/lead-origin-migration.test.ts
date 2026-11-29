@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client, Pool } from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 /**
  * Migration 0006 (lead_origin) num banco descartável: migra até a 0005, semeia
@@ -105,22 +105,44 @@ const originsByName = async (): Promise<Record<string, string>> => {
   return Object.fromEntries(rows.map((r) => [r.name, r.origin]));
 };
 
+/**
+ * Cada teste começa no esquema anterior à 0006, sem dados: assim roda sozinho,
+ * em qualquer ordem e quando selecionado por nome.
+ */
+beforeEach(async () => {
+  const { rowCount } = await client().query("select 1 from pg_type where typname = 'lead_origin'");
+
+  if (rowCount) await down();
+
+  await client().query('delete from leads');
+  await client().query('delete from niches');
+  await client().query('delete from regions');
+});
+
+/**
+ * Leads legados (um por valor de `data_source`), no esquema anterior à 0006.
+ */
+async function seedLegacy(): Promise<{ n: number; r: number }> {
+  const { rows: n } = await client().query<{ id: number }>(
+    "insert into niches (name, ticket) values ('N', 'high') returning id",
+  );
+  const { rows: r } = await client().query<{ id: number }>(
+    "insert into regions (state, city, label) values ('PR', 'Curitiba', 'PR - Curitiba') returning id",
+  );
+
+  for (const [i, src] of LEGACY.entries())
+    await client().query(
+      `insert into leads (name, name_normalized, niche_id, region_id, data_source, updated_at)
+       values ($1, $1, $2, $3, $4, $5)`,
+      [`lead-${i}`, n[0]!.id, r[0]!.id, src, OLD],
+    );
+
+  return { n: n[0]!.id, r: r[0]!.id };
+}
+
 describe('migration 0006_lead_origin', () => {
   it('mapeia os valores legados, preserva updated_at, tem rollback e preserva data_source', async () => {
-    const { rows: n } = await client().query<{ id: number }>(
-      "insert into niches (name, ticket) values ('N', 'high') returning id",
-    );
-    const { rows: r } = await client().query<{ id: number }>(
-      "insert into regions (state, city, label) values ('PR', 'Curitiba', 'PR - Curitiba') returning id",
-    );
-    const insert = (name: string, src: null | string): Promise<unknown> =>
-      client().query(
-        `insert into leads (name, name_normalized, niche_id, region_id, data_source, updated_at)
-         values ($1, $1, $2, $3, $4, $5)`,
-        [name, n[0]!.id, r[0]!.id, src, OLD],
-      );
-
-    for (const [i, src] of LEGACY.entries()) await insert(`lead-${i}`, src);
+    await seedLegacy();
 
     await up();
 
@@ -185,10 +207,11 @@ describe('migration 0006_lead_origin', () => {
     await up();
   });
 
-  // continua do estado deixado pelo teste anterior (0006 aplicada, leads legados `lead-N`)
   it('a origem sobrevive a rollback + reaplicação, inclusive nos leads criados depois da promoção', async () => {
-    const { rows: n } = await client().query<{ id: number }>('select id from niches limit 1');
-    const { rows: r } = await client().query<{ id: number }>('select id from regions limit 1');
+    const { n, r } = await seedLegacy();
+
+    await up();
+
     const post = ['referral', 'getninjas', 'website', 'instagram', 'other', 'prospecting_manual'];
 
     // leads criados pelo código novo: data_source NULL e origin escolhida
@@ -196,14 +219,14 @@ describe('migration 0006_lead_origin', () => {
       await client().query(
         `insert into leads (name, name_normalized, niche_id, region_id, origin, updated_at)
          values ($1, $1, $2, $3, $4::lead_origin, $5)`,
-        [`post-${o}`, n[0]!.id, r[0]!.id, o, OLD],
+        [`post-${o}`, n, r, o, OLD],
       );
     // automática pós-promoção e "não informada" pós-promoção
     await client().query(
       `insert into leads (name, name_normalized, niche_id, region_id, origin, updated_at)
        values ('post-auto', 'post-auto', $1, $2, 'prospecting_automatic', $3),
               ('post-unknown', 'post-unknown', $1, $2, 'unknown', $3)`,
-      [n[0]!.id, r[0]!.id, OLD],
+      [n, r, OLD],
     );
     // lead legado (data_source preenchido) que o dono reclassificou depois
     await client().query("update leads set origin = 'instagram' where name = 'lead-2'");
