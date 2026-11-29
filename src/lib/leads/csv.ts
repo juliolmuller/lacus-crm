@@ -3,6 +3,9 @@ import { normalizeName } from '@/lib/normalize';
 import {
   type ContactStatus,
   contactStatuses,
+  type LeadOrigin,
+  leadOrigins,
+  originLabel,
   siteLabel,
   statusLabel,
   ticketLabel,
@@ -11,7 +14,7 @@ import {
 } from './labels';
 
 /**
- * Os 39 campos da planilha, na ordem das colunas A–AM. `key` é a coluna do
+ * Os 40 campos da planilha, na ordem das colunas A–AN. `key` é a coluna do
  * banco.
  */
 type Kind =
@@ -24,6 +27,7 @@ type Kind =
   | 'long'
   | 'money'
   | 'niche'
+  | 'origin'
   | 'place'
   | 'rating'
   | 'score'
@@ -156,6 +160,7 @@ export const COLUMNS: readonly Column[] = [
   },
   { header: 'Business summary', label: 'Resumo do negócio', key: 'businessSummary', kind: 'long' },
   { header: 'Approach pitch', label: 'Argumento de abordagem', key: 'pitch', kind: 'long' },
+  { header: 'Origin', label: 'Origem', key: 'origin', kind: 'origin' },
 ] as const;
 /**
  * The pt-BR labels: UI field names and internal row keys.
@@ -271,6 +276,17 @@ const TICKET_BY_TEXT = new Map(
   ]),
 );
 
+/**
+ * Accepts the pt-BR label ("Indicação de outros clientes") and the enum key
+ * ("referral").
+ */
+const ORIGIN_BY_TEXT = new Map<string, LeadOrigin>(
+  leadOrigins.flatMap((o) => [
+    [normalizeName(originLabel[o]), o] as const,
+    [normalizeName(o), o] as const,
+  ]),
+);
+
 export interface ParsedRow {
   errors: string[];
   nicheName?: string;
@@ -338,6 +354,16 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
         case 'niche':
           out.nicheName = raw;
           break;
+        case 'origin': {
+          if (!raw) break; // vazio: vale a origem do lote (ou a que o lead já tem)
+
+          const o = ORIGIN_BY_TEXT.get(normalizeName(raw));
+
+          if (!o) throw new Error(`origem desconhecida "${raw}"`);
+
+          v[col.key] = o;
+          break;
+        }
         case 'place':
           out.place = raw;
           break;
@@ -441,6 +467,9 @@ export function leadToRow(
         break;
       case 'niche':
         s = niche?.name ?? '';
+        break;
+      case 'origin':
+        s = originLabel[(x as LeadOrigin | undefined) ?? 'unknown'] ?? originLabel.unknown;
         break;
       case 'place':
         s = place;

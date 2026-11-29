@@ -76,7 +76,12 @@ export function DashboardDemo(): React.JSX.Element {
                 detail: 'A abordar → Abordado (por regra)',
                 at: at(14),
               },
-              { id: 'c', Icon: Bot, title: 'Lead criado pelo MCP: Estúdio Modelo', at: at(12) },
+              {
+                id: 'c',
+                Icon: Bot,
+                title: 'Lead da prospecção automática: Estúdio Modelo',
+                at: at(12),
+              },
             ]}
           />
         </div>

@@ -23,7 +23,7 @@ const leadLink = (a: ActivityItem): React.JSX.Element => (
 );
 
 /**
- * Últimas interações, movimentações de deal e leads criados pelo MCP.
+ * Últimas interações, movimentações de deal e leads da prospecção automática.
  */
 export function ActivityTimeline({ items }: { items: ActivityItem[] }): React.JSX.Element {
   const entries: TimelineEntry[] = items.map((a, i) => {
@@ -51,7 +51,7 @@ export function ActivityTimeline({ items }: { items: ActivityItem[] }): React.JS
         at: a.at,
       };
 
-    return { id, Icon: Bot, title: <>Lead criado pelo MCP: {leadLink(a)}</>, at: a.at };
+    return { id, Icon: Bot, title: <>Lead da prospecção automática: {leadLink(a)}</>, at: a.at };
   });
 
   return <Timeline items={entries} label="Atividade recente" />;

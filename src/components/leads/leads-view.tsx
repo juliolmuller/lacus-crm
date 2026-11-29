@@ -17,7 +17,15 @@ import {
   type TableColumn,
   tableColumnIds,
 } from '@/lib/leads/filters';
-import { contactStatuses, siteLabel, statusLabel, websiteStatuses } from '@/lib/leads/labels';
+import {
+  contactStatuses,
+  type LeadOrigin,
+  leadOrigins,
+  originLabel,
+  siteLabel,
+  statusLabel,
+  websiteStatuses,
+} from '@/lib/leads/labels';
 import { type LeadListRow } from '@/lib/services/lead-list';
 import { cn } from '@/lib/utils';
 
@@ -29,7 +37,6 @@ interface Props {
   niches: Array<{ id: number; name: string }>;
   regions: Array<{ id: number; label: string }>;
   rows: LeadListRow[];
-  sources: string[];
   thresholds: { green: number; yellow: number };
   total: number;
   views: Array<{ id: number; name: string; qs: string }>;
@@ -352,12 +359,14 @@ export function LeadsView(p: Props): React.JSX.Element {
           </SelectField>
           <SelectField
             label="Origem"
-            value={f.source ?? ''}
-            onChange={(e) => setF({ source: e.target.value || null })}
+            value={f.origin ?? ''}
+            onChange={(e) => setF({ origin: (e.target.value || null) as LeadOrigin | null })}
           >
             <option value="">Todas</option>
-            {p.sources.map((s) => (
-              <option key={s}>{s}</option>
+            {leadOrigins.map((o) => (
+              <option key={o} value={o}>
+                {originLabel[o]}
+              </option>
             ))}
           </SelectField>
           <Field

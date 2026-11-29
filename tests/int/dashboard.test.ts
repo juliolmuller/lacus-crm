@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { dashboardSummary } from '@/lib/api/ops';
 import { type Db } from '@/lib/db';
 import { type DashboardFilters, funnel, getDashboard, kpis } from '@/lib/services/dashboard';
+import { upsertLeads } from '@/lib/services/upsert-leads';
 import { SettingError } from '@/lib/validation/settings';
 
 import { inTx, schema } from './db';
@@ -108,7 +109,7 @@ async function world(tx: Db) {
         contactStatus: 'new',
         score: 50,
         includedAt: '2026-11-19',
-        dataSource: 'mcp',
+        origin: 'prospecting_automatic',
         createdAt: at('2026-11-19T14:00:00Z'),
       }),
     ])
@@ -539,7 +540,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('atividade recente: mistura interações, movimentos e leads do MCP, do mais novo ao mais antigo', async () => {
+  it('atividade recente: mistura interações, movimentos e leads da prospecção automática, do mais novo ao mais antigo', async () => {
     await inTx(async (tx) => {
       const { B } = await world(tx);
       const a = (await getDashboard(tx, all, NOW)).activity;
@@ -548,12 +549,38 @@ describe('dashboard: números batem com o SQL à mão', () => {
       expect(a.map((x) => x.at.getTime())).toEqual(
         [...a.map((x) => x.at.getTime())].sort((x, y) => y - x),
       );
-      expect(a[0]).toMatchObject({ kind: 'mcp_lead', leadName: 'Lead 7' });
-      expect(new Set(a.map((x) => x.kind))).toEqual(new Set(['interaction', 'mcp_lead', 'move']));
+      expect(a[0]).toMatchObject({ kind: 'auto_lead', leadName: 'Lead 7' });
+      expect(new Set(a.map((x) => x.kind))).toEqual(new Set(['auto_lead', 'interaction', 'move']));
 
       const b = (await getDashboard(tx, { period: 'all', niche: B.id }, NOW)).activity;
 
       expect(b.every((x) => ['Lead 3', 'Lead 4', 'Lead 7'].includes(x.leadName))).toBe(true);
+    });
+  });
+
+  it('atividade recente: lead criado por crm_upsert_leads aparece como prospecção automática', async () => {
+    await inTx(async (tx) => {
+      const [n] = await tx
+        .insert(niches)
+        .values({ name: 'Nicho Rotina', ticket: 'high' })
+        .returning();
+
+      await upsertLeads(
+        tx,
+        {
+          runId: 'run-dash',
+          leads: [
+            { name: 'Lead da Rotina', nicheName: n!.name, regionLabel: 'PR - Curitiba - Xaxim' },
+          ],
+        },
+        'mcp:tok',
+      );
+
+      const a = (await getDashboard(tx, all)).activity;
+
+      expect(a).toEqual([
+        expect.objectContaining({ kind: 'auto_lead', leadName: 'Lead da Rotina' }),
+      ]);
     });
   });
 
@@ -607,7 +634,7 @@ describe('dashboard: desempenho', () => {
       );
       // ~5.000 leads com status, score, inclusão e nicho/região variados
       await tx.execute(sql`
-        insert into leads (name, name_normalized, niche_id, region_id, score, contact_status, included_at, priority, do_not_contact, data_source)
+        insert into leads (name, name_normalized, niche_id, region_id, score, contact_status, included_at, priority, do_not_contact, origin)
         select 'Perf ' || g, 'perf ' || g,
                (select id from niches order by id offset (g % 19) limit 1),
                (select id from regions order by id offset (g % 43) limit 1),
@@ -616,7 +643,7 @@ describe('dashboard: desempenho', () => {
                date '2026-11-19' - (g % 120),
                case when g % 10 = 0 then g % 50 end,
                g % 97 = 0,
-               case when g % 13 = 0 then 'mcp' else 'import_sheet' end
+               case when g % 13 = 0 then 'prospecting_automatic' else 'unknown' end::lead_origin
         from generate_series(1, 5000) g`);
       // ~1.500 deals (um aberto por lead), com histórico de 1 a 4 etapas
       await tx.execute(sql`

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { leadOrigins } from '@/lib/leads/labels';
+
 const text = z.string().trim().min(1).max(2000);
 
 /**
@@ -36,6 +38,10 @@ export const leadInput = z.object({
   hasWhatsapp: z.boolean().optional(),
   hasActiveAds: z.boolean().optional(),
   instagramActive: z.boolean().optional(),
+  origin: z
+    .enum(leadOrigins)
+    .optional()
+    .describe('Origem do lead; só vale na criação. Padrão: prospecting_automatic'),
 });
 export type LeadInput = z.infer<typeof leadInput>;
 

@@ -103,9 +103,28 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page);
       await page.getByRole('tab', { name: /Interações/ }).click();
       await scan(page);
+      await page.getByRole('tab', { name: 'Dados' }).click();
+      await expect(page.getByLabel('Origem', { exact: true })).toBeVisible(); // select de origem editável
+      await scan(page);
     } finally {
       await removeLeads([lead!.id]);
     }
+  });
+
+  test(`axe: novo lead (com Origem) e importação no tema ${theme}`, async ({ page }) => {
+    await open(page, theme, '/leads', 'Leads');
+    await page.getByRole('button', { name: 'Novo lead' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Novo lead' }).getByLabel('Origem', { exact: true }),
+    ).toBeVisible();
+    await scan(page);
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/leads/importar');
+    await page.getByLabel('Arquivo CSV').setInputFiles('tests/fixtures/leads-e2e.csv');
+    await expect(page.getByLabel('Origem dos leads novos')).toBeVisible();
+    await scan(page);
   });
 
   test(`axe: editores de regra e de modelo no tema ${theme}`, async ({ page }) => {

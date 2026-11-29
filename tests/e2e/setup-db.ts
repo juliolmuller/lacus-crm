@@ -46,8 +46,8 @@ await pool.query(`
   insert into niches (name, ticket) values ('Clínicas odontológicas', 'high'), ('Escritórios de advocacia', 'medium');
   insert into regions (state, city, neighborhood, label)
     values ('PR', 'Curitiba', 'Xaxim', 'PR - Curitiba - Xaxim'), ('PR', 'Curitiba', 'Batel', 'PR - Curitiba - Batel');
-  insert into leads (name, name_normalized, niche_id, region_id, data_source, contact_status)
-    select 'Base ' || n.name, lower('Base ' || n.name), n.id, r.id, 'manual', 'to_contact'
+  insert into leads (name, name_normalized, niche_id, region_id, origin, contact_status)
+    select 'Base ' || n.name, lower('Base ' || n.name), n.id, r.id, 'prospecting_manual', 'to_contact'
     from niches n cross join regions r where r.neighborhood = 'Xaxim';
   insert into deals (lead_id, stage_id, title, position)
     select l.id, (select id from deal_stages where key = 'to_diagnose'), l.name, 'a0'

@@ -65,7 +65,6 @@ export default async function Page({
         total={total}
         niches={cat.niches}
         regions={cat.regions}
-        sources={cat.sources}
         views={views.map((v) => ({
           id: v.id,
           name: v.name,

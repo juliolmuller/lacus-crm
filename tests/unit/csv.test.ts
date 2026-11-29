@@ -15,19 +15,22 @@ import {
 import { normalizeName } from '@/lib/normalize';
 
 describe('mapeamento de cabeçalhos', () => {
-  it('são 39 cabeçalhos únicos, da coluna A à AM', () => {
-    expect(HEADERS).toHaveLength(39);
-    expect(new Set(HEADERS).size).toBe(39);
+  it('são 40 cabeçalhos únicos, da coluna A à AN', () => {
+    expect(HEADERS).toHaveLength(40);
+    expect(new Set(HEADERS).size).toBe(40);
   });
   it('English headers are unique after normalization and never collide with a legacy label', () => {
     const norm = (v: string): string => normalizeName(v);
     const english = HEADERS.map(norm);
     const labels = new Set(LABELS.map(norm));
 
-    expect(new Set(english).size).toBe(39);
+    expect(new Set(english).size).toBe(40);
     // Same text in both sets is fine only when the column maps to itself (e.g. "WhatsApp").
     for (const c of COLUMNS)
       if (labels.has(norm(c.header))) expect(norm(c.header)).toBe(norm(c.label));
+  });
+  it('Origin e Origem mapeiam para a mesma coluna', () => {
+    expect(autoMapHeaders(['Origin', 'origem'])).toEqual({ Origin: 'Origem', origem: 'Origem' });
   });
   it('maps English and legacy headers to the same canonical label', () => {
     const m = autoMapHeaders([
@@ -148,6 +151,30 @@ describe('parseLeadRow', () => {
   it('data de inclusão vazia mantém o padrão do banco', () => {
     expect('includedAt' in parseLeadRow({ 'Data de inclusão': '' }).values).toBe(false);
   });
+  it('Origem: aceita a chave e o rótulo, sem acento ou caixa', () => {
+    for (const raw of ['referral', 'Indicação de outros clientes', 'indicacao de outros CLIENTES'])
+      expect(parseLeadRow({ Origem: raw }).values.origin, raw).toBe('referral');
+
+    expect(parseLeadRow({ Origem: 'Prospecção (manual)' }).values.origin).toBe(
+      'prospecting_manual',
+    );
+    expect(parseLeadRow({ Origem: 'prospecting_automatic' }).values.origin).toBe(
+      'prospecting_automatic',
+    );
+    expect(parseLeadRow({ Origem: 'GetNinjas' }).values.origin).toBe('getninjas');
+    expect(parseLeadRow({ Origem: 'Não informada' }).values.origin).toBe('unknown');
+  });
+  it('Origem: célula vazia é ignorada e valor desconhecido é erro da linha', () => {
+    const empty = parseLeadRow({ 'Nome do negócio': 'A', 'Origem': '  ' });
+
+    expect(empty.errors).toEqual([]);
+    expect('origin' in empty.values).toBe(false);
+
+    const bad = parseLeadRow({ Origem: 'Panfleto' });
+
+    expect(bad.errors).toEqual(['Origem: origem desconhecida "Panfleto"']);
+    expect('origin' in bad.values).toBe(false);
+  });
 });
 
 describe('leadToRow ↔ parseLeadRow', () => {
@@ -170,6 +197,7 @@ describe('leadToRow ↔ parseLeadRow', () => {
       proposalValue: '1500.00',
       includedAt: '2026-11-12',
       notes: 'linha 1\nlinha 2, com vírgula; e ponto-e-vírgula',
+      origin: 'getninjas',
     } as { score: number } & Record<string, unknown>;
     const row = leadToRow(
       lead,
@@ -195,5 +223,11 @@ describe('leadToRow ↔ parseLeadRow', () => {
     expect(back.place).toBe('Xaxim, Curitiba/PR');
     expect(back.ticket).toBe('high');
     expect(back.sheetScore).toBe(85);
+    expect(row['Origem']).toBe('GetNinjas');
+  });
+  it('lead sem origem conhecida sai como "Não informada"', () => {
+    const row = leadToRow({ score: 0 }, null, '');
+
+    expect(row['Origem']).toBe('Não informada');
   });
 });

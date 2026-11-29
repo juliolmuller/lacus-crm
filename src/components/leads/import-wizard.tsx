@@ -10,11 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/field';
 import { autoMapHeaders, LABELS } from '@/lib/leads/csv';
+import { type LeadOrigin, leadOrigins, originLabel } from '@/lib/leads/labels';
 import { type ImportReport } from '@/lib/services/import';
 import { type CatalogReport } from '@/lib/services/import-catalog';
 
 const KINDS = {
-  'leads': 'Leads (39 colunas da planilha)',
+  'leads': 'Leads (40 colunas da planilha)',
   'nichos': 'Nichos',
   'cidades': 'Cidades / regiões',
   'fila': 'Fila de prospecção',
@@ -54,6 +55,7 @@ export function ImportWizard({
   const [file, setFile] = useState<File>();
   const [mapping, setMapping] = useState<Record<string, null | string>>({});
   const [insertOnly, setInsertOnly] = useState(defaultInsertOnly);
+  const [origin, setOrigin] = useState<LeadOrigin>('unknown');
   const [report, setReport] = useState<Report>();
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,7 +86,10 @@ export function ImportWizard({
     fd.set('dryRun', dryRun ? '1' : '0');
     fd.set('insertOnly', insertOnly ? '1' : '0');
 
-    if (kind === 'leads') fd.set('mapping', JSON.stringify(mapping));
+    if (kind === 'leads') {
+      fd.set('mapping', JSON.stringify(mapping));
+      fd.set('origin', origin);
+    }
 
     try {
       const res = await fetch('/api/leads/import', { method: 'POST', body: fd });
@@ -170,6 +175,18 @@ export function ImportWizard({
                 </SelectField>
               ))}
             </div>
+            <SelectField
+              label="Origem dos leads novos"
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value as LeadOrigin)}
+              help="Vale para os leads criados sem a coluna Origem."
+            >
+              {leadOrigins.map((o) => (
+                <option key={o} value={o}>
+                  {originLabel[o]}
+                </option>
+              ))}
+            </SelectField>
             <label className="flex items-start gap-2 text-body">
               <input
                 type="checkbox"

@@ -7,7 +7,12 @@ import { type Db, schema } from '@/lib/db';
 import { snoozePresets } from '@/lib/followups/snooze';
 import { renderTemplate, templateValues } from '@/lib/followups/templates';
 import { parseFilters } from '@/lib/leads/filters-server';
-import { contactStatuses, interactionTypes, websiteStatuses } from '@/lib/leads/labels';
+import {
+  contactStatuses,
+  interactionTypes,
+  leadOrigins,
+  websiteStatuses,
+} from '@/lib/leads/labels';
 import { whatsappUrl } from '@/lib/leads/links';
 import { logUsage, usageToday } from '@/lib/services/api-usage';
 import { audit } from '@/lib/services/audit';
@@ -96,7 +101,7 @@ const found = <T>(v: null | T | undefined, what = 'Lead'): T => {
 export const searchLeads = op({
   name: 'crm_search_leads',
   description:
-    'Busca leads por texto, status, nicho, região, score, negociação aberta, prioridade (Top leads) ou link de sessão (até 50, com cursor). Cada item traz prioridade e sessionUrl.',
+    'Busca leads por texto, status, nicho, região, score, negociação aberta, origem, prioridade (Top leads) ou link de sessão (até 50, com cursor). Cada item traz origem, prioridade e sessionUrl.',
   scopes: ['read'],
   input: z.object({
     query: z.string().optional(),
@@ -105,6 +110,7 @@ export const searchLeads = op({
     regionLabel: z.string().optional(),
     minScore: z.number().int().optional(),
     hasOpenDeal: z.boolean().optional(),
+    origin: z.enum(leadOrigins).optional().describe('Só leads com esta origem'),
     hasPriority: z
       .boolean()
       .optional()
@@ -140,6 +146,7 @@ export const searchLeads = op({
       status: (a.status ?? []) as Array<(typeof contactStatuses)[number]>,
       niche: a.nicheId ?? null,
       region,
+      origin: a.origin ?? null,
       smin: a.minScore ?? null,
       deal:
         a.hasOpenDeal === undefined ? null : a.hasOpenDeal ? ('open' as const) : ('none' as const),
@@ -331,6 +338,7 @@ const patch = z
     notes: z.string().nullable(),
     channel: z.string().nullable(),
     response_or_objection: z.string().nullable(),
+    origin: z.enum(leadOrigins),
     ...diagnosisFields,
   })
   .partial()
@@ -345,6 +353,7 @@ const leadValues = (p: z.infer<typeof patch>): LeadValues => ({
     ? { contactStatus: p.contact_status as (typeof contactStatuses)[number] }
     : {}),
   ...('notes' in p ? { notes: p.notes } : {}),
+  ...(p.origin ? { origin: p.origin } : {}),
   ...('channel' in p ? { channel: p.channel } : {}),
   ...('response_or_objection' in p ? { responseOrObjection: p.response_or_objection } : {}),
   ...('complaints' in p ? { complaints: p.complaints } : {}),
@@ -368,7 +377,7 @@ const leadValues = (p: z.infer<typeof patch>): LeadValues => ({
 export const updateLeadOp = op({
   name: 'crm_update_lead',
   description:
-    'Atualiza campos permitidos do lead: session_url, next_action, pitch, priority, contact_status, notes, channel, response_or_objection e os campos do diagnóstico (website_url, website_status, instagram, other_socials, email, decision_maker_contact, has_whatsapp, has_active_ads, instagram_active, owner_replies_reviews, complaints, strong_local_competition). Recalcula o score. patch vazio não grava nada e devolve o lead atual.',
+    'Atualiza campos permitidos do lead: session_url, next_action, pitch, priority, contact_status, notes, channel, response_or_objection, origin (enum de origem do lead) e os campos do diagnóstico (website_url, website_status, instagram, other_socials, email, decision_maker_contact, has_whatsapp, has_active_ads, instagram_active, owner_replies_reviews, complaints, strong_local_competition). Recalcula o score. patch vazio não grava nada e devolve o lead atual.',
   scopes: ['write'],
   input: z.object({ id, patch }),
   async run(a, { db, actor }) {
@@ -644,7 +653,7 @@ export const snoozeReminderOp = op({
 export const upsertLeadsOp = op({
   name: 'crm_upsert_leads',
   description:
-    'Cria ou atualiza leads vindos da prospecção (idempotente por runId; só campos de máquina em leads existentes).',
+    'Cria ou atualiza leads vindos da prospecção (idempotente por runId; só campos de máquina em leads existentes). `origin` opcional (padrão prospecting_automatic), só vale na criação: lead existente mantém a origem.',
   scopes: ['write', 'prospecting'],
   prospecting: true,
   input: upsertInput,

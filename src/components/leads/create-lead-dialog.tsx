@@ -8,7 +8,7 @@ import { createLeadAction } from '@/app/(app)/leads/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, SelectField } from '@/components/ui/field';
-import { siteLabel, websiteStatuses } from '@/lib/leads/labels';
+import { leadOrigins, originLabel, siteLabel, websiteStatuses } from '@/lib/leads/labels';
 
 interface Dup {
   id: string;
@@ -98,6 +98,18 @@ export function CreateLeadDialog({
             <option key={r} value={r} />
           ))}
         </datalist>
+        <SelectField
+          name="Origem"
+          label="Origem"
+          required
+          defaultValue={originLabel.prospecting_manual}
+        >
+          {leadOrigins.map((o) => (
+            <option key={o} value={originLabel[o]}>
+              {originLabel[o]}
+            </option>
+          ))}
+        </SelectField>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field name="Telefone" label="Telefone" inputMode="tel" placeholder="(41) 99999-0000" />
           <SelectField name="WhatsApp" label="WhatsApp" defaultValue="">

@@ -13,7 +13,7 @@ import {
 
 import { createdAt, tstz, updatedAt } from './_helpers';
 import { niches, regions } from './catalog';
-import { contactStatus, websiteStatus } from './enums';
+import { contactStatus, leadOrigin, websiteStatus } from './enums';
 
 export const leads = pgTable(
   'leads',
@@ -74,7 +74,7 @@ export const leads = pgTable(
     contactStatusChangedAt: tstz('contact_status_changed_at'),
     doNotContactReason: text('do_not_contact_reason'),
     doNotContactAt: tstz('do_not_contact_at'),
-    dataSource: text('data_source'), // google_places | import_sheet | manual | mcp
+    origin: leadOrigin('origin').notNull().default('unknown'),
   },
   (t) => [
     index('leads_contact_status_idx').on(t.contactStatus),

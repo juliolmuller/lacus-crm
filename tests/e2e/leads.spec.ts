@@ -79,6 +79,67 @@ test('criar → editar → marcar Não contatar → excluir', async ({ page }) =
   await deleteOpenLead(page, name);
 });
 
+test('origem: escolher na criação, filtrar a lista e editar no detalhe', async ({
+  page,
+  isMobile,
+}) => {
+  const name = `Origem E2E ${stamp()}`;
+
+  await login(page);
+
+  const dialog = await createLead(page, name, phone());
+
+  // a origem vem preselecionada em "Prospecção (manual)" e é obrigatória
+  await expect(dialog.getByLabel('Origem', { exact: true })).toHaveValue('Prospecção (manual)');
+  await dialog.getByLabel('Origem', { exact: true }).selectOption('Indicação de outros clientes');
+  await dialog.getByRole('button', { name: 'Criar lead' }).click();
+  await expect(page.getByText('Lead criado')).toBeVisible();
+  await expect(page).toHaveURL(/lead=/);
+
+  const lead = page.getByRole('dialog', { name });
+
+  await expect(
+    lead
+      .getByRole('tabpanel', { name: 'Resumo' })
+      .locator('dd')
+      .filter({ hasText: /^Indicação de outros clientes$/ }),
+  ).toBeVisible();
+
+  // filtro: só o lead novo, não os de base (Prospecção manual)
+  await page.goto('/leads?origin=referral');
+  await expect(page.getByTestId('lead-row').filter({ hasText: name })).toHaveCount(1);
+  await expect(page.getByTestId('lead-row').filter({ hasText: 'Base ' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Filtros' }).click();
+  await expect(page.getByLabel('Origem', { exact: true })).toHaveValue('referral');
+  await expect(page.getByLabel('Origem', { exact: true }).getByRole('option')).toHaveCount(9); // Todas + 8
+
+  // editar no detalhe, aba Dados
+  await page
+    .getByTestId('lead-row')
+    .filter({ hasText: name })
+    .getByRole('button', { name })
+    .click();
+
+  const detail = isMobile ? page.getByRole('main') : page.getByRole('dialog', { name });
+
+  await detail.getByRole('tab', { name: 'Dados' }).click();
+  await detail.getByLabel('Origem', { exact: true }).selectOption('Instagram');
+  await detail.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(page.getByText('Lead salvo')).toBeVisible();
+  await detail.getByRole('tab', { name: 'Resumo' }).click();
+  await expect(
+    detail
+      .getByRole('tabpanel', { name: 'Resumo' })
+      .locator('dd')
+      .filter({ hasText: /^Instagram$/ }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await query('select origin from leads where name = $1', [name]))[0]?.origin)
+    .toBe('instagram');
+
+  await deleteOpenLead(page, name, isMobile);
+});
+
 test('detecta duplicata e oferece abrir o existente', async ({ page }) => {
   const name = `Duplicada E2E ${stamp()}`;
 
@@ -159,7 +220,7 @@ test('tabela virtualizada, busca e edição inline persistem', async ({ page, is
   await deleteOpenLead(page, name, isMobile);
 });
 
-test('importação mostra a simulação sem gravar e a exportação traz os 39 cabeçalhos', async ({
+test('importação mostra a simulação sem gravar e a exportação traz os 40 cabeçalhos', async ({
   page,
 }) => {
   await login(page, '/leads/importar');
@@ -176,5 +237,5 @@ test('importação mostra a simulação sem gravar e a exportação traz os 39 c
   const csv = await res.text();
 
   expect(csv.charCodeAt(0)).toBe(0xfeff);
-  expect(csv.split('\r\n')[0]!.split('","')).toHaveLength(39);
+  expect(csv.split('\r\n')[0]!.split('","')).toHaveLength(40);
 });

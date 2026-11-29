@@ -95,7 +95,7 @@ export function leadWhere(f: LeadFilters): SQL | undefined {
 
   if (f.to) c.push(lte(leads.includedAt, f.to));
 
-  if (f.source) c.push(eq(leads.dataSource, f.source));
+  if (f.origin) c.push(eq(leads.origin, f.origin));
 
   return and(...c);
 }
@@ -120,6 +120,7 @@ export async function listLeads(db: Db, f: LeadFilters, cursor?: null | string, 
       id: leads.id,
       name: leads.name,
       score: leads.score,
+      origin: leads.origin,
       contactStatus: leads.contactStatus,
       websiteStatus: leads.websiteStatus,
       mapsRating: leads.mapsRating,

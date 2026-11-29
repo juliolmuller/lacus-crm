@@ -20,6 +20,16 @@ export const contactStatus = pgEnum('contact_status', [
   'lost',
   'discarded',
 ]);
+export const leadOrigin = pgEnum('lead_origin', [
+  'prospecting_automatic',
+  'prospecting_manual',
+  'referral',
+  'getninjas',
+  'website',
+  'instagram',
+  'other',
+  'unknown',
+]);
 export const queueStatus = pgEnum('queue_status', ['pending', 'done', 'error']);
 export const dealStatus = pgEnum('deal_status', ['open', 'won', 'lost']);
 export const actorSource = pgEnum('actor_source', ['ui', 'mcp', 'rule', 'import']);

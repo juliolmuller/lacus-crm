@@ -1,6 +1,8 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
+import { toApiError } from '@/lib/api/errors';
+import { upsertLeadsOp } from '@/lib/api/ops';
 import { suppressionKeys } from '@/lib/hash';
 import { logUsage, usageToday } from '@/lib/services/api-usage';
 import { resolveRegion, setDoNotContact } from '@/lib/services/leads';
@@ -95,7 +97,7 @@ describe('tokens', () => {
 });
 
 describe('upsertLeads', () => {
-  it('cria com data_source google_places e audit actor mcp:<id>', async () => {
+  it('cria com origem prospecting_automatic e audit actor mcp:<id>', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
@@ -105,12 +107,45 @@ describe('upsertLeads', () => {
 
       const [l] = await tx.select().from(leads).where(eq(leads.placeId, 'place-alfa'));
 
-      expect(l).toMatchObject({ dataSource: 'google_places', phoneE164: '+5541999991111' });
+      expect(l).toMatchObject({ origin: 'prospecting_automatic', phoneE164: '+5541999991111' });
 
       const [a] = await tx.select().from(auditLog).where(eq(auditLog.entityId, l!.id));
 
       expect(a).toMatchObject({ actor: 'mcp:tok', action: 'upsert_create' });
     });
+  });
+
+  it('grava a origem informada na criação e não a muda num lead existente', async () => {
+    await inTx(async (tx) => {
+      await world(tx);
+      await upsertLeads(tx, run('r1', [lead({ origin: 'referral' })]), 'mcp:tok');
+
+      const origin = async (): Promise<string | undefined> =>
+        (await tx.select().from(leads).where(eq(leads.placeId, 'place-alfa')))[0]?.origin;
+
+      expect(await origin()).toBe('referral');
+
+      const again = await upsertLeads(
+        tx,
+        run('r2', [lead({ origin: 'instagram', pitch: 'novo pitch' })]),
+        'mcp:tok',
+      );
+
+      expect(again.created).toHaveLength(0);
+      expect(again.updated[0]!.changed).not.toContain('origin');
+      expect(await origin()).toBe('referral');
+    });
+  });
+
+  it('origem inválida é validation_error com o caminho do campo (MCP e REST usam o mesmo schema)', () => {
+    const parsed = upsertLeadsOp.input.safeParse(run('r1', [lead({ origin: 'panfleto' })]));
+
+    expect(parsed.success).toBe(false);
+
+    const e = toApiError(parsed.error);
+
+    expect(e.code).toBe('validation_error');
+    expect(e.details).toEqual([expect.objectContaining({ path: 'leads.0.origin' })]);
   });
 
   it('repetir o mesmo lote não muda o estado nem duplica', async () => {
