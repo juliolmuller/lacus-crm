@@ -22,6 +22,8 @@ describe('neverCache', () => {
     '/api/jobs/followups',
     '/api/google/callback',
     '/.well-known/oauth-authorization-server',
+    '/_vercel/insights/script.js',
+    '/_vercel/insights/view',
   ])('bloqueia %s', (path) => expect(neverCache(req(path))).toBe(true));
 
   it('bloqueia qualquer método diferente de GET e Server Actions', () => {

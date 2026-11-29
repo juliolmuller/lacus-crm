@@ -239,12 +239,12 @@ Confirme o caminho exato da callback na doc do Better Auth.
 
 ### 5.3 Proteção de rotas
 
-- **`proxy.ts`**: só a checagem otimista do cookie de sessão. Sem cookie, redireciona para `/login`. Exceções: `/login`, `/api/auth/*`, `/api/mcp`, `/api/v1/*`, `/api/jobs/*`, `/api/google/callback` (o handler checa a sessão), `/~offline`, assets estáticos, o manifest, os ícones, as rotas do service worker (`/serwist/*`) e os endpoints `.well-known` do OAuth/MCP.
+- **`proxy.ts`**: só a checagem otimista do cookie de sessão. Sem cookie, redireciona para `/login`. Exceções: `/login`, `/api/auth/*`, `/api/mcp`, `/api/v1/*`, `/api/jobs/*`, `/api/google/callback` (o handler checa a sessão), `/~offline`, assets estáticos, o manifest, os ícones, as rotas do service worker (`/serwist/*`) e os endpoints `.well-known` do OAuth/MCP e o Web Analytics da Vercel (`/_vercel/*`).
 - **DAL** `src/lib/auth/dal.ts` com `requireOwner()`. Toda Server Action, Route Handler e Server Component com dados chama essa função. Nunca confie só no proxy.
 - **`/api/mcp` e `/api/v1/*`**: `Authorization: Bearer <PAT>` (MCP também aceita token OAuth, ver PLAN D1); hash + busca em `api_tokens` (não revogado, não expirado) + checagem de escopo; `last_used_at` com throttle de 1×/min; rate limit por token (120 req/min) em memória com fallback no banco. 401 sem token, 403 com escopo insuficiente.
 - **`/api/jobs/*`**: `Authorization: Bearer ${CRON_SECRET}` **ou** PAT com escopo `write`.
 - **Server Actions**: proteção de origem padrão do Next. Nenhuma ação aceita `lead_id` sem checar a existência.
-- **Headers de segurança**: CSP com nonce (verificar o padrão atual do Next), `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` mínima.
+- **Headers de segurança**: CSP com nonce (verificar o padrão atual do Next), `X-Content-Type-Options`, `Referrer-Policy: strict-origin` (só a origem, mesmo entre páginas do app: o Web Analytics lê `document.referrer`) e `Permissions-Policy` mínima.
 - **Logs**: não registram corpo de request com dados de lead nem tokens.
 
 ## 6. Telas e comportamento
@@ -399,7 +399,7 @@ No tema claro, use fundo `#E3F5EB`/`#FBF0D5`/`#FBE4E2` e texto `#1E7F4F`/`#8A5D0
 ## 8. PWA
 
 - **Manifest** (`src/app/manifest.ts`): `name`/`short_name` "Lacus CRM", `display: standalone`, `start_url: "/?source=pwa"`, `scope: "/"`; `background_color #0B0D10`, `theme_color #0B0D10`, `lang pt-BR`; ícones 192/512 `any` e 192/512 `maskable`; `apple-touch-icon` 180 px; shortcuts "Novo lead", "Lembretes de hoje", "Funil". Link com `crossorigin="use-credentials"`.
-- **Service worker (Serwist)**: precache do shell e dos assets estáticos; `NetworkFirst` (timeout de 3 s) **somente** para `GET /api/offline/snapshot`, que devolve um JSON mínimo (lembretes de hoje e atrasados, os 50 leads com maior prioridade/score com nome, telefone, próxima ação, status e score, e a data do snapshot); fallback de navegação para `/~offline`, que renderiza esse snapshot em modo leitura com o aviso "Você está offline: dados de dd/mm hh:mm". **Nunca cachear**: `/api/auth/*`, `/api/mcp*`, `/api/v1/*`, `/api/jobs/*`, `/api/google/*`, `.well-known/*`, POSTs, Server Actions e páginas HTML autenticadas. No logout, o SW recebe uma mensagem e limpa todos os caches de runtime.
+- **Service worker (Serwist)**: precache do shell e dos assets estáticos; `NetworkFirst` (timeout de 3 s) **somente** para `GET /api/offline/snapshot`, que devolve um JSON mínimo (lembretes de hoje e atrasados, os 50 leads com maior prioridade/score com nome, telefone, próxima ação, status e score, e a data do snapshot); fallback de navegação para `/~offline`, que renderiza esse snapshot em modo leitura com o aviso "Você está offline: dados de dd/mm hh:mm". **Nunca cachear**: `/api/auth/*`, `/api/mcp*`, `/api/v1/*`, `/api/jobs/*`, `/api/google/*`, `.well-known/*`, `/_vercel/*` (Web Analytics), POSTs, Server Actions e páginas HTML autenticadas. No logout, o SW recebe uma mensagem e limpa todos os caches de runtime.
 - **Instalação**: Android/Chrome com botão "Instalar app" (`beforeinstallprompt`) em "Mais"; iOS com tela de instrução (Compartilhar → Adicionar à Tela de Início) mostrada uma vez, quando `navigator.standalone` for falso.
 - **Atualização**: toast "Nova versão disponível" com "Atualizar".
 - **Login no app instalado**: só por redirect em tela cheia (nunca popup).

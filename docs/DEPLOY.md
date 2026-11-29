@@ -5,7 +5,7 @@ Domínio de produção: `https://lacuscrm.juliolmuller.com`. Todo push em `main`
 **Estado em 22/11/2026**
 
 - Feito: projeto na Vercel e Neon (passo 1) com migrations, seed e importação dos dados reais (53 leads, 20 negociações, 216 itens de fila); variáveis de ambiente (passo 2) e `OWNER_VERCEL_USER_ID`; domínio (passo 3); Vercel App com as callbacks de produção (passo 4); deploy de produção; Schedule `followups-hourly` ativo (passo 6); login e painel funcionando em produção; Google Calendar conectado em produção (passo 5), com evento criado e apagado ao concluir o lembrete, verificado no calendário.
-- Pendente: tokens e conectores do claude.ai (passo 7) e os itens restantes do smoke (passo 8). O plano Hobby foi decidido (passo 0).
+- Pendente: tokens e conectores do claude.ai (passo 7) o Web Analytics (passo 7.1) e os itens restantes do smoke (passo 8). O plano Hobby foi decidido (passo 0).
 
 Os passos abaixo seguem como roteiro de referência (por exemplo, para refazer o ambiente).
 
@@ -121,6 +121,12 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
 2. Adicione os dois conectores do claude.ai e agende a rotina seguindo `docs/ROTINA.md` (precisa da URL pública HTTPS).
 3. Confira os conectores em **Configurações > Conectores autorizados**.
 
+## 7.1. Web Analytics
+
+1. No painel da Vercel: Projeto > **Analytics > Enable**. Não há variável de ambiente.
+2. O componente só é renderizado em **Production** (`VERCEL_ENV=production`); Preview e ambiente local não enviam nada, de propósito. Só as páginas `/login`, `/sobre`, `/privacidade` e `/termos` geram eventos, sem query string (decisão em `docs/DECISIONS.md`, "Vercel Web Analytics").
+3. A cota do plano Hobby vale; confira o limite de eventos no painel (Analytics).
+
 ## 8. Smoke pós-deploy
 
 - [ ] `https://lacuscrm.juliolmuller.com/login` abre; entrar com a Vercel leva ao painel; outra conta recebe "Acesso negado".
@@ -134,6 +140,7 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
 - [ ] `POST /api/jobs/followups` (passo 6) responde 200.
 - [ ] No celular: instalar o app (Android: menu "Instalar app"; iOS: Compartilhar > Adicionar à Tela de Início); abrir offline mostra `/~offline` com os dados do último snapshot.
 - [ ] Uma execução manual da rotina (`docs/ROTINA.md`): item da Fila vira "Concluído" e o painel de uso da API conta as requisições.
+- [ ] Web Analytics (após habilitar no passo 7.1), com o console aberto em `/login` e `/privacidade`: o script do Analytics carrega (por padrão `/_vercel/insights/script.js`; confira na aba Rede o caminho que o deploy realmente usa, porque a Vercel pode injetar um caminho próprio do projeto) e um POST de pageview sai com a URL sem parâmetros e sem referrer com caminho (no máximo a origem); não há erro de CSP. Numa página interna (`/leads`) nenhum evento é enviado. O evento aparece na aba Analytics. Se o caminho real não for `/_vercel/insights/*`, ajuste a exclusão em `src/proxy.ts` e a regra `NEVER` em `src/lib/pwa/cache-rules.ts`.
 - [ ] Vercel > Logs sem erros 5xx depois dessas chamadas.
 
 ## 9. Problemas conhecidos
