@@ -108,7 +108,8 @@ export async function logInteraction(
     let applied: InteractionEffects = noEffects;
 
     if (t) {
-      const { open, target } = await openDealAndTarget(tx, lead.id, t.stageKey);
+      const found = await openDealAndTarget(tx, lead.id, t.stageKey);
+      const { open, target } = found;
 
       proposed = previewInteractionEffects({
         type: input.type,
@@ -139,7 +140,7 @@ export async function logInteraction(
       let deal: InteractionEffects['deal'] = null;
 
       if (effects.advanceDeal) {
-        const moved = await advanceOpenDeal(tx, lead.id, t.stageKey, {
+        const moved = await advanceOpenDeal(tx, found, {
           syncLeadStatus: effects.syncStatus,
         });
 

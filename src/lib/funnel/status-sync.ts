@@ -49,7 +49,7 @@ export interface InteractionEffects {
   deal: DealMove | null;
   leadStatus: null | StatusChange;
 }
-export const noEffects: InteractionEffects = { deal: null, leadStatus: null };
+export const noEffects: InteractionEffects = Object.freeze({ deal: null, leadStatus: null });
 
 type Direction = 'inbound' | 'internal' | 'outbound';
 

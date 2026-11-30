@@ -6,6 +6,7 @@ import { type Db } from '@/lib/db';
 import { createDeal, loseDeal, moveDeal, winDeal } from '@/lib/services/deals';
 import { saveSetting } from '@/lib/services/followup-settings';
 import { logInteraction } from '@/lib/services/interactions';
+import { completeReminder, createReminder } from '@/lib/services/reminders';
 import { interactionEffectsFor, stageLeadStatusFor } from '@/lib/services/status-automation';
 
 import { inTx, schema } from './db';
@@ -124,6 +125,41 @@ describe('logInteraction com efeitos escolhidos', () => {
       expect(effects.applied.deal).not.toBeNull();
       expect(effects.applied.leadStatus).toBeNull();
     });
+  });
+
+  it('só o status: muda o lead e deixa a negociação onde está', async () => {
+    await inTx(async (tx) => {
+      const { leadId, stage, lead, deal } = await world(tx);
+      const d = await createDeal(tx, { leadId, source: 'ui' });
+      const { effects } = await logInteraction(tx, msg(leadId, 'inbound'), {
+        effects: { advanceDeal: false, syncStatus: true },
+      });
+
+      expect((await lead()).contactStatus).toBe('replied');
+      expect((await deal(d.id)).stageId).toBe((await stage('to_diagnose')).id);
+      expect(effects.applied.deal).toBeNull();
+      expect(effects.applied.leadStatus).toEqual({ from: 'to_contact', to: 'replied' });
+    });
+  });
+
+  it('concluir lembrete repassa os efeitos à interação registrada', async () => {
+    for (const [on, status, key] of [
+      [false, 'to_contact', 'to_diagnose'],
+      [true, 'contacted', 'contacted'],
+    ] as const)
+      await inTx(async (tx) => {
+        const { leadId, stage, lead, deal } = await world(tx);
+        const d = await createDeal(tx, { leadId, source: 'ui' });
+        const r = await createReminder(tx, { leadId, title: 'Retorno', dueAt: new Date() });
+
+        await completeReminder(tx, r.id, {
+          interaction: { type: 'whatsapp', direction: 'outbound', summary: 'x' },
+          effects: { advanceDeal: on, syncStatus: on },
+        });
+
+        expect((await lead()).contactStatus).toBe(status);
+        expect((await deal(d.id)).stageId).toBe((await stage(key)).id);
+      });
   });
 
   it('opt_out segue valendo com os efeitos desligados', async () => {

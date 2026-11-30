@@ -100,13 +100,15 @@ async function lockDeal(tx: Db, id: string) {
 }
 
 /**
- * Entrar numa etapa define o status do lead, só para frente (PLAN D3).
+ * Entrar numa etapa define o status do lead, só para frente (PLAN D3). Devolve
+ * a mudança proposta; só a grava com `apply` (padrão).
  */
 async function syncLeadStatus(
   tx: Db,
   leadId: string,
   stage: Stage,
   force = false,
+  apply = true,
 ): Promise<null | StatusChange> {
   const [lead] = await tx
     .select({ status: leads.contactStatus })
@@ -116,10 +118,11 @@ async function syncLeadStatus(
 
   if (!lead || !next) return null;
 
-  await tx
-    .update(leads)
-    .set({ contactStatus: next, contactStatusChangedAt: new Date() })
-    .where(eq(leads.id, leadId));
+  if (apply)
+    await tx
+      .update(leads)
+      .set({ contactStatus: next, contactStatusChangedAt: new Date() })
+      .where(eq(leads.id, leadId));
 
   return { from: lead.status, to: next };
 }
@@ -347,16 +350,11 @@ async function moveTx(
       .values({ dealId: deal.id, fromStageId: deal.stageId, toStageId: to.id, source })
       .returning({ id: dealStageHistory.id });
 
-    const [lead] = await tx
-      .select({ status: leads.contactStatus })
-      .from(leads)
-      .where(eq(leads.id, deal.leadId));
-    const proposed = lead ? syncedStatus(lead.status, to.leadStatus, reopened) : null;
+    const apply = reopened || opts.syncLeadStatus !== false;
+    const proposed = await syncLeadStatus(tx, deal.leadId, to, reopened, apply);
 
-    if (lead && proposed) leadStatus.proposed = { from: lead.status, to: proposed };
-
-    if (reopened || opts.syncLeadStatus !== false)
-      leadStatus.applied = await syncLeadStatus(tx, deal.leadId, to, reopened);
+    leadStatus.proposed = proposed;
+    leadStatus.applied = apply ? proposed : null;
 
     reminderIds = await applyRules(tx, {
       type: 'deal_stage_entered',
@@ -391,17 +389,15 @@ export async function openDealAndTarget(
 }
 
 /**
- * Efeito do D3 numa interação: leva a negociação aberta para `stageKey`, se ela
- * ainda estiver antes. `syncLeadStatus: false` não aplica o status da etapa.
+ * Efeito do D3 numa interação: leva a negociação aberta de `found` (de
+ * `openDealAndTarget`) para a etapa-alvo, se ela ainda estiver antes.
+ * `syncLeadStatus: false` não aplica o status da etapa.
  */
 export async function advanceOpenDeal(
   tx: Db,
-  leadId: string,
-  stageKey: string,
+  { open, target }: Awaited<ReturnType<typeof openDealAndTarget>>,
   opts: { syncLeadStatus?: boolean } = {},
 ) {
-  const { open, target } = await openDealAndTarget(tx, leadId, stageKey);
-
   if (!open || !target || open.sort >= target.sort) return null;
 
   return moveTx(tx, open.deal, target, {}, 'rule', opts);
