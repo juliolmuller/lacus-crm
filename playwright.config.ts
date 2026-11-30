@@ -5,6 +5,8 @@ import { pointToE2eDatabase } from './tests/e2e/env';
 const db = pointToE2eDatabase(); // servidor e testes usam `<banco>_e2e`, nunca o de desenvolvimento
 
 const port = 3100;
+const settingsSpec = /configuracoes\.spec\.ts$/;
+const effectsSpec = /confirmar-efeitos\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -17,8 +19,26 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: [settingsSpec, effectsSpec],
+    },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testIgnore: [settingsSpec, effectsSpec] },
+    {
+      // muda configurações globais (padrões que outros specs assumem): roda só no fim, sozinho
+      name: 'settings',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: settingsSpec,
+      dependencies: ['desktop', 'mobile'],
+    },
+    {
+      // também muda a automação global: espera o projeto `settings` para os dois não se atropelarem
+      name: 'effects',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: effectsSpec,
+      dependencies: ['settings'],
+    },
   ],
   webServer: {
     command: `bun tests/e2e/setup-db.ts && bunx next dev --port ${port}`,

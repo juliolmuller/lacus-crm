@@ -19,7 +19,8 @@ import {
   updateReminder,
 } from '@/lib/services/reminders';
 import { businessCalendar } from '@/lib/services/rules';
-import { interactionEffectsFor } from '@/lib/services/status-automation';
+import { interactionEffectsFor, rememberInteractionMode } from '@/lib/services/status-automation';
+import { interactionDecision } from '@/lib/validation/settings';
 
 const uuid = z.string().uuid();
 // "2026-11-20T09:30" (datetime-local) é sempre horário de São Paulo
@@ -87,17 +88,27 @@ export async function completeReminderAction(
 ): Promise<Result<{ created: number; suggestion: { leadId: string } | null }>> {
   await requireOwner();
 
-  const p = z.object({ interaction: interaction.nullable() }).safeParse(input);
+  const p = z
+    .object({ interaction: interaction.nullable(), decision: interactionDecision.optional() })
+    .safeParse(input);
 
   if (!uuid.safeParse(id).success || !p.success) return { ok: false, error: 'Dados inválidos' };
 
   try {
-    const db = getDb();
-    const r = await completeReminder(db, id, {
-      interaction: p.data.interaction ?? undefined,
-      effects: p.data.interaction
-        ? await interactionEffectsFor(db, p.data.interaction.direction)
-        : undefined,
+    const { decision } = p.data;
+    const r = await getDb().transaction(async (tx) => {
+      const out = await completeReminder(tx, id, {
+        interaction: p.data.interaction ?? undefined,
+        effects: p.data.interaction
+          ? await interactionEffectsFor(tx, p.data.interaction.direction, decision)
+          : undefined,
+      });
+      const dir = p.data.interaction?.direction;
+
+      if (decision?.remember && dir && dir !== 'internal')
+        await rememberInteractionMode(tx, dir, decision.apply);
+
+      return out;
     });
 
     syncAfterResponse();

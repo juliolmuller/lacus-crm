@@ -10,7 +10,14 @@ import { syncAfterResponse } from '@/lib/google/context';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
 import { createDeal, loseDeal, moveDeal, updateDeal, winDeal } from '@/lib/services/deals';
 import { logInteraction } from '@/lib/services/interactions';
-import { interactionEffectsFor, stageLeadStatusFor } from '@/lib/services/status-automation';
+import {
+  interactionEffectsFor,
+  type InteractionPrompt,
+  interactionPrompt,
+  rememberInteractionMode,
+  stageLeadStatusFor,
+} from '@/lib/services/status-automation';
+import { interactionDecision } from '@/lib/validation/settings';
 
 /**
  * "1.500,00" → "1500.00"; vazio → null.
@@ -164,7 +171,30 @@ const interactionSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   resumeInDays: z.number().int().min(1).max(250).optional(),
+  decision: interactionDecision.optional(),
 });
+
+const previewSchema = interactionSchema.pick({ leadId: true, type: true, direction: true });
+
+/**
+ * Mudanças que o modo `ask` pede para confirmar antes de registrar (null = sem
+ * diálogo). Só lê.
+ */
+export async function previewInteractionAction(
+  input: unknown,
+): Promise<Result<{ prompt: InteractionPrompt | null }>> {
+  await requireOwner();
+
+  const p = previewSchema.safeParse(input);
+
+  if (!p.success) return { ok: false, error: 'Dados inválidos' };
+
+  try {
+    return { ok: true, prompt: await interactionPrompt(getDb(), p.data) };
+  } catch (e) {
+    return fail(e);
+  }
+}
 
 /**
  * Criação rápida de interação (drawer do lead e da negociação).
@@ -177,12 +207,19 @@ export async function logInteractionAction(input: unknown): Promise<Result<{ rem
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
 
   try {
-    const db = getDb();
-    const r = await logInteraction(
-      db,
-      { ...p.data, createdBy: 'user' },
-      { effects: await interactionEffectsFor(db, p.data.direction) },
-    );
+    const { decision, ...data } = p.data;
+    const r = await getDb().transaction(async (tx) => {
+      const out = await logInteraction(
+        tx,
+        { ...data, createdBy: 'user' },
+        { effects: await interactionEffectsFor(tx, data.direction, decision) },
+      );
+
+      if (decision?.remember && data.direction !== 'internal')
+        await rememberInteractionMode(tx, data.direction, decision.apply);
+
+      return out;
+    });
 
     syncAfterResponse();
 

@@ -279,7 +279,7 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 - **Busca**: `name_normalized` por trigram, telefone por dígitos, Instagram, bairro.
 - **Edição inline mínima**: Status, Próxima ação e Prioridade, com feedback otimista e toast de erro com rollback.
 - **Drawer de detalhe** (no mobile, rota cheia em `/leads/[id]`), com abas: **Resumo** (dados, score com breakdown, pitch, resumo do negócio), **Interações** (linha do tempo e criação rápida), **Negociação**, **Lembretes**, **Dados** (todos os 40 campos editáveis, incluindo a Origem, mais os metadados somente leitura). A origem também aparece como fato na aba Resumo.
-- **Ações rápidas** (barra fixa no drawer): Abrir no Maps; WhatsApp (`https://wa.me/<e164 sem +>?text=<modelo renderizado>`); Instagram; Ligar (`tel:`); Copiar pitch; Copiar mensagem; Abrir sessão do Claude (`session_url`) e Editar link da sessão; Criar negociação; Criar lembrete; **Marcar "Não contatar"** (dialog com motivo). Depois de abrir o WhatsApp, o app pergunta "Registrar como abordado?". Se sim, cria a interação `outbound`/`whatsapp`, muda o status e aplica as regras.
+- **Ações rápidas** (barra fixa no drawer): Abrir no Maps; WhatsApp (`https://wa.me/<e164 sem +>?text=<modelo renderizado>`); Instagram; Ligar (`tel:`); Copiar pitch; Copiar mensagem; Abrir sessão do Claude (`session_url`) e Editar link da sessão; Criar negociação; Criar lembrete; **Marcar "Não contatar"** (dialog com motivo). Depois de abrir o WhatsApp, o app pergunta "Registrar como abordado?". Se sim, cria a interação `outbound`/`whatsapp`, aplica as regras e, conforme o modo de automação (com `ask`, passando pelo diálogo de confirmação dos efeitos, ver 6.3), muda o status e a etapa.
 - **Criar lead**: formulário com validação e **Origem** obrigatória (pré-selecionada em "Prospecção (manual)"). Antes de salvar, checa duplicata por `place_id`, `phone_e164` e `name_normalized` + região, e oferece "Abrir existente".
 - **Importação CSV** (`/leads/importar`): 1. Upload. 2. Mapeamento automático pelos 40 cabeçalhos (da coluna A à AN), em inglês ou nos de pt-BR da planilha original, editável. 3. **Dry-run** com contagem de criar/atualizar/ignorar/erro, prévia de 20 linhas e relatório baixável. 4. Confirmação.
   - **Conversões**: "Sim"/vazio → bool; "Não tem" → `none`, "Só rede social" → `social_only`, "Ruim" → `bad`; nota com vírgula → numeric; `dd/mm/aaaa` → date; "Cidade / bairro" → `regions` pelo label (ex.: "Xaxim, Curitiba/PR" → `PR - Curitiba - Xaxim`), criando a região se não existir; "Ticket do nicho" serve só para conferir com `niches.ticket` (divergência entra no relatório).
@@ -302,6 +302,7 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 - **Ao soltar em outra etapa**, aplique as `followup_rules` (`deal_stage_entered`), cancele os lembretes automáticos com `cancel_on.stageLeft` e mostre um toast resumindo os lembretes criados, com **Desfazer** por 8 s.
 - **Ganho/Perdido**: soltar nessas colunas abre um dialog obrigatório. Ganho: valor final e data. Perdido: motivo em lista (Sem orçamento, Já tem fornecedor, Sem interesse, Sem resposta, Timing, Não contatar, Outro) e texto livre. Atualiza `deals.status` e o `contact_status` do lead (com "Não contatar", aplica o fluxo da 4.4).
 - **Drawer da negociação**: dados editáveis (título, valor, probabilidade, tipo de serviço, previsão de fechamento); linha do tempo unificada (interações + mudanças de etapa + lembretes); criação rápida de interação e de lembrete (atalhos: amanhã 9h30, +2 dias úteis, +1 semana, data personalizada).
+- **Confirmação dos efeitos da interação** (modo `ask`): ao registrar uma interação outbound ou inbound que mudaria a etapa da negociação e/ou o status do lead, um diálogo lista as mudanças em texto ("Mover a negociação de X para Y", "Alterar o status do lead de A para B") e oferece **Aplicar mudanças** (foco inicial), **Só registrar a interação** e **Cancelar** (Esc, fundo e ✕ também cancelam; nada é salvo). A caixa "Não mostrar esta mensagem novamente" grava `auto` (com Aplicar) ou `off` (com Só registrar) para a direção da interação. Sem mudança a propor (nota, interna, negociação já adiante), não há diálogo. Vale no formulário de interação dos drawers, em "Registrar como abordado?" e ao concluir um lembrete com interação.
 - **Acessibilidade**: mover carta pelo teclado (Espaço pega, setas movem, Esc cancela), com anúncios em pt-BR. Botão de ícone "Mover para…" em toda carta (rodapé, à direita), que abre um menu com as demais etapas; funciona com mouse, toque e teclado (Enter/Espaço abrem, setas e Home/End navegam, Esc fecha e devolve o foco).
 
 ### 6.4 Lembretes (`/lembretes`)
@@ -309,7 +310,7 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 - Abas **Atrasados**, **Hoje** e **Próximos**, mais um filtro "Concluídos".
 - Cada item: lead, título, horário, origem (manual/regra/MCP), status de sincronização com o Calendar (ícone com tooltip de erro) e ações **Concluir**, **Adiar** (1 h, amanhã 9h30, +2 dias úteis, escolher), **Editar**, **Abrir lead** e **WhatsApp**.
 - No mobile, swipe para concluir/adiar, com botões equivalentes visíveis.
-- Concluir abre a opção de registrar uma interação junto.
+- Concluir abre a opção de registrar uma interação junto; com o modo `ask`, a interação passa pelo diálogo de confirmação dos efeitos (ver 6.3) e cancelar mantém o lembrete aberto.
 
 ### 6.5 Fila de prospecção (`/fila`)
 
@@ -321,13 +322,14 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 
 1. **Score**: pesos e limiares com prévia ao vivo ("X leads mudam de faixa") e botão Recalcular.
 2. **Funil**: CRUD de etapas (nome, cor por token, probabilidade, `lead_status`, arquivar), com reordenação por drag.
-3. **Follow-ups**: CRUD de regras com editor de cadência e simulador.
-4. **Modelos de mensagem**: editor com variáveis clicáveis e prévia renderizada com um lead escolhido.
-5. **Google Calendar**: conectar/desconectar, status, calendário usado, lembretes padrão e "Re-sincronizar tudo".
-6. **Tokens de API/MCP**: criar (nome, escopos, expiração), copiar uma vez, revogar, ver último uso, e snippets prontos de `claude mcp add` e `curl`. Também lista as autorizações OAuth (conectores claude.ai) com opção de revogar.
-7. **Perfil**: nome, assinatura e link do portfólio (variáveis dos modelos).
-8. **Dados**: importar/exportar CSV, lista de supressão e explicação de LGPD/opt-out.
-9. **Sobre**: versão e rodapé de copyright. Seletor de tema (Sistema/Escuro/Claro) e densidade ficam em "Aparência".
+3. **Automação de status**: um modo por efeito (interação enviada, resposta do lead e mudança de etapa): Perguntar, Aplicar automaticamente ou Não aplicar. Padrões: `ask`, `ask`, `auto`. MCP e REST não seguem a configuração.
+4. **Follow-ups**: CRUD de regras com editor de cadência e simulador.
+5. **Modelos de mensagem**: editor com variáveis clicáveis e prévia renderizada com um lead escolhido.
+6. **Google Calendar**: conectar/desconectar, status, calendário usado, lembretes padrão e "Re-sincronizar tudo".
+7. **Tokens de API/MCP**: criar (nome, escopos, expiração), copiar uma vez, revogar, ver último uso, e snippets prontos de `claude mcp add` e `curl`. Também lista as autorizações OAuth (conectores claude.ai) com opção de revogar.
+8. **Perfil**: nome, assinatura e link do portfólio (variáveis dos modelos).
+9. **Dados**: importar/exportar CSV, lista de supressão e explicação de LGPD/opt-out.
+10. **Sobre**: versão e rodapé de copyright. Seletor de tema (Sistema/Escuro/Claro) e densidade ficam em "Aparência".
 
 ## 7. Design System
 
@@ -499,7 +501,7 @@ Todos os passos levam o mesmo `runId` (ex.: `2026-11-18T14:00Z-pos37`), e um ret
 | Negociação parada          | Job diário: deal aberto há > 10 dias úteis na mesma etapa sem lembrete aberto | "Destravar negociação"                                                                                     | —                                       |
 | Ganho                      | `deal_stage_entered` = Ganho                                                  | +1 dia útil "Onboarding: coletar materiais"                                                                | —                                       |
 
-- **Efeitos de status do lead**: ver PLAN D3 (sincronia só para frente). Os efeitos das interações e a sincronia etapa → status seguem os modos por efeito em Configurações (padrão: `ask`, `ask`, `auto`); MCP e REST ignoram esses modos e só aplicam os efeitos pedidos com `advance_deal`/`sync_lead_status` (padrão `false`, ver DECISIONS, "Contrato explícito de efeitos no MCP e na REST"); Ganho, Perdido e "Não contatar" sempre se aplicam. 1ª outbound → `contacted` + `last_contact_at`; inbound → `replied`; ganho → `client`; perdido → `lost`; outcome `opt_out` → fluxo "Não contatar".
+- **Efeitos de status do lead**: ver PLAN D3 (sincronia só para frente). Os efeitos das interações e a sincronia etapa → status seguem os modos por efeito em Configurações (padrão: `ask`, `ask`, `auto`; `ask` pergunta no app, pelo diálogo de confirmação); MCP e REST ignoram esses modos e só aplicam os efeitos pedidos com `advance_deal`/`sync_lead_status` (padrão `false`, ver DECISIONS, "Contrato explícito de efeitos no MCP e na REST"); Ganho, Perdido e "Não contatar" sempre se aplicam. 1ª outbound → `contacted` + `last_contact_at`; inbound → `replied`; ganho → `client`; perdido → `lost`; outcome `opt_out` → fluxo "Não contatar".
 - **Idempotência**: `dedupe_key = rule:{ruleId}:step:{i}:anchor:{interactionId|dealStageHistoryId}`.
 - **Modelos de mensagem**: variáveis `{{nome_negocio}}`, `{{nicho}}`, `{{bairro}}`, `{{cidade}}`, `{{nota_maps}}`, `{{avaliacoes}}`, `{{situacao_site}}`, `{{argumento}}` (pitch), `{{meu_nome}}`, `{{link_portfolio}}`, `{{saudacao}}`. Variável ausente → aviso na prévia; texto final não pode conter `{{` (bloqueia "Abrir WhatsApp"). Seeds: "Primeiro contato – WhatsApp", "Follow-up 1", "Follow-up 2 (último)", "Envio de proposta", "Retomada". O primeiro contato termina com: "Se preferir não receber mensagens minhas, é só avisar que não entro mais em contato." Textos genéricos, sem dados reais.
 - **Jobs**: `POST /api/jobs/followups` reaplica regras pendentes, cria "negociação parada", reprocessa sync `pending`/`error`, libera leases vencidos da fila e grava `job_runs`. Idempotência por `execution_id` (header `ce-id` dos Schedules ou `X-Run-Id`).
