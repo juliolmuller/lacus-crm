@@ -24,8 +24,17 @@ const column = (page: Page, stage: string): Locator =>
   page.getByRole('list', { name: `Cartões de ${stage}` });
 const card = (page: Page, name: string): Locator =>
   page.getByRole('button', { name: new RegExp(`^${name}`) });
+const cardIn = (page: Page, stage: string, name: string): Locator =>
+  column(page, stage).getByRole('button', { name: new RegExp(`^${name}`) });
 const names = (list: Locator): Promise<string[]> =>
-  list.getByRole('button').evaluateAll((els) => els.map((e) => e.querySelector('p')!.textContent!));
+  list
+    .locator('[aria-roledescription="cartão do funil"]')
+    .evaluateAll((els) => els.map((e) => e.querySelector('p')!.textContent!));
+
+async function moveVia(page: Page, name: string, stage: string): Promise<void> {
+  await page.getByRole('button', { name: `Mover ${name} para…` }).click();
+  await page.getByRole('menuitem', { name: stage, exact: true }).click();
+}
 
 async function openFunnel(page: Page): Promise<void> {
   await page.goto('/api/e2e/login?next=/funil');
@@ -79,8 +88,9 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
 
   const box = (await la.boundingBox())!;
 
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  // 32 px visuais (a área de toque de 44 px vem de um pseudo-elemento); o piso do WCAG 2.5.8 é 24 px
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
 
   const popup = page.context().waitForEvent('page');
 
@@ -111,17 +121,11 @@ test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
   await expect(page).not.toHaveURL(/deal=/);
 
   // o lead saiu de "Novo/A abordar" para o status da etapa (D3) e a negociação abriu em A diagnosticar
-  await expect(
-    column(page, 'A diagnosticar').getByRole('button', { name: new RegExp(lead!.name) }),
-  ).toBeVisible();
+  await expect(cardIn(page, 'A diagnosticar', lead!.name)).toBeVisible();
 
-  const select = page.getByLabel(`Mover ${lead!.name} para…`);
-
-  await select.selectOption({ label: 'Em negociação' });
+  await moveVia(page, lead!.name, 'Em negociação');
   await expect(page.getByText(/movida para Em negociação/)).toBeVisible();
-  await expect(
-    column(page, 'Em negociação').getByRole('button', { name: new RegExp(lead!.name) }),
-  ).toBeVisible();
+  await expect(cardIn(page, 'Em negociação', lead!.name)).toBeVisible();
   expect(
     (
       await query<{ contact_status: string }>('select contact_status from leads where id = $1', [
@@ -131,16 +135,14 @@ test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
   ).toBe('negotiating');
 
   // Ganho exige o diálogo (valor e data)
-  await page.getByLabel(`Mover ${lead!.name} para…`).selectOption({ label: 'Ganho' });
+  await moveVia(page, lead!.name, 'Ganho');
 
   const dialog = page.getByRole('dialog', { name: 'Negociação ganha' });
 
   await dialog.getByLabel('Valor final (R$)').fill('1.500,00');
   await dialog.getByRole('button', { name: 'Confirmar ganho' }).click();
   await expect(page.getByText(/virou cliente/)).toBeVisible();
-  await expect(
-    column(page, 'Ganho').getByRole('button', { name: new RegExp(lead!.name) }),
-  ).toBeVisible();
+  await expect(cardIn(page, 'Ganho', lead!.name)).toBeVisible();
 
   const [row] = await query<{ contact_status: string; status: string; value: string }>(
     `select d.status, d.value, l.contact_status from deals d join leads l on l.id = d.lead_id where l.id = $1`,
@@ -159,12 +161,8 @@ test('mouse: arrastar para outra etapa persiste depois do reload', async ({ page
   await mouseDrag(page, card(page, a!.name), column(page, 'Abordado'));
   await expect(page.getByText(/movida para Abordado/)).toBeVisible();
   await page.reload();
-  await expect(
-    column(page, 'Abordado').getByRole('button', { name: new RegExp(a!.name) }),
-  ).toBeVisible();
-  await expect(
-    column(page, 'A abordar').getByRole('button', { name: new RegExp(a!.name) }),
-  ).toHaveCount(0);
+  await expect(cardIn(page, 'Abordado', a!.name)).toBeVisible();
+  await expect(cardIn(page, 'A abordar', a!.name)).toHaveCount(0);
 
   const hist = await query('select 1 from deal_stage_history where deal_id = $1', [a!.dealId]);
 
@@ -267,19 +265,13 @@ test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) =>
   await page.route('**/funil', (route) =>
     route.request().method() === 'POST' ? route.abort('failed') : route.continue(),
   );
-  await page.getByLabel(`Mover ${a!.name} para…`).selectOption({ label: 'Abordado' });
+  await moveVia(page, a!.name, 'Abordado');
   await expect(page.getByText(/Sem conexão/)).toBeVisible();
-  await expect(
-    column(page, 'A diagnosticar').getByRole('button', { name: new RegExp(a!.name) }),
-  ).toBeVisible();
-  await expect(
-    column(page, 'Abordado').getByRole('button', { name: new RegExp(a!.name) }),
-  ).toHaveCount(0);
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+  await expect(cardIn(page, 'Abordado', a!.name)).toHaveCount(0);
   await page.unroute('**/funil');
   await page.reload();
-  await expect(
-    column(page, 'A diagnosticar').getByRole('button', { name: new RegExp(a!.name) }),
-  ).toBeVisible();
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
 });
 
 test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento', async ({
@@ -288,7 +280,7 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
   const [a, b] = await seed([`E2E Perda ${stamp()}`, `E2E Volta ${stamp()}`], 'to_diagnose');
 
   await openFunnel(page);
-  await page.getByLabel(`Mover ${a!.name} para…`).selectOption({ label: 'Perdido' });
+  await moveVia(page, a!.name, 'Perdido');
 
   const dialog = page.getByRole('dialog', { name: 'Negociação perdida' });
 
@@ -308,15 +300,96 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
     )
     .toBe(true);
 
-  await page.getByLabel(`Mover ${b!.name} para…`).selectOption({ label: 'A abordar' });
-  await expect(
-    column(page, 'A abordar').getByRole('button', { name: new RegExp(b!.name) }),
-  ).toBeVisible();
+  await moveVia(page, b!.name, 'A abordar');
+  await expect(cardIn(page, 'A abordar', b!.name)).toBeVisible();
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
-  await expect(
-    column(page, 'A diagnosticar').getByRole('button', { name: new RegExp(b!.name) }),
-  ).toBeVisible();
-  await expect(
-    column(page, 'A abordar').getByRole('button', { name: new RegExp(b!.name) }),
-  ).toHaveCount(0);
+  await expect(cardIn(page, 'A diagnosticar', b!.name)).toBeVisible();
+  await expect(cardIn(page, 'A abordar', b!.name)).toHaveCount(0);
+});
+
+test('teclado: o menu "Mover para…" abre, navega e fecha devolvendo o foco', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'atalho de teclado do desktop');
+
+  const [a] = await seed([`E2E Menu ${stamp()}`], 'to_diagnose');
+
+  await openFunnel(page);
+
+  const trigger = page.getByRole('button', { name: `Mover ${a!.name} para…` });
+  const menu = page.getByRole('menu');
+  const items = menu.getByRole('menuitem');
+
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(items.first()).toBeFocused();
+
+  const stages = await page
+    .getByRole('list', { name: /^Cartões de / })
+    .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.replace('Cartões de ', '')));
+
+  expect(await items.allTextContents()).toEqual(stages.filter((s) => s !== 'A diagnosticar'));
+
+  await page.keyboard.press('ArrowDown');
+  await expect(items.nth(1)).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  // Tab fecha o menu e segue a partir do botão, sem jogar o foco para fora da página
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('body')).not.toBeFocused();
+  await expect(trigger).not.toBeFocused();
+
+  await trigger.focus();
+  await page.keyboard.press('Space');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/movida para /)).toBeVisible();
+});
+
+test('o botão de mover não abre o detalhe nem arrasta', async ({ page }) => {
+  const [a] = await seed([`E2E Sem Detalhe ${stamp()}`], 'to_diagnose');
+
+  await openFunnel(page);
+  await page.getByRole('button', { name: `Mover ${a!.name} para…` }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.getByRole('heading', { name: 'Funil', level: 1 }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/deal=/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+
+  await moveVia(page, a!.name, 'Em negociação');
+  await expect(page).not.toHaveURL(/deal=/);
+});
+
+test('o menu cabe na janela e não é cortado pela coluna', async ({ page }) => {
+  const [a] = await seed([`E2E Janela ${stamp()}`], 'to_diagnose');
+
+  await openFunnel(page);
+  await page.getByRole('button', { name: `Mover ${a!.name} para…` }).click();
+
+  const menu = page.getByRole('menu');
+
+  await expect(menu).toBeVisible();
+
+  const box = (await menu.boundingBox())!;
+  const view = page.viewportSize()!;
+
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  await expect(menu.getByRole('menuitem').last()).toBeInViewport();
 });

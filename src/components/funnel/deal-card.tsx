@@ -2,17 +2,19 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { MessageCircle } from 'lucide-react';
+import { ArrowRightLeft, MessageCircle } from 'lucide-react';
 
 import { ScoreBadge } from '@/components/ui/badge';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
+import { MenuButton } from '@/components/ui/menu';
 import { formatMoney, formatWhen } from '@/lib/format';
 import { safeUrl, whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
 
-const footerLink =
-  'grid size-11 place-items-center rounded-md text-text-muted outline-offset-2 hover:bg-surface-3 hover:text-text focus-visible:outline-2 focus-visible:outline-primary';
+// 32 px visuais; a área de toque chega a 44 px por um pseudo-elemento.
+const ICON_CONTROL =
+  "relative grid size-8 place-items-center rounded-md text-text-muted before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-3 hover:text-text";
 
 export interface StageOption {
   id: number;
@@ -88,6 +90,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
         <CardBody card={card} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-1.5">
+        {/* Grupo dos atalhos do cartão (WhatsApp e o link da sessão do Claude). */}
         <div className="flex items-center gap-1">
           {wa ? (
             <a
@@ -96,7 +99,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
               rel="noopener noreferrer"
               aria-label={`WhatsApp de ${card.leadName}`}
               title={`WhatsApp de ${card.leadName}`}
-              className={footerLink}
+              className={ICON_CONTROL}
             >
               <MessageCircle className="size-4" aria-hidden />
             </a>
@@ -108,29 +111,25 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
               rel="noopener noreferrer"
               aria-label={`Sessão do Claude de ${card.leadName}`}
               title={`Sessão do Claude de ${card.leadName}`}
-              className={footerLink}
+              className={ICON_CONTROL}
             >
               <ClaudeIcon />
             </a>
           ) : null}
         </div>
-        <select
-          aria-label={`Mover ${card.leadName} para…`}
-          value=""
-          onChange={(e) => onMoveTo(card.id, Number(e.target.value))}
-          className="h-11 max-w-40 rounded-md border border-border-strong bg-surface-3 px-2 text-label text-text"
-        >
-          <option value="" disabled>
-            Mover para…
-          </option>
-          {stages
+        <MenuButton
+          label={`Mover ${card.leadName} para…`}
+          title="Mover para…"
+          icon={<ArrowRightLeft className="size-4" aria-hidden />}
+          className={ICON_CONTROL}
+          items={stages
             .filter((s) => s.id !== card.stageId)
-            .map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-        </select>
+            .map((s) => ({
+              id: String(s.id),
+              label: s.name,
+              onSelect: () => onMoveTo(card.id, s.id),
+            }))}
+        />
       </div>
     </li>
   );
