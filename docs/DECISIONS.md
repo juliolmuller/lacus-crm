@@ -206,7 +206,7 @@ Pedido do Júlio: usar no CRM as mesmas configurações de repositório, Git flo
 
 Contexto: o Júlio diagnostica os leads de maior prioridade numa skill do claude.ai que lia a planilha Top leads e guardava os resultados em arquivos do projeto. Com o CRM, a fonte e o destino passam a ser o próprio CRM.
 
-1. **`crm_save_diagnosis`** (nova ferramenta, 21 no total em `/api/mcp`): numa transação, grava os campos do diagnóstico, registra o texto como nota interna ("Diagnóstico do lead") e, com `advance` (padrão `true`), move a negociação aberta de "A diagnosticar" para "A abordar". A sincronia D3 leva o status do lead para `to_contact`. Se não há negociação aberta ou ela já passou dessa etapa, só grava e devolve o motivo em `dealMoved`.
+1. **`crm_save_diagnosis`** (nova ferramenta, 21 no total em `/api/mcp`): numa transação, grava os campos do diagnóstico, registra o texto como nota interna ("Diagnóstico do lead") e, com `advance` (padrão `true`), move a negociação aberta de "A diagnosticar" para "A abordar". A sincronia D3 leva o status do lead para `to_contact`. Se não há negociação aberta ou ela já passou dessa etapa, só grava e devolve o motivo em `dealMoved`. _(Substituído em 30/11/2026 por "Contrato explícito de efeitos no MCP e na REST": `advance` e `sync_lead_status` agora valem `false` por padrão.)_
 2. **`crm_update_lead`** passou a aceitar os campos do diagnóstico (site, redes, e-mail, decisor, WhatsApp, anúncios, resposta do dono, queixas, concorrência).
 3. **Busca**: `crm_search_leads` ganhou `hasPriority`, `hasSessionUrl` e `sort: "priority"`, e devolve `sessionUrl`. "O próximo lead" é `status: ["new"]` + `hasPriority` + `sort: "priority"`: quem já foi diagnosticado sai sozinho porque o status avança.
 4. **Link da sessão** editável no painel da negociação.
@@ -384,7 +384,7 @@ Decisão:
 3. **Um modo por direção cobre os dois efeitos.** `interactionOutbound` controla o avanço para Abordado e o status `contacted`; `interactionInbound`, Em conversa e `replied`. O serviço recebe dois booleanos (`advanceDeal`, `syncStatus`) para o #33 aplicá-los separadamente. Quando a interação move a negociação, o status da etapa de destino segue `syncStatus`, não `stageLeadStatus`.
 4. **Sempre aplicados:** a interação, `last_contact_at` e canal, o fluxo "Não contatar" (`opt_out`) e as regras (`applyRules`). Ganho, Perdido e reabertura continuam forçando o status.
 5. **`moveDeal({ syncLeadStatus })`** só afeta mover entre etapas abertas; reabrir, Ganho e Perdido seguem forçando o status.
-6. **Sem a opção, os serviços mantêm o D3** (MCP, REST e `saveDiagnosis` não mudam; a saída deles continua a mesma até o #35). As Server Actions da interface, inclusive concluir um lembrete com interação, leem a configuração.
+6. **Sem a opção, os serviços mantêm o D3** (MCP, REST e `saveDiagnosis` não mudam; a saída deles continua a mesma até o #35). _(Substituído em 30/11/2026 pelo #35: MCP e REST exigem as flags explícitas e ignoram `status_automation`.)_ As Server Actions da interface, inclusive concluir um lembrete com interação, leem a configuração.
 7. **Prévia pura** em `previewInteractionEffects` (`src/lib/funnel/status-sync.ts`); `logInteraction` e `moveDeal` devolvem os efeitos propostos e os aplicados.
 
 Consequências:
@@ -407,7 +407,7 @@ Decisão:
 Consequências:
 
 - Sem migration: a configuração fica em `settings` com padrões no código.
-- O texto da seção avisa que MCP e REST ainda não seguem a configuração e continuam movendo etapa e status como antes (D3), porque o contrato explícito só chega no #35. O #35 deve trocar a frase (há um `TODO(#35)` em `page.tsx`).
+- O texto da seção avisa que MCP e REST não seguem a configuração (o contrato explícito chegou no #35, que trocou a frase).
 - O e2e da seção muda uma configuração global e roda num projeto próprio do Playwright (`settings`), só em desktop e depois dos demais, para não competir com os testes que dependem dos padrões.
 
 ## Confirmação dos efeitos das interações (30/11/2026)
@@ -430,3 +430,21 @@ Consequências:
 - A caixa do diálogo é um atalho para mudar a configuração `status_automation` por direção.
 - MCP e REST ficam fora (#35). Mover uma negociação com `stageLeadStatus` em `ask` segue sem alterar o status do lead; a frase da tela de configurações (`TODO(#33)`) foi reescrita para dizer isso, em vez de removida.
 - O e2e muda a automação global e roda no projeto `effects` do Playwright, só em desktop e depois do projeto `settings`.
+
+## Contrato explícito de efeitos no MCP e na REST (30/11/2026)
+
+Contexto: com a automação por efeito (#31), a interface passou a perguntar ou a não mover nada, mas `crm_log_interaction`, `crm_save_diagnosis` e `crm_move_deal` ainda moviam negociações e mudavam o status do lead por conta própria (#35, parte do #30).
+
+Decisão:
+
+1. **`crm_log_interaction`** (e `POST /api/v1/leads/:id/interactions`) ganhou `advance_deal` e `sync_lead_status`, ambos `boolean` com padrão `false`, ligados direto a `logInteraction(..., { effects })`. MCP e REST **não leem `status_automation`**: só as flags contam. A interação, `last_contact_at`, o canal, o fluxo "Não contatar" (`opt_out`) e as regras `interaction_logged` valem sempre.
+2. **Resposta** `{ interaction, reminderIds, effects: { proposed, applied } }`. Em `deal`, cada efeito traz `dealId`, `fromStageId`, `toStageId` e as chaves `fromStageKey`/`toStageKey`, para o assistente chamar `crm_move_deal` com `stageKey`; `leadStatus` é `{ from, to }` ou `null`.
+3. **`crm_save_diagnosis`**: `advance` passa a valer `false` por padrão e há `sync_lead_status` (`false`), que decide se a mudança de etapa leva o status do lead (sem ele, `advance: true` ainda mudaria o status implicitamente; vai além do texto da issue). A resposta traz `dealMoved: { dealId, moved, suggested, reason? }` (`suggested: true` quando a negociação estava em "A diagnosticar" e só não foi movida) e `leadStatus: { proposed, applied }`.
+4. **`crm_move_deal`**: `sync_lead_status` (`false`) vale entre etapas abertas e a resposta dessas movimentações traz `leadStatus: { proposed, applied }`. **Ganho e Perdido sempre atualizam o status** (a resposta é só a negociação, sem `leadStatus`), e **reabrir** uma negociação encerrada continua forçando o status (item 5 de "Automação de status por efeito"), senão o lead ficaria em Cliente/Perdido com negociação aberta.
+5. **A skill de diagnóstico mantém o comportamento** pedindo explicitamente: `docs/skills/diagnosticar-lead.md` passa `advance: true` e `sync_lead_status: true`, pois o dono já confirmou o resumo antes da chamada e "o próximo lead" (`status: ["new"]` + `hasPriority`) depende de o status avançar.
+
+Consequências:
+
+- **Mudança incompatível** para quem chama de fora (rotinas e skills mantidas no claude.ai): chamadas com os padrões deixam de mover a negociação e o status; as instruções precisam passar as flags ou propor os efeitos ao dono.
+- Com os padrões, a sugestão "Sem resposta" (`no_response`) só aparece depois de o dono aplicar `contacted`; regras `deal_stage_entered` não disparam quando nada se move.
+- `crm_create_deal` continua sincronizando o status do lead com a etapa de criação (fora do escopo do #35; possível follow-up).
