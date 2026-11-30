@@ -10,6 +10,8 @@ import { statusLabel } from '@/lib/leads/labels';
 import { type InteractionPrompt } from '@/lib/services/status-automation';
 import { type InteractionDecision } from '@/lib/validation/settings';
 
+import { RememberChoice } from './remember-choice';
+
 export type Confirmation = { decision?: InteractionDecision; kind: 'proceed' } | { kind: 'cancel' };
 
 interface Subject {
@@ -85,15 +87,7 @@ export function useInteractionEffectsConfirm(): {
           )}
         </ul>
       </div>
-      <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-body">
-        <input
-          type="checkbox"
-          checked={remember}
-          onChange={(e) => setRemember(e.target.checked)}
-          className="size-5"
-        />
-        Não mostrar esta mensagem novamente
-      </label>
+      <RememberChoice checked={remember} onChange={setRemember} />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <Button ref={applyRef} type="button" size="lg" onClick={() => choose(true)}>
           Aplicar mudanças

@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { query, removeLeads, seedDeals } from './db';
 
@@ -8,13 +8,13 @@ test.describe.configure({ mode: 'serial' });
 
 const stamp = (): string => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const created: string[] = [];
-const modes = (o: string, i: string): string =>
-  JSON.stringify({ interactionOutbound: o, interactionInbound: i, stageLeadStatus: 'auto' });
-const setModes = (o: string, i: string): Promise<unknown[]> =>
+const modes = (o: string, i: string, stage: string): string =>
+  JSON.stringify({ interactionOutbound: o, interactionInbound: i, stageLeadStatus: stage });
+const setModes = (o: string, i: string, stage = 'auto'): Promise<unknown[]> =>
   query(
     `insert into settings (key, value) values ('status_automation', $1::jsonb)
      on conflict (key) do update set value = excluded.value`,
-    [modes(o, i)],
+    [modes(o, i, stage)],
   );
 
 test.beforeEach(() => setModes('ask', 'ask'));
@@ -44,7 +44,9 @@ const state = async (
     )
   )[0]!;
 
-const mode = async (key: 'interactionInbound' | 'interactionOutbound'): Promise<string> =>
+const mode = async (
+  key: 'interactionInbound' | 'interactionOutbound' | 'stageLeadStatus',
+): Promise<string> =>
   (
     await query<{ m: string }>(
       "select value->>$1 as m from settings where key = 'status_automation'",
@@ -206,4 +208,191 @@ test('concluir lembrete com interação confirma; cancelar mantém o lembrete ab
   await expect(confirmDialog(page)).toHaveCount(0);
   await expect(complete).toBeVisible();
   expect((await state(id)).interactions).toBe('0');
+});
+
+// --- #34: status do lead ao mover a negociação (stageLeadStatus em ask) ---
+
+const statusDialog = (page: Page): ReturnType<Page['getByRole']> =>
+  page.getByRole('dialog', { name: 'Atualizar o status do lead?' });
+const cardIn = (page: Page, stage: string, name: string): Locator =>
+  page
+    .getByRole('list', { name: `Cartões de ${stage}` })
+    .getByRole('button', { name: new RegExp(`^${name}`) });
+
+async function openFunnel(page: Page): Promise<void> {
+  await page.goto('/api/e2e/login?next=/funil');
+  await expect(page.getByRole('heading', { name: 'Funil', level: 1 })).toBeVisible();
+}
+
+async function moveVia(page: Page, name: string, stage: string): Promise<void> {
+  await page.getByRole('button', { name: `Mover ${name} para…` }).click();
+  await page.getByRole('menuitem', { name: stage, exact: true }).click();
+}
+
+async function mouseDrag(page: Page, from: Locator, to: Locator): Promise<void> {
+  await from.scrollIntoViewIfNeeded();
+
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 15 });
+  await page.mouse.up();
+}
+
+async function seedMove(
+  page: Page,
+  tag: string,
+  stage = 'ask',
+): Promise<{ id: string; name: string }> {
+  const name = `E2E Mover ${tag} ${stamp()}`;
+  const id = await seedLead(name);
+
+  await setModes('ask', 'ask', stage);
+  await openFunnel(page);
+
+  return { id, name };
+}
+
+test('ask: mover para etapa que muda o status pergunta e "Atualizar" aplica', async ({ page }) => {
+  const { id, name } = await seedMove(page, 'Atualizar');
+
+  await moveVia(page, name, 'Em conversa');
+
+  const d = statusDialog(page);
+
+  await expect(d.getByText('Alterar o status do lead de A abordar para Respondeu')).toBeVisible();
+  await expect(d.getByRole('button', { name: 'Atualizar status do lead' })).toBeFocused();
+
+  const { violations } = await new AxeBuilder({ page }).include('dialog[open]').analyze();
+
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+
+  await d.getByRole('button', { name: 'Atualizar status do lead' }).click();
+  await expect(d).toHaveCount(0);
+  await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+  await expect
+    .poll(async () => await state(id))
+    .toMatchObject({ stage: 'talking', status: 'replied' });
+  expect(await mode('stageLeadStatus')).toBe('ask');
+});
+
+test('ask: "Só mover a negociação" mantém o status', async ({ page }) => {
+  const { id, name } = await seedMove(page, 'Só mover');
+
+  await moveVia(page, name, 'Em conversa');
+  await statusDialog(page).getByRole('button', { name: 'Só mover a negociação' }).click();
+  await expect(statusDialog(page)).toHaveCount(0);
+  await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+  expect(await state(id)).toMatchObject({ stage: 'talking', status: 'to_contact' });
+});
+
+test('ask: Esc vale como só mover e não grava o modo', async ({ page }) => {
+  const { id, name } = await seedMove(page, 'Esc');
+
+  await moveVia(page, name, 'Em conversa');
+  await expect(statusDialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(statusDialog(page)).toHaveCount(0);
+  expect(await state(id)).toMatchObject({ stage: 'talking', status: 'to_contact' });
+  expect(await mode('stageLeadStatus')).toBe('ask');
+});
+
+test('ask: "Não mostrar novamente" com Atualizar grava auto e a próxima move sem perguntar', async ({
+  page,
+}) => {
+  const { id, name } = await seedMove(page, 'Auto');
+
+  await moveVia(page, name, 'Em conversa');
+  await statusDialog(page).getByLabel('Não mostrar esta mensagem novamente').check();
+  await statusDialog(page).getByRole('button', { name: 'Atualizar status do lead' }).click();
+  await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+  await expect.poll(() => mode('stageLeadStatus')).toBe('auto');
+
+  await moveVia(page, name, 'Em negociação');
+  await expect(cardIn(page, 'Em negociação', name)).toBeVisible();
+  await expect(statusDialog(page)).toHaveCount(0);
+  await expect.poll(async () => (await state(id)).status).toBe('negotiating');
+});
+
+test('ask: "Não mostrar novamente" com Só mover grava off e a próxima não muda o status', async ({
+  page,
+}) => {
+  const { id, name } = await seedMove(page, 'Off');
+
+  await moveVia(page, name, 'Em conversa');
+  await statusDialog(page).getByLabel('Não mostrar esta mensagem novamente').check();
+  await statusDialog(page).getByRole('button', { name: 'Só mover a negociação' }).click();
+  await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+  await expect.poll(() => mode('stageLeadStatus')).toBe('off');
+
+  await moveVia(page, name, 'Em negociação');
+  await expect(cardIn(page, 'Em negociação', name)).toBeVisible();
+  await expect(statusDialog(page)).toHaveCount(0);
+  await expect
+    .poll(async () => await state(id))
+    .toMatchObject({ stage: 'negotiating', status: 'to_contact' });
+});
+
+test('ask: sem mudança de status não abre o diálogo', async ({ page }) => {
+  const name = `E2E Mover Sem mudança ${stamp()}`;
+  const id = await seedLead(name, 'talking');
+
+  await query("update leads set contact_status = 'replied' where id = $1", [id]);
+  await setModes('ask', 'ask', 'ask');
+  await openFunnel(page);
+  await moveVia(page, name, 'Abordado');
+  await expect(cardIn(page, 'Abordado', name)).toBeVisible();
+  await expect(statusDialog(page)).toHaveCount(0);
+  expect((await state(id)).status).toBe('replied');
+});
+
+test('auto aplica e off não muda o status, sem diálogo', async ({ page }) => {
+  for (const [stage, status] of [
+    ['auto', 'replied'],
+    ['off', 'to_contact'],
+  ] as const) {
+    const { id, name } = await seedMove(page, stage, stage);
+
+    await moveVia(page, name, 'Em conversa');
+    await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+    await expect(statusDialog(page)).toHaveCount(0);
+    await expect.poll(async () => (await state(id)).status).toBe(status);
+  }
+});
+
+test('ask: arrastar com o mouse mantém o cartão na coluna enquanto o diálogo está aberto', async ({
+  page,
+}) => {
+  const { id, name } = await seedMove(page, 'Arrastar');
+
+  await mouseDrag(
+    page,
+    cardIn(page, 'Abordado', name),
+    page.getByRole('list', { name: 'Cartões de Em conversa' }),
+  );
+  await expect(statusDialog(page)).toBeVisible();
+  await statusDialog(page).getByRole('button', { name: 'Atualizar status do lead' }).click();
+  await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+  await expect(page.getByText('Desfazer')).toBeVisible();
+  await expect
+    .poll(async () => await state(id))
+    .toMatchObject({ stage: 'talking', status: 'replied' });
+});
+
+test('ask: Ganho segue com o diálogo de ganho, não com o do status', async ({ page }) => {
+  const { id, name } = await seedMove(page, 'Ganho');
+
+  await moveVia(page, name, 'Ganho');
+
+  const win = page.getByRole('dialog', { name: 'Negociação ganha' });
+
+  await expect(win).toBeVisible();
+  await expect(statusDialog(page)).toHaveCount(0);
+  await win.getByLabel('Valor final (R$)').fill('1.500,00');
+  await win.getByRole('button', { name: 'Confirmar ganho' }).click();
+  await expect(cardIn(page, 'Ganho', name)).toBeVisible();
+  await expect.poll(async () => (await state(id)).status).toBe('client');
 });

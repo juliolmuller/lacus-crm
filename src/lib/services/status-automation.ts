@@ -56,6 +56,17 @@ export async function rememberInteractionMode(
   });
 }
 
+/**
+ * "Não mostrar novamente" ao mover uma negociação: grava `auto` (atualizou o
+ * status do lead) ou `off` (só moveu) em `stageLeadStatus`, sem tocar nas
+ * outras chaves.
+ */
+export async function rememberStageLeadStatusMode(db: Db, apply: boolean): Promise<void> {
+  const s = await getStatusAutomation(db);
+
+  await saveSetting(db, 'status_automation', { ...s, stageLeadStatus: apply ? 'auto' : 'off' });
+}
+
 export interface InteractionPrompt {
   deal: { from: string; to: string } | null;
   leadStatus: { from: ContactStatus; to: ContactStatus } | null;
