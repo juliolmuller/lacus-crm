@@ -141,6 +141,18 @@ export async function saveProfileAction(input: unknown): Promise<Result> {
   }
 }
 
+export async function saveStatusAutomationAction(input: unknown): Promise<Result> {
+  await requireOwner();
+
+  try {
+    await saveSetting(getDb(), 'status_automation', input);
+
+    return { ok: true };
+  } catch (e) {
+    return zerr(e);
+  }
+}
+
 export async function saveCalendarDefaultsAction(minutes: number[]): Promise<Result> {
   await requireOwner();
 

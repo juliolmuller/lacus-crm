@@ -9,6 +9,7 @@ import { FollowupSettings } from '@/components/settings/followup-settings';
 import { GoogleSettings } from '@/components/settings/google-settings';
 import { ProfileSettings } from '@/components/settings/profile-settings';
 import { ScoreSettingsForm } from '@/components/settings/score-settings';
+import { StatusAutomationSettings } from '@/components/settings/status-automation-settings';
 import { TemplateSettings } from '@/components/settings/template-settings';
 import { TokenSettings } from '@/components/settings/token-settings';
 import { getDb, schema } from '@/lib/db';
@@ -52,6 +53,7 @@ export default async function Page({
     connectors,
     scoreSettings,
     suppression,
+    automation,
     previewLeads,
   ] = await Promise.all([
     listStages(db),
@@ -65,6 +67,7 @@ export default async function Page({
     listConnectors(db),
     getScoreSettings(db),
     listSuppression(db),
+    getSetting(db, 'status_automation'),
     db
       .select({
         id: leads.id,
@@ -139,6 +142,19 @@ export default async function Page({
             open,
           }))}
         />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <H id="automacao">Automação de status</H>
+        {/* TODO(#33): remover a última frase quando o diálogo de confirmação existir */}
+        {/* TODO(#35): trocar a frase sobre MCP e REST quando eles passarem a exigir pedido explícito */}
+        <p className={lede}>
+          Escolha o que acontece com a etapa e o status do lead quando você registra interações ou
+          move negociações no app. MCP e REST ainda não seguem esta configuração: continuam movendo
+          a etapa e mudando o status como antes. Enquanto a confirmação não estiver disponível,
+          Perguntar não aplica nada.
+        </p>
+        <StatusAutomationSettings initial={automation} />
       </div>
 
       <div className="flex flex-col gap-3">
