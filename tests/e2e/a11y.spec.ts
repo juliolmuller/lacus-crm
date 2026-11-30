@@ -111,6 +111,32 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: menu "Mover para…" aberto no funil e no design system no tema ${theme}`, async ({
+    page,
+  }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Menu ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await open(page, theme, '/funil', 'Funil');
+      await page.getByRole('button', { name: `Mover ${lead!.name} para…` }).click();
+      await expect(page.getByRole('menu')).toBeVisible();
+      await scan(page);
+
+      await open(page, theme, '/design-system', 'Design System');
+      await page
+        .getByRole('button', { name: /^Mover .* para…$/ })
+        .first()
+        .click();
+      await expect(page.getByRole('menu')).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+
   test(`axe: novo lead (com Origem) e importação no tema ${theme}`, async ({ page }) => {
     await open(page, theme, '/leads', 'Leads');
     await page.getByRole('button', { name: 'Novo lead' }).click();

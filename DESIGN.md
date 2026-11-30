@@ -16,11 +16,11 @@ Guia vivo em `/design-system` (atrás do login). Fonte dos tokens: `src/app/glob
 - Score: `--score-{high,mid,low}-{bg,fg}`. Etapas do funil: `--stage-1..6`, `--stage-won`, `--stage-lost`. Gráficos: `--chart-1..6`.
 - Tipografia: Geist (UI) e Geist Mono (IDs, telefones, valores) via `next/font`. Escala em utilitários `text-label|table|body|lead|section|page|kpi`. Números em tabelas e KPIs com `.tabular`.
 - Raios `sm 6 · md 8 · lg 12 · xl 16`. Elevação `shadow-e1|e2|e3|drag`. Movimento `fast 120 · base 180 · slow 260 ms`.
-- Z-index: sticky 10, nav 20, drawer 40, dialog 50, toast 60, drag 70.
+- Z-index: sticky 10, nav 20, menu 30, drawer 40, dialog 50, toast 60, drag 70.
 
 ## Componentes (fase 1)
 
-`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` mantém o texto e marca `aria-busy`), `Field` (rótulo visível, ajuda e erro via `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `Toaster` (sonner; 5 s, 8 s com ação), `Logo`, `Copyright`, shell (`Sidebar`, `BottomNav`), `ThemeSelector` (Sistema/Escuro/Claro, em Configurações > Aparência e em Mais no celular; "Sistema" acompanha a troca do sistema operacional sem recarregar). Os demais itens da seção 7.3 entram junto com os componentes das fases seguintes.
+`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` mantém o texto e marca `aria-busy`), `Field` (rótulo visível, ajuda e erro via `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `Menu` (`MenuButton`: botão de ícone + menu em portal, `role="menu"`, itens de 44 px, vira para cima perto da borda), `Toaster` (sonner; 5 s, 8 s com ação), `Logo`, `Copyright`, shell (`Sidebar`, `BottomNav`), `ThemeSelector` (Sistema/Escuro/Claro, em Configurações > Aparência e em Mais no celular; "Sistema" acompanha a troca do sistema operacional sem recarregar). Os demais itens da seção 7.3 entram junto com os componentes das fases seguintes.
 
 ## Marca
 

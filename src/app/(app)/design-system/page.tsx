@@ -6,6 +6,7 @@ import { Logo } from '@/components/brand/logo';
 import { DashboardDemo } from '@/components/design-system/dashboard-demo';
 import { FunnelDemo } from '@/components/design-system/funnel-demo';
 import { LeadsDemo } from '@/components/design-system/leads-demo';
+import { MenuDemo } from '@/components/design-system/menu-demo';
 import { ToastDemo } from '@/components/design-system/toast-demo';
 import {
   Badge,
@@ -317,6 +318,10 @@ export default function DesignSystemPage(): React.JSX.Element {
             <SyncBadge status="error" />
           </div>
         </div>
+      </Section>
+
+      <Section id="menu" title="Menu">
+        <MenuDemo />
       </Section>
 
       <Section id="leads" title="Leads: tabela, drawer, abas e estados">

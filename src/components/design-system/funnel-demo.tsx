@@ -37,6 +37,9 @@ const cards = [
 const stages = [
   { id: 1, name: 'A diagnosticar' },
   { id: 2, name: 'A abordar' },
+  { id: 3, name: 'Abordado' },
+  { id: 4, name: 'Ganho' },
+  { id: 5, name: 'Perdido' },
 ];
 
 /**
@@ -48,7 +51,7 @@ export function FunnelDemo(): React.JSX.Element {
     <div className="grid gap-4 md:grid-cols-2">
       <div className="flex flex-col gap-2">
         <p className="text-label text-text-muted">
-          Coluna com cartões (arrastar, setas ou “Mover para…”)
+          Coluna com cartões (arrastar, setas ou o botão de mover, que abre o menu de etapas)
         </p>
         <DndContext id="ds-funil">
           <SortableContext items={cards.map((c) => c.id)}>

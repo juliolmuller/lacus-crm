@@ -302,7 +302,7 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 - **Ao soltar em outra etapa**, aplique as `followup_rules` (`deal_stage_entered`), cancele os lembretes automáticos com `cancel_on.stageLeft` e mostre um toast resumindo os lembretes criados, com **Desfazer** por 8 s.
 - **Ganho/Perdido**: soltar nessas colunas abre um dialog obrigatório. Ganho: valor final e data. Perdido: motivo em lista (Sem orçamento, Já tem fornecedor, Sem interesse, Sem resposta, Timing, Não contatar, Outro) e texto livre. Atualiza `deals.status` e o `contact_status` do lead (com "Não contatar", aplica o fluxo da 4.4).
 - **Drawer da negociação**: dados editáveis (título, valor, probabilidade, tipo de serviço, previsão de fechamento); linha do tempo unificada (interações + mudanças de etapa + lembretes); criação rápida de interação e de lembrete (atalhos: amanhã 9h30, +2 dias úteis, +1 semana, data personalizada).
-- **Acessibilidade**: mover carta pelo teclado (Espaço pega, setas movem, Esc cancela), com anúncios em pt-BR. Menu alternativo "Mover para…" em toda carta.
+- **Acessibilidade**: mover carta pelo teclado (Espaço pega, setas movem, Esc cancela), com anúncios em pt-BR. Botão de ícone "Mover para…" em toda carta (rodapé, à direita), que abre um menu com as demais etapas; funciona com mouse, toque e teclado (Enter/Espaço abrem, setas e Home/End navegam, Esc fecha e devolve o foco).
 
 ### 6.4 Lembretes (`/lembretes`)
 
