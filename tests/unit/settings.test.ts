@@ -65,5 +65,6 @@ describe('status_automation', () => {
       parseSetting('status_automation', { ...d, interactionInbound: 'sometimes' }),
     ).toThrow();
     expect(() => parseSetting('status_automation', { interactionOutbound: 'auto' })).toThrow();
+    expect(() => parseSetting('status_automation', { ...d, stageLeadStatus: 'x' })).toThrow();
   });
 });
