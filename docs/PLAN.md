@@ -48,7 +48,7 @@ As probabilidades são um palpite meu e ficam editáveis. Sem a etapa "Proposta 
 - ➕ `deal_stages.lead_status`: entrar numa etapa define o `contact_status` do lead, mas só se ele avançar na ordem (`new < to_contact < contacted < no_response < replied < negotiating < client`). `lost`, `client` e `discarded` são sempre aplicados.
 - Isso **substitui** a regra "deal criado → `negotiating`" da seção 11.
 - A 1ª interação outbound move o deal aberto de `to_diagnose`/`to_contact` para `contacted`. Uma interação inbound move para `talking`, se o deal ainda estiver antes dessa etapa. Os dois casos gravam `deal_stage_history.source='rule'`.
-- Alterado em 30/11/2026: os efeitos das interações e a sincronia ao entrar na etapa seguem `status_automation` (`ask`/`auto`/`off`); ver DECISIONS, "Automação de status por efeito".
+- Alterado em 30/11/2026: os efeitos das interações e a sincronia ao entrar na etapa seguem `status_automation` (`ask`/`auto`/`off`); ver DECISIONS, "Automação de status por efeito". MCP e REST não leem `status_automation`: só as flags explícitas contam (DECISIONS, "Contrato explícito de efeitos no MCP e na REST").
 
 **D4. Top leads**: cada um que não tem deal aberto ganha um deal na etapa equivalente ao status (`new`/`to_contact` → A diagnosticar, `contacted` → Abordado e assim por diante).
 

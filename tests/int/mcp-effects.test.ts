@@ -226,7 +226,7 @@ describe('crm_save_diagnosis: padrões', () => {
       expect(await status()).toBe('new');
     }));
 
-  it('advance move e sync_lead_status leva o status', () =>
+  it('só advance move a negociação e deixa o status', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -237,32 +237,41 @@ describe('crm_save_diagnosis: padrões', () => {
 
       expect(r.dealMoved.moved).toBe(true);
       expect(r.leadStatus.applied).toBeNull();
+      expect(r.leadStatus.proposed?.to).toBe('to_contact');
       expect(await stageKey(d.id)).toBe('to_contact');
       expect(await status()).toBe('new');
+    }));
 
-      const lead2 = await world2(tx);
-      const d2 = await createDeal(tx, { leadId: lead2, source: 'ui' });
+  it('advance com sync_lead_status leva o status junto', () =>
+    inTx(async (tx) => {
+      const { leadId, stageKey, status } = await world(tx);
+      const d = await createDeal(tx, { leadId, source: 'ui' });
 
-      await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, lead2));
+      await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, leadId));
 
-      const r2 = await save(tx, lead2, { advance: true, sync_lead_status: true });
+      const r = await save(tx, leadId, { advance: true, sync_lead_status: true });
 
-      expect(r2.dealMoved.moved).toBe(true);
-      expect(r2.leadStatus.applied).toEqual({ from: 'new', to: 'to_contact' });
-      expect(await stageKey(d2.id)).toBe('to_contact');
+      expect(r.dealMoved.moved).toBe(true);
+      expect(r.leadStatus.applied).toEqual({ from: 'new', to: 'to_contact' });
+      expect(await stageKey(d.id)).toBe('to_contact');
+      expect(await status()).toBe('to_contact');
+    }));
+
+  it('sync_lead_status sem advance não faz nada além de sugerir', () =>
+    inTx(async (tx) => {
+      const { leadId, stageKey, status } = await world(tx);
+      const d = await createDeal(tx, { leadId, source: 'ui' });
+
+      await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, leadId));
+
+      const r = await save(tx, leadId, { sync_lead_status: true });
+
+      expect(r.dealMoved).toMatchObject({ moved: false, suggested: true });
+      expect(r.leadStatus.applied).toBeNull();
+      expect(await stageKey(d.id)).toBe('to_diagnose');
+      expect(await status()).toBe('new');
     }));
 });
-
-async function world2(tx: Db): Promise<string> {
-  const [niche] = await tx.select().from(niches);
-  const [region] = await tx.select().from(regions);
-  const [l] = await tx
-    .insert(leads)
-    .values({ name: 'Lead 2', nameNormalized: 'lead 2', nicheId: niche!.id, regionId: region!.id })
-    .returning();
-
-  return l!.id;
-}
 
 describe('crm_move_deal: sync_lead_status', () => {
   const move = async (tx: Db, args: Record<string, unknown>) =>

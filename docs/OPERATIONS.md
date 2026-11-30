@@ -70,7 +70,7 @@ MCP e REST **não movem negociação nem mudam o status do lead por conta própr
 
 - `crm_log_interaction` (e `POST /leads/:id/interactions`): `advance_deal` leva a negociação aberta para a etapa da interação; `sync_lead_status` muda o status (Abordado/Respondeu e o da etapa de destino). A resposta traz `effects.proposed` e `effects.applied`, com `deal` (`fromStageKey`/`toStageKey`, para usar em `crm_move_deal`) e `leadStatus`. Interação, último contato, canal, "Não contatar" (`opt_out`) e regras valem sempre.
 - `crm_save_diagnosis`: `advance` (mover de "A diagnosticar" para "A abordar") e `sync_lead_status` (o status acompanha a etapa). `dealMoved.suggested` indica que a negociação estava elegível e `leadStatus.proposed` mostra o que mudaria.
-- `crm_move_deal`: `sync_lead_status` vale entre etapas abertas e a resposta traz `leadStatus.proposed`/`applied`. Ganho, Perdido e reabrir uma negociação encerrada sempre atualizam o status.
+- `crm_move_deal`: `sync_lead_status` vale entre etapas abertas, e nesse caso (e ao reabrir) a resposta traz `leadStatus.proposed`/`applied`. Ganho e Perdido devolvem só a negociação e sempre atualizam o status; reabrir uma negociação encerrada também.
 
 Quem chama de fora (skills e rotinas do claude.ai) precisa passar as flags ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`.
 

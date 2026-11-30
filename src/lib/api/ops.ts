@@ -402,14 +402,7 @@ export const updateLeadOp = op({
   },
 });
 
-/**
- * Acrescenta as chaves das etapas (`fromStageKey`/`toStageKey`) aos efeitos,
- * para o assistente chamar `crm_move_deal` com `stageKey`.
- */
-async function withStageKeys(
-  db: Db,
-  effects: InteractionEffects,
-): Promise<{
+interface EffectsWithKeys {
   deal:
     | ({
         fromStageKey: null | string;
@@ -417,21 +410,38 @@ async function withStageKeys(
       } & NonNullable<InteractionEffects['deal']>)
     | null;
   leadStatus: InteractionEffects['leadStatus'];
-}> {
-  const { deal, leadStatus } = effects;
+}
 
-  if (!deal) return { deal: null, leadStatus };
-
-  const rows = await db
-    .select({ id: dealStages.id, key: dealStages.key })
-    .from(dealStages)
-    .where(inArray(dealStages.id, [deal.fromStageId, deal.toStageId]));
+/**
+ * Acrescenta as chaves das etapas (`fromStageKey`/`toStageKey`) aos efeitos
+ * propostos e aplicados, para o assistente chamar `crm_move_deal` com
+ * `stageKey`. Uma consulta só para os dois.
+ */
+async function withStageKeys(
+  db: Db,
+  proposed: InteractionEffects,
+  applied: InteractionEffects,
+): Promise<{ applied: EffectsWithKeys; proposed: EffectsWithKeys }> {
+  const ids = [
+    ...new Set(
+      [proposed.deal, applied.deal].flatMap((d) => (d ? [d.fromStageId, d.toStageId] : [])),
+    ),
+  ];
+  const rows = ids.length
+    ? await db
+        .select({ id: dealStages.id, key: dealStages.key })
+        .from(dealStages)
+        .where(inArray(dealStages.id, ids))
+    : [];
   const key = (stageId: number): null | string => rows.find((r) => r.id === stageId)?.key ?? null;
-
-  return {
-    deal: { ...deal, fromStageKey: key(deal.fromStageId), toStageKey: key(deal.toStageId) },
+  const add = ({ deal, leadStatus }: InteractionEffects): EffectsWithKeys => ({
+    deal: deal
+      ? { ...deal, fromStageKey: key(deal.fromStageId), toStageKey: key(deal.toStageId) }
+      : null,
     leadStatus,
-  };
+  });
+
+  return { proposed: add(proposed), applied: add(applied) };
 }
 
 export const saveDiagnosisOp = op({
@@ -554,10 +564,7 @@ export const logInteractionOp = op({
       return {
         interaction: r.interaction,
         reminderIds: r.reminderIds,
-        effects: {
-          proposed: await withStageKeys(tx, r.effects.proposed),
-          applied: await withStageKeys(tx, r.effects.applied),
-        },
+        effects: await withStageKeys(tx, r.effects.proposed, r.effects.applied),
       };
     });
   },
@@ -593,7 +600,7 @@ export const createDealOp = op({
 export const moveDealOp = op({
   name: 'crm_move_deal',
   description:
-    'Move a negociação para outra etapa (topo ou fim da coluna). Entre etapas abertas, só muda o status do lead com sync_lead_status: true (a resposta traz leadStatus.proposed). Ganho/Perdido e reabrir uma negociação encerrada sempre atualizam o status. Perdido exige lostReason.',
+    'Move a negociação para outra etapa (topo ou fim da coluna). Entre etapas abertas, só muda o status do lead com sync_lead_status: true (a resposta dessas movimentações traz leadStatus.proposed e leadStatus.applied). Ganho/Perdido e reabrir uma negociação encerrada sempre atualizam o status. Perdido exige lostReason.',
   scopes: ['write'],
   input: z.object({
     dealId: id,
