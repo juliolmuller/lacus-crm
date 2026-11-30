@@ -48,6 +48,49 @@ async function mouseDrag(page: Page, from: Locator, to: Locator): Promise<void> 
   await page.mouse.up();
 }
 
+test('cartão mostra o atalho da sessão do Claude só com link http(s)', async ({ page }) => {
+  const s = stamp();
+  const [a, b, c] = await seed(
+    [`E2E Sessão A ${s}`, `E2E Sessão B ${s}`, `E2E Sessão C ${s}`],
+    'to_diagnose',
+  );
+  const link = (name: string): Locator =>
+    page.getByRole('link', { name: `Sessão do Claude de ${name}` });
+
+  await query('update leads set session_url = $1 where id = $2', [
+    'https://claude.ai/chat/e2e',
+    a!.id,
+  ]);
+  await query('update leads set session_url = $1 where id = $2', ['javascript:alert(1)', b!.id]);
+  await page.route('https://claude.ai/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+  );
+  await openFunnel(page);
+
+  const la = link(a!.name);
+
+  await expect(la).toBeVisible();
+  await expect(la).toHaveAttribute('href', 'https://claude.ai/chat/e2e');
+  await expect(la).toHaveAttribute('target', '_blank');
+  await expect(la).toHaveAttribute('rel', 'noopener noreferrer');
+
+  const box = (await la.boundingBox())!;
+
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+
+  const popup = page.context().waitForEvent('page');
+
+  await la.click();
+  await (await popup).close();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await la.focus();
+  await expect(la).toBeFocused();
+  await expect(link(b!.name)).toHaveCount(0);
+  await expect(link(c!.name)).toHaveCount(0);
+});
+
 test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
   const [lead] = await seed([`E2E Funil ${stamp()}`], null);
 

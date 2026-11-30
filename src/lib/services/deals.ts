@@ -477,6 +477,10 @@ export interface BoardCard {
   niche: string;
   place: string;
   score: number;
+  /**
+   * Link bruto da sessão do Claude; sanitizar com `safeUrl` ao renderizar.
+   */
+  sessionUrl: null | string;
   stageId: number;
   status: 'lost' | 'open' | 'won';
   title: string;
@@ -506,6 +510,7 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
     enteredAt: deals.stageEnteredAt,
     leadName: leads.name,
     score: leads.score,
+    sessionUrl: leads.sessionUrl,
     phone: leads.phoneE164,
     hasWhatsapp: leads.hasWhatsapp,
     niche: niches.name,
@@ -555,6 +560,7 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
     place: r.neighborhood ?? r.city,
     value: r.value,
     score: r.score,
+    sessionUrl: r.sessionUrl,
     whatsapp: r.hasWhatsapp ? r.phone : null,
     daysInStage: Math.max(0, Math.floor((now - r.enteredAt.getTime()) / 86_400_000)),
     nextFollowupAt: next.get(r.leadId)?.toISOString() ?? null,

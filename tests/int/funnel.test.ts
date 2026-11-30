@@ -380,6 +380,26 @@ describe('listBoard e etapas', () => {
     });
   });
 
+  it('cartão traz o link da sessão do lead (ou null)', async () => {
+    await inTx(async (tx) => {
+      const { ls } = await world(tx, 2);
+
+      await tx
+        .update(leads)
+        .set({ sessionUrl: 'https://claude.ai/chat/abc' })
+        .where(eq(leads.id, ls[0]!.id));
+      await createDeal(tx, { leadId: ls[0]!.id, value: '100.00', source: 'ui' });
+      await createDeal(tx, { leadId: ls[1]!.id, value: '250.50', source: 'ui' });
+
+      const { cards } = await listBoard(tx);
+
+      expect(cards.find((c) => c.leadName === 'Lead 1')?.sessionUrl).toBe(
+        'https://claude.ai/chat/abc',
+      );
+      expect(cards.find((c) => c.leadName === 'Lead 2')?.sessionUrl).toBeNull();
+    });
+  });
+
   it('nova etapa entra antes de Ganho; arquivar exige coluna vazia', async () => {
     await inTx(async (tx) => {
       const { ls } = await world(tx);

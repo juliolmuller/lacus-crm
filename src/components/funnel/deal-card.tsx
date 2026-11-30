@@ -5,10 +5,14 @@ import { CSS } from '@dnd-kit/utilities';
 import { MessageCircle } from 'lucide-react';
 
 import { ScoreBadge } from '@/components/ui/badge';
+import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { formatMoney, formatWhen } from '@/lib/format';
-import { whatsappUrl } from '@/lib/leads/links';
+import { safeUrl, whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
+
+const footerLink =
+  'grid size-8 place-items-center rounded-md text-text-muted outline-offset-2 hover:bg-surface-3 hover:text-text focus-visible:outline-2 focus-visible:outline-primary';
 
 export interface StageOption {
   id: number;
@@ -57,6 +61,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
     attributes: { roleDescription: 'cartão do funil' },
   });
   const wa = whatsappUrl(card.whatsapp);
+  const session = safeUrl(card.sessionUrl);
 
   return (
     <li
@@ -83,19 +88,31 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
         <CardBody card={card} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-1.5">
-        {wa ? (
-          <a
-            href={wa}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`WhatsApp de ${card.leadName}`}
-            className="grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-          </a>
-        ) : (
-          <span />
-        )}
+        <div className="flex items-center gap-1">
+          {wa ? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`WhatsApp de ${card.leadName}`}
+              className={footerLink}
+            >
+              <MessageCircle className="size-4" aria-hidden />
+            </a>
+          ) : null}
+          {session ? (
+            <a
+              href={session}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Sessão do Claude de ${card.leadName}`}
+              title={`Sessão do Claude de ${card.leadName}`}
+              className={footerLink}
+            >
+              <ClaudeIcon />
+            </a>
+          ) : null}
+        </div>
         <select
           aria-label={`Mover ${card.leadName} para…`}
           value=""

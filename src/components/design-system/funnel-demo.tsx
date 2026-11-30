@@ -13,6 +13,7 @@ const card = (
   value: null | string,
   score: number,
   whatsapp: null | string,
+  sessionUrl: null | string,
 ): BoardCard => ({
   id: `demo-${i}`,
   leadId: `lead-${i}`,
@@ -24,6 +25,7 @@ const card = (
   value,
   score,
   whatsapp,
+  sessionUrl,
   daysInStage: i * 3,
   // o primeiro vence no passado (vermelho), o segundo não tem follow-up
   nextFollowupAt: i === 0 ? '2026-01-05T12:30:00.000Z' : null,
@@ -31,8 +33,8 @@ const card = (
   status: 'open',
 });
 const cards = [
-  card(0, 'Clínica Exemplo Um', '1800.00', 85, '+5541999990000'),
-  card(1, 'Estúdio Exemplo Dois', null, 55, null),
+  card(0, 'Clínica Exemplo Um', '1800.00', 85, '+5541999990000', 'https://claude.ai/chat/exemplo'),
+  card(1, 'Estúdio Exemplo Dois', null, 55, null, null),
 ];
 const stages = [
   { id: 1, name: 'A diagnosticar' },
