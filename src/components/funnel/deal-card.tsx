@@ -5,9 +5,10 @@ import { CSS } from '@dnd-kit/utilities';
 import { ArrowRightLeft, MessageCircle } from 'lucide-react';
 
 import { ScoreBadge } from '@/components/ui/badge';
+import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { MenuButton } from '@/components/ui/menu';
 import { formatMoney, formatWhen } from '@/lib/format';
-import { whatsappUrl } from '@/lib/leads/links';
+import { safeUrl, whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
 
@@ -62,6 +63,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
     attributes: { roleDescription: 'cartão do funil' },
   });
   const wa = whatsappUrl(card.whatsapp);
+  const session = safeUrl(card.sessionUrl);
 
   return (
     <li
@@ -88,7 +90,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
         <CardBody card={card} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-1.5">
-        {/* Grupo dos atalhos do cartão (WhatsApp e, depois, os demais). */}
+        {/* Grupo dos atalhos do cartão (WhatsApp e o link da sessão do Claude). */}
         <div className="flex items-center gap-1">
           {wa ? (
             <a
@@ -96,9 +98,22 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`WhatsApp de ${card.leadName}`}
+              title={`WhatsApp de ${card.leadName}`}
               className={ICON_CONTROL}
             >
               <MessageCircle className="size-4" aria-hidden />
+            </a>
+          ) : null}
+          {session ? (
+            <a
+              href={session}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Sessão do Claude de ${card.leadName}`}
+              title={`Sessão do Claude de ${card.leadName}`}
+              className={ICON_CONTROL}
+            >
+              <ClaudeIcon />
             </a>
           ) : null}
         </div>

@@ -359,3 +359,16 @@ Consequências:
 - Para ampliar o escopo, mude `TRACKED_PATHS` e a política de privacidade juntas.
 - `document.referrer` fica fora do `beforeSend`: o script coleta o referrer por conta própria, e com `strict-origin-when-cross-origin` uma carga completa de página pública vinda de uma tela interna (por exemplo, o redirect de sessão expirada) levaria `/leads/<id>?q=…` como referrer. Por isso o `Referrer-Policy` do app passou a `strict-origin` (`next.config.ts`): o referrer é só a origem, mesmo em navegações do mesmo site. Nada no app lê o `Referer`; o Better Auth e as Server Actions checam `Origin`. Um teste e2e cobre o caso (`smoke.spec.ts`).
 - Reverter é desfazer o commit ou desligar o Analytics no painel; nada visível ao usuário depende dele. Se a cota do plano Hobby estourar, os eventos simplesmente deixam de ser registrados.
+
+## Atalho da sessão do Claude no cartão do funil (30/11/2026)
+
+Contexto: a issue [#26](https://github.com/juliolmuller/lacus-crm/issues/26) pede um botão no rodapé do cartão do funil que abra a sessão do Claude do lead (`leads.session_url`). O lucide não tem ícones de marca.
+
+Decisão:
+
+1. **`BoardCard.sessionUrl`** guarda o valor bruto; o `safeUrl` sanitiza na renderização, como nos outros links. Sem migration, MCP ou REST novos.
+2. **`ClaudeIcon`** (`src/components/ui/claude-icon.tsx`) é um SVG inline com o caminho oficial do símbolo no Simple Icons (CC0), sem dependência nova. Ele também substitui o `Sparkles` do link da sessão no detalhe do funil (`session-link.tsx`) e nas ações rápidas do lead, para o mesmo link ter o mesmo ícone em todo o app.
+3. **Alvo de 44 px com ícone de 32 px.** O atalho usa o mesmo `ICON_CONTROL` do WhatsApp e do menu "Mover para…" (`deal-card.tsx`): 32 px visuais e área de toque de 44 px por um pseudo-elemento (`before:-inset-1.5`), sem aumentar o cartão. Os botões ficam a 4 px de distância, então as áreas de toque se sobrepõem um pouco na divisa.
+4. Aparece em todo cartão com link válido, inclusive Ganho e Perdido, fora do corpo arrastável.
+
+Consequências: clicar no atalho não abre o drawer nem inicia arraste; sem link http(s) o rodapé não muda.
