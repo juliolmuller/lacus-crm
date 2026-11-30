@@ -86,7 +86,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 ## Fase 3: Funil e interações
 
 1. **`places_daily_budget` = 30** (era 150). É o limite que a planilha do Júlio já usa; o PLAN chutava 150. Mudou só o default do seed (`src/lib/validation/settings.ts`); o seed nunca sobrescreve, então a base de desenvolvimento foi ajustada à mão (`30` no lugar de `150`, valor que ninguém havia editado). Continua editável em Configurações (fase 8).
-2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
+2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O foco depois de mover um cartão está em "Foco depois de mover um cartão no funil" (fim do arquivo). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
 3. **Mover = vizinhos, não índice.** A Server Action recebe a etapa e os ids do cartão de cima e de baixo; o servidor lê as chaves desses vizinhos e gera `generateKeyBetween`. Vizinhos fora de ordem (ou iguais) ou chave > 50 caracteres rebalanceiam a coluna (`generateNKeysBetween`) na mesma transação. Sem vizinhos, vai para o fim.
 4. **Entrar numa etapa muda a probabilidade** do deal para a da etapa (`default_probability`). Editar a probabilidade no drawer vale até a próxima mudança de etapa.
 5. **D3 na criação e nas interações.** `createDeal` (origem ≠ importação) sincroniza o status do lead com a etapa (A diagnosticar → "A abordar"). A importação não mexe no status vindo da planilha. `logInteraction`: outbound de contato → `contacted` + `last_contact_at` (o maior) + deal de A diagnosticar/A abordar para Abordado; inbound → `replied` + deal para Em conversa, só se ainda estiver antes; resultado `opt_out` → fluxo "Não contatar". `note` e `system` não mexem em nada. Sem `deal_id` informado, a interação fica na negociação aberta do lead. `registerApproach` foi removido: o WhatsApp usa `logInteraction`.
@@ -372,3 +372,19 @@ Decisão:
 4. Aparece em todo cartão com link válido, inclusive Ganho e Perdido, fora do corpo arrastável.
 
 Consequências: clicar no atalho não abre o drawer nem inicia arraste; sem link http(s) o rodapé não muda.
+
+## Foco depois de mover um cartão no funil (30/11/2026)
+
+Contexto: a issue [#36](https://github.com/juliolmuller/lacus-crm/issues/36) (WCAG 2.4.3). Quando o cartão muda de coluna, o React desmonta o `<li>` antigo e monta outro na coluna nova, e o foco do teclado cai no `body`. Isso vale para o menu "Mover para…", para o diálogo de Ganho/Perdido (que não chama `close()`, então o navegador não restaura o foco) e para o rollback de erro do servidor.
+
+Decisão:
+
+1. **Foco pendente no `FunnelBoard`.** Um ref guarda `{ id, part, col, since }`; um `useEffect` sem dependências o resolve depois de cada commit. Se o cartão já está em `col`, recebe o foco; se ainda não está e `cards` (dados do servidor) mudou desde `since`, o foco vai para a `<section>` da coluna (`tabIndex={-1}`, o "lugar mais próximo"); senão espera.
+2. **A parte que tinha o foco o recebe de volta**: o botão "Mover para…" (menu) ou o corpo do cartão (arraste).
+3. **Nunca rouba o foco**: o efeito só age se o foco está no `body` ou no próprio cartão; em qualquer outro lugar o pendente é descartado.
+4. **Ganho/Perdido** guarda a origem ao abrir o diálogo: Cancelar devolve o foco ao cartão na coluna original; confirmar espera o `router.refresh()` colocá-lo em Ganho/Perdido (ou cai na coluna, se ele não estiver entre os 30 mais recentes).
+5. **Desfazer** só refoca o cartão se o foco estava nele; clicado no toast, nada se move. **Erro do servidor** devolve o foco ao cartão na coluna original.
+6. **O arraste por teclado** usa o `restoreFocus` do dnd-kit, que já foca o corpo do cartão.
+7. **O menu filtra pela coluna visível** (`stageId` da coluna, não `card.stageId`), para não oferecer a etapa em que o cartão acabou de entrar antes do refresh.
+
+Consequências: no celular o quadro rola até a coluna de destino depois de mover pelo menu, porque `focus()` rola o elemento para a vista. Uma `<section>` de coluna pode receber foco programático (não entra na ordem do Tab). `MenuButton` e `Dialog` não mudaram.
