@@ -380,7 +380,7 @@ Contexto: o dono relatou que as mudanças automáticas de etapa e de status atra
 Decisão:
 
 1. **Configuração `status_automation`** (chave em `settings`, sem migration): `interactionOutbound`, `interactionInbound` e `stageLeadStatus`, cada um `ask | auto | off`. Padrão: `ask`, `ask`, `auto`.
-2. **Só `auto` aplica.** `ask` equivale a `off` até o diálogo (#33) existir.
+2. **Só `auto` aplica.** `ask` equivale a `off` até o diálogo (#33) existir. (alterado em 30/11/2026, ver "Confirmação dos efeitos das interações")
 3. **Um modo por direção cobre os dois efeitos.** `interactionOutbound` controla o avanço para Abordado e o status `contacted`; `interactionInbound`, Em conversa e `replied`. O serviço recebe dois booleanos (`advanceDeal`, `syncStatus`) para o #33 aplicá-los separadamente. Quando a interação move a negociação, o status da etapa de destino segue `syncStatus`, não `stageLeadStatus`.
 4. **Sempre aplicados:** a interação, `last_contact_at` e canal, o fluxo "Não contatar" (`opt_out`) e as regras (`applyRules`). Ganho, Perdido e reabertura continuam forçando o status.
 5. **`moveDeal({ syncLeadStatus })`** só afeta mover entre etapas abertas; reabrir, Ganho e Perdido seguem forçando o status.
@@ -392,3 +392,23 @@ Consequências:
 - Com os padrões, registrar uma interação no app não move mais a negociação nem o status.
 - Regras `interaction_logged` continuam rodando; `deal_stage_entered` não dispara quando a negociação não se move.
 - A sugestão "Sem resposta" (`no_response`) só aparece com o lead em `contacted`, o que agora depende de o dono aplicar o status.
+
+## Confirmação dos efeitos das interações (30/11/2026)
+
+Contexto: com o modo `ask` (o padrão), a interface tratava a interação como `off` e o dono não tinha como aplicar a mudança de etapa e de status (#33).
+
+Decisão:
+
+1. **Duas idas ao servidor: prévia e depois gravação com decisão explícita.** `previewInteractionAction` só lê e devolve as mudanças (ou `null`, sem diálogo). As ações de salvar aceitam `decision: { apply, remember }`. Com `decision`, ela vale mais que o modo configurado (é a escolha do dono, mesmo que a configuração tenha mudado no meio); sem ela, vale o comportamento anterior (`ask` não aplica). Aplicar ou só registrar vale para os dois efeitos juntos (`advanceDeal` e `syncStatus`), porque o modo é por direção.
+2. **O diálogo só aparece** em interação outbound ou inbound, com o modo da direção em `ask` e com mudança de etapa e/ou de status a propor. Nota, sistema, internas, negociação já na etapa-alvo ou além e status inalterado nunca perguntam.
+3. **"Não mostrar esta mensagem novamente"** só vale com "Aplicar mudanças" (grava `auto`) ou "Só registrar a interação" (grava `off`), só para a direção da interação, e na mesma transação que a interação. Cancelar ignora a caixa.
+4. **Concluir lembrete com interação também confirma** (mesmos campos e mesma leitura da configuração). Concluir sem interação (inclusive por swipe) nunca pergunta.
+5. **Falha na prévia aborta o salvamento**, com toast, em vez de adivinhar.
+6. **`Dialog` ganhou `initialFocus` e `describedBy`** (opcionais): o foco inicial vai para "Aplicar mudanças" (não para o ✕) e a lista de mudanças é lida como descrição.
+
+Consequências:
+
+- No modo `ask` cada registro faz duas requisições (prévia e gravação); nos modos `auto` e `off` a prévia não abre diálogo.
+- Entre a prévia e a gravação os dados podem mudar: o serviço recalcula ao gravar e só aplica o que ainda vale.
+- A caixa do diálogo é um atalho para mudar a configuração `status_automation` por direção.
+- MCP, REST e a tela de configurações ficam fora (#35 e outra issue).
