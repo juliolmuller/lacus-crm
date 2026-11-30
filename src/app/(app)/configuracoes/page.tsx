@@ -150,7 +150,8 @@ export default async function Page({
           Escolha o que acontece com a etapa e o status do lead quando você registra interações ou
           move negociações no app. MCP e REST não seguem esta configuração: só movem a etapa ou
           mudam o status quando a chamada pede. Ao registrar uma interação, Perguntar abre uma
-          confirmação; ao mover uma negociação, Perguntar ainda não muda o status do lead.
+          confirmação; ao mover uma negociação entre etapas abertas, Perguntar abre uma confirmação
+          antes de mudar o status do lead.
         </p>
         <StatusAutomationSettings initial={automation} />
       </div>

@@ -428,7 +428,7 @@ Consequências:
 - No modo `ask` cada registro faz duas requisições (prévia e gravação); nos modos `auto` e `off` a prévia não abre diálogo.
 - Entre a prévia e a gravação os dados podem mudar: o serviço recalcula ao gravar e só aplica o que ainda vale.
 - A caixa do diálogo é um atalho para mudar a configuração `status_automation` por direção.
-- MCP e REST ficam fora (#35). Mover uma negociação com `stageLeadStatus` em `ask` segue sem alterar o status do lead; a frase da tela de configurações (`TODO(#33)`) foi reescrita para dizer isso, em vez de removida.
+- MCP e REST ficam fora (#35). Mover uma negociação com `stageLeadStatus` em `ask` segue sem alterar o status do lead (alterado em 30/11/2026, ver "Confirmação do status do lead ao mover negociações"); a frase da tela de configurações (`TODO(#33)`) foi reescrita para dizer isso, em vez de removida.
 - O e2e muda a automação global e roda no projeto `effects` do Playwright, só em desktop e depois do projeto `settings`.
 
 ## Contrato explícito de efeitos no MCP e na REST (30/11/2026)
@@ -448,3 +448,23 @@ Consequências:
 - **Mudança incompatível** para quem chama de fora (rotinas e skills mantidas no claude.ai): chamadas com os padrões deixam de mover a negociação e o status; as instruções precisam passar as flags ou propor os efeitos ao dono.
 - Com os padrões, a sugestão "Sem resposta" (`no_response`) só aparece depois de o dono aplicar `contacted`; regras `deal_stage_entered` não disparam quando nada se move.
 - `crm_create_deal` continua sincronizando o status do lead com a etapa de criação (fora do escopo do #35; possível follow-up).
+
+## Confirmação do status do lead ao mover negociações (30/11/2026)
+
+Contexto: com `stageLeadStatus` em `ask`, mover uma negociação entre etapas abertas não mudava o status do lead e o dono não tinha como aplicá-lo (#34).
+
+Decisão:
+
+1. **Mover primeiro, perguntar só sobre o status.** O cartão se move de forma otimista e `moveDealAction` grava o movimento como antes (em `ask`, sem aplicar o status). Quando há status a propor, a ação devolve `leadStatus: { from, to }` e a interface abre o diálogo. "Atualizar status do lead" chama `applyStageLeadStatusAction`. Arrastar nunca é bloqueado, não há ida extra ao servidor e a atualização otimista, o rollback e o refresh seguem iguais. Alternativa rejeitada: prévia antes do movimento, com o movimento esperando a resposta (duas idas por movimento e o quadro preso em "salvando" com o diálogo aberto).
+2. **Sem "Cancelar".** O movimento já está salvo. Esc, fundo e ✕ valem como "Só mover a negociação" sem gravar a caixa; desfazer o movimento continua pelo toast "Desfazer".
+3. **O toast "Desfazer" aparece depois da resposta.** O `<dialog>` modal deixa a página inerte, então a ação do toast não poderia ser clicada e ele poderia expirar. Movimentos sem diálogo mostram o toast na hora.
+4. **A ação recalcula no servidor.** Só aplica se a negociação ainda está aberta na `stageId` do diálogo, com o mesmo `syncLeadStatus` só para frente; senão não faz nada e continua com sucesso (a caixa ainda é gravada). Status e configuração mudam na mesma transação.
+5. **Desfazer o movimento depois de atualizar o status não reverte o status**, como no modo `auto` (PLAN D3).
+6. **Condição do diálogo (no servidor):** modo `ask` e `proposed !== null && applied === null`. Reabrir (arrastar para fora de Ganho/Perdido) força o status, então não pergunta.
+7. **Diálogo substituído:** se chega um novo enquanto outro está pendente, o pendente resolve como "Só mover" sem gravar a caixa (um diálogo pendente nunca fica sem resposta).
+
+Consequências:
+
+- Sem migration: a configuração fica em `settings`.
+- Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
+- O e2e roda no projeto `effects` (configuração global), em série.

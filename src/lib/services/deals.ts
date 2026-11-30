@@ -304,6 +304,28 @@ export async function moveDeal(
   });
 }
 
+/**
+ * Aplica o status da etapa atual ao lead (só para frente) depois que o dono
+ * confirmou no diálogo do modo `ask`. Recalcula no servidor: só vale se a
+ * negociação ainda está aberta em `stageId`; senão não faz nada (null).
+ */
+export async function applyStageLeadStatus(
+  db: Db,
+  input: { dealId: string; stageId: number },
+): Promise<null | StatusChange> {
+  return db.transaction(async (tx) => {
+    const deal = await lockDeal(tx, input.dealId);
+
+    if (deal.status !== 'open' || deal.stageId !== input.stageId) return null;
+
+    const stage = await stageBy(tx, eq(dealStages.id, input.stageId));
+
+    if (stage.isWon || stage.isLost) return null;
+
+    return syncLeadStatus(tx, deal.leadId, stage);
+  });
+}
+
 async function moveTx(
   tx: Db,
   deal: Deal,

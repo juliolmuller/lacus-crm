@@ -3,16 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
 import { type Db } from '@/lib/db';
-import { createDeal, loseDeal, moveDeal, winDeal } from '@/lib/services/deals';
+import {
+  applyStageLeadStatus,
+  createDeal,
+  loseDeal,
+  moveDeal,
+  winDeal,
+} from '@/lib/services/deals';
 import { saveSetting } from '@/lib/services/followup-settings';
 import { logInteraction, previewInteraction } from '@/lib/services/interactions';
 import { completeReminder, createReminder } from '@/lib/services/reminders';
 import {
+  applies,
   getStatusAutomation,
   interactionEffectsFor,
   interactionPrompt,
   rememberInteractionMode,
-  stageLeadStatusFor,
+  rememberStageLeadStatusMode,
 } from '@/lib/services/status-automation';
 
 import { inTx, schema } from './db';
@@ -242,7 +249,7 @@ describe('configuração status_automation', () => {
         advanceDeal: false,
         syncStatus: false,
       });
-      expect(await stageLeadStatusFor(tx)).toBe(true);
+      expect(applies((await getStatusAutomation(tx)).stageLeadStatus)).toBe(true);
     });
   });
 
@@ -266,7 +273,7 @@ describe('configuração status_automation', () => {
         advanceDeal: false,
         syncStatus: false,
       });
-      expect(await stageLeadStatusFor(tx)).toBe(false);
+      expect(applies((await getStatusAutomation(tx)).stageLeadStatus)).toBe(false);
     });
   });
 
@@ -400,6 +407,85 @@ describe('confirmação dos efeitos (modo ask)', () => {
         interactionOutbound: 'off',
         interactionInbound: 'auto',
         stageLeadStatus: 'auto',
+      });
+    });
+  });
+
+  it('rememberStageLeadStatusMode muda só stageLeadStatus', async () => {
+    await inTx(async (tx) => {
+      await setMode(tx, 'ask', 'ask');
+      await rememberStageLeadStatusMode(tx, true);
+      expect(await getStatusAutomation(tx)).toEqual({
+        interactionOutbound: 'ask',
+        interactionInbound: 'ask',
+        stageLeadStatus: 'auto',
+      });
+
+      await rememberStageLeadStatusMode(tx, false);
+      expect((await getStatusAutomation(tx)).stageLeadStatus).toBe('off');
+    });
+  });
+
+  describe('applyStageLeadStatus', () => {
+    const setup = async (tx: Db) => {
+      const w = await world(tx);
+      const d = await createDeal(tx, { leadId: w.leadId, source: 'ui' });
+
+      await moveDeal(tx, {
+        dealId: d.id,
+        stageId: (await w.stage('talking')).id,
+        prevId: null,
+        nextId: null,
+        syncLeadStatus: false,
+      });
+
+      return { ...w, d };
+    };
+
+    it('aplica o status da etapa atual', async () => {
+      await inTx(async (tx) => {
+        const { stage, lead, d } = await setup(tx);
+
+        expect(
+          await applyStageLeadStatus(tx, { dealId: d.id, stageId: (await stage('talking')).id }),
+        ).toEqual({ from: 'to_contact', to: 'replied' });
+        expect((await lead()).contactStatus).toBe('replied');
+      });
+    });
+
+    it('não volta o status (só para frente)', async () => {
+      await inTx(async (tx) => {
+        const { stage, lead, d, leadId } = await setup(tx);
+
+        await tx.update(leads).set({ contactStatus: 'negotiating' }).where(eq(leads.id, leadId));
+
+        expect(
+          await applyStageLeadStatus(tx, { dealId: d.id, stageId: (await stage('talking')).id }),
+        ).toBeNull();
+        expect((await lead()).contactStatus).toBe('negotiating');
+      });
+    });
+
+    it('ignora quando a negociação já mudou de etapa', async () => {
+      await inTx(async (tx) => {
+        const { stage, lead, d } = await setup(tx);
+
+        expect(
+          await applyStageLeadStatus(tx, { dealId: d.id, stageId: (await stage('contacted')).id }),
+        ).toBeNull();
+        expect((await lead()).contactStatus).toBe('to_contact');
+      });
+    });
+
+    it('ignora negociação encerrada', async () => {
+      await inTx(async (tx) => {
+        const { stage, d } = await setup(tx);
+
+        await loseDeal(tx, { dealId: d.id, reason: 'no_budget' });
+
+        expect(
+          await applyStageLeadStatus(tx, { dealId: d.id, stageId: (await stage('talking')).id }),
+        ).toBeNull();
       });
     });
   });

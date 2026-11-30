@@ -5,17 +5,26 @@ import { z } from 'zod';
 import { fail, type Result } from '@/lib/action-result';
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
-import { lossReasons } from '@/lib/funnel/status-sync';
+import { lossReasons, type StatusChange } from '@/lib/funnel/status-sync';
 import { syncAfterResponse } from '@/lib/google/context';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
-import { createDeal, loseDeal, moveDeal, updateDeal, winDeal } from '@/lib/services/deals';
+import {
+  applyStageLeadStatus,
+  createDeal,
+  loseDeal,
+  moveDeal,
+  updateDeal,
+  winDeal,
+} from '@/lib/services/deals';
 import { logInteraction } from '@/lib/services/interactions';
 import {
+  applies,
+  getStatusAutomation,
   interactionEffectsFor,
   type InteractionPrompt,
   interactionPrompt,
   rememberInteractionMode,
-  stageLeadStatusFor,
+  rememberStageLeadStatusMode,
 } from '@/lib/services/status-automation';
 import { interactionDecision } from '@/lib/validation/settings';
 
@@ -41,7 +50,9 @@ const moveSchema = z.object({
   nextId: uuid.nullable(),
 });
 
-export async function moveDealAction(input: unknown): Promise<Result<{ reminders: number }>> {
+export async function moveDealAction(
+  input: unknown,
+): Promise<Result<{ leadStatus: null | StatusChange; reminders: number }>> {
   await requireOwner();
 
   const p = moveSchema.safeParse(input);
@@ -50,11 +61,56 @@ export async function moveDealAction(input: unknown): Promise<Result<{ reminders
 
   try {
     const db = getDb();
-    const r = await moveDeal(db, { ...p.data, syncLeadStatus: await stageLeadStatusFor(db) });
+    const mode = (await getStatusAutomation(db)).stageLeadStatus;
+    const r = await moveDeal(db, { ...p.data, syncLeadStatus: applies(mode) });
 
     syncAfterResponse();
 
-    return { ok: true, reminders: r.reminderIds.length };
+    return {
+      ok: true,
+      reminders: r.reminderIds.length,
+      leadStatus:
+        mode === 'ask' && r.leadStatus.proposed && !r.leadStatus.applied
+          ? r.leadStatus.proposed
+          : null,
+    };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const stageStatusSchema = z.object({
+  dealId: uuid,
+  stageId: z.number().int(),
+  decision: interactionDecision,
+});
+
+/**
+ * Resposta do diálogo do modo `ask` ao mover uma negociação: aplica (ou não) o
+ * status da etapa ao lead e, com "não mostrar novamente", grava o modo, tudo na
+ * mesma transação.
+ */
+export async function applyStageLeadStatusAction(
+  input: unknown,
+): Promise<Result<{ changed: boolean }>> {
+  await requireOwner();
+
+  const p = stageStatusSchema.safeParse(input);
+
+  if (!p.success) return { ok: false, error: 'Dados inválidos' };
+
+  const { dealId, stageId, decision } = p.data;
+
+  try {
+    const change = await getDb().transaction(async (tx) => {
+      const c = decision.apply ? await applyStageLeadStatus(tx, { dealId, stageId }) : null;
+
+      if (decision.remember) await rememberStageLeadStatusMode(tx, decision.apply);
+
+      return c;
+    });
+
+    return { ok: true, changed: change !== null };
   } catch (e) {
     return fail(e);
   }
