@@ -12,7 +12,7 @@ import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
 
 const footerLink =
-  'grid size-8 place-items-center rounded-md text-text-muted outline-offset-2 hover:bg-surface-3 hover:text-text focus-visible:outline-2 focus-visible:outline-primary';
+  'grid size-11 place-items-center rounded-md text-text-muted outline-offset-2 hover:bg-surface-3 hover:text-text focus-visible:outline-2 focus-visible:outline-primary';
 
 export interface StageOption {
   id: number;
@@ -118,7 +118,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
           aria-label={`Mover ${card.leadName} para…`}
           value=""
           onChange={(e) => onMoveTo(card.id, Number(e.target.value))}
-          className="h-8 max-w-40 rounded-md border border-border-strong bg-surface-3 px-2 text-label text-text"
+          className="h-11 max-w-40 rounded-md border border-border-strong bg-surface-3 px-2 text-label text-text"
         >
           <option value="" disabled>
             Mover para…

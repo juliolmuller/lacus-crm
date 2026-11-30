@@ -1,12 +1,13 @@
 'use client';
 
-import { ExternalLink, Pencil, Sparkles } from 'lucide-react';
+import { ExternalLink, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { setSessionUrl } from '@/app/(app)/leads/actions';
 import { Button } from '@/components/ui/button';
+import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Field } from '@/components/ui/field';
 import { safeUrl } from '@/lib/leads/links';
 
@@ -75,7 +76,7 @@ export function SessionLink({
           rel="noopener noreferrer"
           className="inline-flex min-h-9 items-center gap-1.5 text-body text-primary underline-offset-4 hover:underline"
         >
-          <Sparkles className="size-4" aria-hidden />
+          <ClaudeIcon />
           Sessão do Claude
           <ExternalLink className="size-3.5" aria-hidden />
         </a>

@@ -8,7 +8,6 @@ import {
   MapPin,
   MessageCircle,
   Phone,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -23,6 +22,7 @@ import {
 } from '@/app/(app)/leads/actions';
 import { CreateDealButton } from '@/components/funnel/create-deal-button';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, TextareaField } from '@/components/ui/field';
 import { renderTemplate, type TemplateValues } from '@/lib/followups/templates';
@@ -214,7 +214,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
         Copiar pitch
       </Button>
       {lead.sessionUrl ? (
-        <Item href={safeUrl(lead.sessionUrl)} icon={<Sparkles className={icon} aria-hidden />}>
+        <Item href={safeUrl(lead.sessionUrl)} icon={<ClaudeIcon className={icon} />}>
           Sessão do Claude
         </Item>
       ) : null}

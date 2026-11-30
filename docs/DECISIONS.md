@@ -367,8 +367,8 @@ Contexto: a issue [#26](https://github.com/juliolmuller/lacus-crm/issues/26) ped
 Decisão:
 
 1. **`BoardCard.sessionUrl`** guarda o valor bruto; o `safeUrl` sanitiza na renderização, como nos outros links. Sem migration, MCP ou REST novos.
-2. **`ClaudeIcon`** (`src/components/ui/claude-icon.tsx`) é um SVG inline, sem dependência nova. Não foi possível buscar o caminho oficial do Simple Icons (CC0) neste ambiente, então o ícone é uma estrela de 12 raios desenhada à mão. Para trocar pelo símbolo oficial, basta substituir o conteúdo do `<svg>`.
-3. **32 px, não 44 px.** Os botões do rodapé do cartão ficam em 32 px, como o WhatsApp e o "Mover para…" (WCAG 2.2 AA 2.5.8 pede ≥ 24 px). É uma exceção aceita à regra de 44 px nesta linha densa. Os dois links ganharam anel de foco visível.
+2. **`ClaudeIcon`** (`src/components/ui/claude-icon.tsx`) é um SVG inline com o caminho oficial do símbolo no Simple Icons (CC0), sem dependência nova. Ele também substitui o `Sparkles` do link da sessão no detalhe do funil (`session-link.tsx`) e nas ações rápidas do lead, para o mesmo link ter o mesmo ícone em todo o app.
+3. **44 px.** Os botões do rodapé do cartão (WhatsApp, Claude) e o "Mover para…" têm 44 px de altura, como pede a regra de alvos de toque; o cartão fica 12 px mais alto.
 4. Aparece em todo cartão com link válido, inclusive Ganho e Perdido, fora do corpo arrastável.
 
 Consequências: clicar no atalho não abre o drawer nem inicia arraste; sem link http(s) o rodapé não muda.

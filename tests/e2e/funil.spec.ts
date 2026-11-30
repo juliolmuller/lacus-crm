@@ -79,8 +79,8 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
 
   const box = (await la.boundingBox())!;
 
-  expect(box.width).toBeGreaterThanOrEqual(24);
-  expect(box.height).toBeGreaterThanOrEqual(24);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
 
   const popup = page.context().waitForEvent('page');
 
@@ -88,7 +88,9 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
   await (await popup).close();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await la.focus();
+  // alcançável por teclado: o Tab sai do corpo arrastável direto para o atalho
+  await card(page, a!.name).focus();
+  await page.keyboard.press('Tab');
   await expect(la).toBeFocused();
   await expect(link(b!.name)).toHaveCount(0);
   await expect(link(c!.name)).toHaveCount(0);
