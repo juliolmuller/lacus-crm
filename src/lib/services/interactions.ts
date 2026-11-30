@@ -8,6 +8,7 @@ import {
   previewInteractionEffects,
   syncedStatus,
 } from '@/lib/funnel/status-sync';
+import { type ContactStatus } from '@/lib/leads/labels';
 
 import { advanceOpenDeal, openDealAndTarget } from './deals';
 import { LeadError, setDoNotContact } from './leads';
@@ -49,6 +50,46 @@ const channelLabel: Partial<Record<InteractionInput['type'], string>> = {
   in_person: 'Presencial',
   meeting: 'Reunião',
 };
+
+function proposeFrom(
+  { open, target }: Awaited<ReturnType<typeof openDealAndTarget>>,
+  leadStatus: ContactStatus,
+  type: string,
+  direction: InteractionInput['direction'],
+): InteractionEffects {
+  return previewInteractionEffects({
+    type,
+    direction,
+    leadStatus,
+    openDeal: open ? { id: open.deal.id, stageId: open.deal.stageId, sort: open.sort } : null,
+    target: target ? { id: target.id, sort: target.sort, leadStatus: target.leadStatus } : null,
+  });
+}
+
+/**
+ * Efeitos que a interação proporia, sem gravar nada (alimenta o diálogo de
+ * confirmação do modo `ask`).
+ */
+export async function previewInteraction(
+  db: Db,
+  input: {
+    direction: InteractionInput['direction'];
+    leadId: string;
+    type: InteractionInput['type'];
+  },
+): Promise<InteractionEffects> {
+  const [lead] = await db.select().from(leads).where(eq(leads.id, input.leadId));
+
+  if (!lead) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
+
+  const t = interactionTarget(input.type, input.direction);
+
+  if (!t) return noEffects;
+
+  const found = await openDealAndTarget(db, lead.id, t.stageKey);
+
+  return proposeFrom(found, lead.contactStatus, input.type, input.direction);
+}
 
 /**
  * Registra a interação e aplica os efeitos do PLAN D3, tudo numa transação:
@@ -109,15 +150,8 @@ export async function logInteraction(
 
     if (t) {
       const found = await openDealAndTarget(tx, lead.id, t.stageKey);
-      const { open, target } = found;
 
-      proposed = previewInteractionEffects({
-        type: input.type,
-        direction: input.direction,
-        leadStatus: lead.contactStatus,
-        openDeal: open ? { id: open.deal.id, stageId: open.deal.stageId, sort: open.sort } : null,
-        target: target ? { id: target.id, sort: target.sort, leadStatus: target.leadStatus } : null,
-      });
+      proposed = proposeFrom(found, lead.contactStatus, input.type, input.direction);
 
       const status = effects.syncStatus ? syncedStatus(lead.contactStatus, t.status) : null;
       let finalStatus = status ?? lead.contactStatus;

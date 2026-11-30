@@ -5,9 +5,15 @@ import { ZodError } from 'zod';
 import { type Db } from '@/lib/db';
 import { createDeal, loseDeal, moveDeal, winDeal } from '@/lib/services/deals';
 import { saveSetting } from '@/lib/services/followup-settings';
-import { logInteraction } from '@/lib/services/interactions';
+import { logInteraction, previewInteraction } from '@/lib/services/interactions';
 import { completeReminder, createReminder } from '@/lib/services/reminders';
-import { interactionEffectsFor, stageLeadStatusFor } from '@/lib/services/status-automation';
+import {
+  getStatusAutomation,
+  interactionEffectsFor,
+  interactionPrompt,
+  rememberInteractionMode,
+  stageLeadStatusFor,
+} from '@/lib/services/status-automation';
 
 import { inTx, schema } from './db';
 
@@ -301,6 +307,119 @@ describe('configuração status_automation', () => {
           stageLeadStatus: 'auto',
         }),
       ).rejects.toBeInstanceOf(ZodError);
+    });
+  });
+});
+
+type Mode = 'ask' | 'auto' | 'off';
+
+const setMode = (tx: Db, o: Mode, i: Mode) =>
+  saveSetting(tx, 'status_automation', {
+    interactionOutbound: o,
+    interactionInbound: i,
+    stageLeadStatus: 'auto',
+  });
+
+describe('confirmação dos efeitos (modo ask)', () => {
+  it('interactionPrompt lista a etapa e o status que mudariam', async () => {
+    await inTx(async (tx) => {
+      const { leadId, stage } = await world(tx);
+      const d = await createDeal(tx, { leadId, source: 'ui' });
+
+      await tx
+        .update(deals)
+        .set({ stageId: (await stage('contacted')).id })
+        .where(eq(deals.id, d.id));
+      await setMode(tx, 'ask', 'ask');
+
+      expect(
+        await interactionPrompt(tx, { leadId, type: 'whatsapp', direction: 'inbound' }),
+      ).toEqual({
+        deal: { from: 'Abordado', to: 'Em conversa' },
+        leadStatus: { from: 'to_contact', to: 'replied' },
+      });
+    });
+  });
+
+  it('interactionPrompt é null sem mudança ou fora do modo ask', async () => {
+    await inTx(async (tx) => {
+      const { leadId, stage } = await world(tx);
+      const d = await createDeal(tx, { leadId, source: 'ui' });
+      const inbound = { leadId, type: 'whatsapp', direction: 'inbound' } as const;
+
+      await setMode(tx, 'ask', 'ask');
+      expect(await interactionPrompt(tx, { ...inbound, type: 'note' })).toBeNull();
+      expect(await interactionPrompt(tx, { ...inbound, direction: 'internal' })).toBeNull();
+
+      for (const mode of ['auto', 'off'] as const) {
+        await setMode(tx, mode, mode);
+        expect(await interactionPrompt(tx, inbound)).toBeNull();
+      }
+
+      await setMode(tx, 'ask', 'ask');
+      await tx
+        .update(deals)
+        .set({ stageId: (await stage('talking')).id })
+        .where(eq(deals.id, d.id));
+      await tx.update(leads).set({ contactStatus: 'replied' }).where(eq(leads.id, leadId));
+      expect(await interactionPrompt(tx, inbound)).toBeNull();
+    });
+  });
+
+  it('a decisão vale mais que o modo configurado', async () => {
+    await inTx(async (tx) => {
+      await setMode(tx, 'off', 'auto');
+
+      expect(await interactionEffectsFor(tx, 'outbound', { apply: true })).toEqual({
+        advanceDeal: true,
+        syncStatus: true,
+      });
+      expect(await interactionEffectsFor(tx, 'inbound', { apply: false })).toEqual({
+        advanceDeal: false,
+        syncStatus: false,
+      });
+      expect(await interactionEffectsFor(tx, 'internal', { apply: true })).toEqual({
+        advanceDeal: false,
+        syncStatus: false,
+      });
+    });
+  });
+
+  it('rememberInteractionMode muda só a chave da direção', async () => {
+    await inTx(async (tx) => {
+      await setMode(tx, 'ask', 'ask');
+      await rememberInteractionMode(tx, 'inbound', true);
+      expect(await getStatusAutomation(tx)).toEqual({
+        interactionOutbound: 'ask',
+        interactionInbound: 'auto',
+        stageLeadStatus: 'auto',
+      });
+
+      await rememberInteractionMode(tx, 'outbound', false);
+      expect(await getStatusAutomation(tx)).toEqual({
+        interactionOutbound: 'off',
+        interactionInbound: 'auto',
+        stageLeadStatus: 'auto',
+      });
+    });
+  });
+
+  it('previewInteraction não grava nada', async () => {
+    await inTx(async (tx) => {
+      const { leadId } = await world(tx);
+
+      await createDeal(tx, { leadId, source: 'ui' });
+
+      const snapshot = async () => [
+        (await tx.select().from(schema.interactions)).length,
+        (await tx.select().from(dealStageHistory)).length,
+        (await tx.select().from(leads).where(eq(leads.id, leadId)))[0]!.contactStatus,
+      ];
+      const before = await snapshot();
+      const fx = await previewInteraction(tx, { leadId, type: 'whatsapp', direction: 'outbound' });
+
+      expect(fx.leadStatus).toEqual({ from: 'to_contact', to: 'contacted' });
+      expect(await snapshot()).toEqual(before);
     });
   });
 });

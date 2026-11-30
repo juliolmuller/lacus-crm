@@ -7,7 +7,15 @@ import { cn } from '@/lib/utils';
 
 interface Props {
   children: ReactNode;
+  /**
+   * Id do conteúdo que o leitor de tela deve ler junto com o título.
+   */
+  describedBy?: string;
   description?: string;
+  /**
+   * Elemento que recebe o foco ao abrir (em vez do primeiro foco possível).
+   */
+  initialFocus?: React.RefObject<HTMLElement | null>;
   onClose: () => void;
   open: boolean;
   title: string;
@@ -31,6 +39,8 @@ export function Dialog({
   description,
   variant = 'center',
   wide,
+  initialFocus,
+  describedBy,
   children,
 }: Props): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,10 +50,13 @@ export function Dialog({
 
     if (!d) return;
 
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      initialFocus?.current?.focus(); // showModal() foca o primeiro foco possível (o ✕)
+    }
 
     if (!open && d.open) d.close();
-  }, [open]);
+  }, [open, initialFocus]);
 
   return (
     // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- backdrop click; <dialog> already closes on Escape
@@ -56,6 +69,7 @@ export function Dialog({
 
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={title}
+      aria-describedby={describedBy}
       className={cn(
         'm-0 max-h-none max-w-none overflow-hidden border-border bg-surface-1 p-0 text-text shadow-e3 backdrop:bg-black/50',
         variant === 'center' && 'm-auto max-h-[90dvh] rounded-lg border',

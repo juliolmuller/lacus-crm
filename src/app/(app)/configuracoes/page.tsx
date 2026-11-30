@@ -146,13 +146,12 @@ export default async function Page({
 
       <div className="flex flex-col gap-3">
         <H id="automacao">Automação de status</H>
-        {/* TODO(#33): remover a última frase quando o diálogo de confirmação existir */}
         {/* TODO(#35): trocar a frase sobre MCP e REST quando eles passarem a exigir pedido explícito */}
         <p className={lede}>
           Escolha o que acontece com a etapa e o status do lead quando você registra interações ou
           move negociações no app. MCP e REST ainda não seguem esta configuração: continuam movendo
-          a etapa e mudando o status como antes. Enquanto a confirmação não estiver disponível,
-          Perguntar não aplica nada.
+          a etapa e mudando o status como antes. Ao registrar uma interação, Perguntar abre uma
+          confirmação; ao mover uma negociação, Perguntar ainda não muda o status do lead.
         </p>
         <StatusAutomationSettings initial={automation} />
       </div>
