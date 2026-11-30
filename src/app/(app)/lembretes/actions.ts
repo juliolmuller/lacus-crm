@@ -19,6 +19,7 @@ import {
   updateReminder,
 } from '@/lib/services/reminders';
 import { businessCalendar } from '@/lib/services/rules';
+import { interactionEffectsFor } from '@/lib/services/status-automation';
 
 const uuid = z.string().uuid();
 // "2026-11-20T09:30" (datetime-local) é sempre horário de São Paulo
@@ -91,7 +92,13 @@ export async function completeReminderAction(
   if (!uuid.safeParse(id).success || !p.success) return { ok: false, error: 'Dados inválidos' };
 
   try {
-    const r = await completeReminder(getDb(), id, { interaction: p.data.interaction ?? undefined });
+    const db = getDb();
+    const r = await completeReminder(db, id, {
+      interaction: p.data.interaction ?? undefined,
+      effects: p.data.interaction
+        ? await interactionEffectsFor(db, p.data.interaction.direction)
+        : undefined,
+    });
 
     syncAfterResponse();
 

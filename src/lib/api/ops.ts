@@ -497,7 +497,7 @@ export const logInteractionOp = op({
         diff: { leadId: a.leadId },
       });
 
-      return r;
+      return { interaction: r.interaction, reminderIds: r.reminderIds };
     });
   },
 });
@@ -571,12 +571,15 @@ export const moveDealOp = op({
                 .limit(1)
             : [];
 
-        out = await moveDeal(tx, {
+        // `leadStatus` é do #35; o contrato de MCP/REST segue como antes
+        const { leadStatus: _leadStatus, ...moved } = await moveDeal(tx, {
           dealId: a.dealId,
           stageId: stage!.id,
           source: 'mcp',
           nextId: first?.id ?? null,
         });
+
+        out = moved;
       }
 
       await audit(tx, {

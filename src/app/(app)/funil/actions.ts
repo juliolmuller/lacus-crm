@@ -10,6 +10,7 @@ import { syncAfterResponse } from '@/lib/google/context';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
 import { createDeal, loseDeal, moveDeal, updateDeal, winDeal } from '@/lib/services/deals';
 import { logInteraction } from '@/lib/services/interactions';
+import { interactionEffectsFor, stageLeadStatusFor } from '@/lib/services/status-automation';
 
 /**
  * "1.500,00" → "1500.00"; vazio → null.
@@ -41,7 +42,8 @@ export async function moveDealAction(input: unknown): Promise<Result<{ reminders
   if (!p.success) return { ok: false, error: 'Movimento inválido' };
 
   try {
-    const r = await moveDeal(getDb(), p.data);
+    const db = getDb();
+    const r = await moveDeal(db, { ...p.data, syncLeadStatus: await stageLeadStatusFor(db) });
 
     syncAfterResponse();
 
@@ -175,7 +177,12 @@ export async function logInteractionAction(input: unknown): Promise<Result<{ rem
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
 
   try {
-    const r = await logInteraction(getDb(), { ...p.data, createdBy: 'user' });
+    const db = getDb();
+    const r = await logInteraction(
+      db,
+      { ...p.data, createdBy: 'user' },
+      { effects: await interactionEffectsFor(db, p.data.direction) },
+    );
 
     syncAfterResponse();
 

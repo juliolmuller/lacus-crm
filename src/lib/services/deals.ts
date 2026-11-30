@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { keyBetween, needsRebalance, rebalanceKeys } from '@/lib/funnel/fractional';
-import { DNC_REASON, syncedStatus } from '@/lib/funnel/status-sync';
+import { DNC_REASON, type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
 
 import { setDoNotContact } from './leads';
@@ -100,20 +100,31 @@ async function lockDeal(tx: Db, id: string) {
 }
 
 /**
- * Entrar numa etapa define o status do lead, só para frente (PLAN D3).
+ * Entrar numa etapa define o status do lead, só para frente (PLAN D3). Devolve
+ * a mudança proposta; só a grava com `apply` (padrão).
  */
-async function syncLeadStatus(tx: Db, leadId: string, stage: Stage, force = false): Promise<void> {
+async function syncLeadStatus(
+  tx: Db,
+  leadId: string,
+  stage: Stage,
+  force = false,
+  apply = true,
+): Promise<null | StatusChange> {
   const [lead] = await tx
     .select({ status: leads.contactStatus })
     .from(leads)
     .where(eq(leads.id, leadId));
   const next = lead && syncedStatus(lead.status, stage.leadStatus, force);
 
-  if (next)
+  if (!lead || !next) return null;
+
+  if (apply)
     await tx
       .update(leads)
       .set({ contactStatus: next, contactStatusChangedAt: new Date() })
       .where(eq(leads.id, leadId));
+
+  return { from: lead.status, to: next };
 }
 
 /**
@@ -277,7 +288,7 @@ export async function createDeal(
  */
 export async function moveDeal(
   db: Db,
-  input: { dealId: string; source?: Source; stageId: number } & Neighbors,
+  input: { dealId: string; source?: Source; stageId: number; syncLeadStatus?: boolean } & Neighbors,
 ) {
   return db.transaction(async (tx) => {
     const to = await stageBy(tx, eq(dealStages.id, input.stageId));
@@ -287,11 +298,20 @@ export async function moveDeal(
 
     const deal = await lockDeal(tx, input.dealId);
 
-    return moveTx(tx, deal, to, input, input.source ?? 'ui');
+    return moveTx(tx, deal, to, input, input.source ?? 'ui', {
+      syncLeadStatus: input.syncLeadStatus,
+    });
   });
 }
 
-async function moveTx(tx: Db, deal: Deal, to: Stage, n: Neighbors, source: Source) {
+async function moveTx(
+  tx: Db,
+  deal: Deal,
+  to: Stage,
+  n: Neighbors,
+  source: Source,
+  opts: { syncLeadStatus?: boolean } = {},
+) {
   const changedStage = deal.stageId !== to.id;
   const reopened = deal.status !== 'open';
   const position = await positionBetween(tx, to.id, deal.id, n.prevId, n.nextId);
@@ -319,6 +339,10 @@ async function moveTx(tx: Db, deal: Deal, to: Stage, n: Neighbors, source: Sourc
   if (needsRebalance(position)) await rebalance(tx, to.id);
 
   let reminderIds: string[] = [];
+  const leadStatus: { applied: null | StatusChange; proposed: null | StatusChange } = {
+    proposed: null,
+    applied: null,
+  };
 
   if (changedStage) {
     const [hist] = await tx
@@ -326,7 +350,12 @@ async function moveTx(tx: Db, deal: Deal, to: Stage, n: Neighbors, source: Sourc
       .values({ dealId: deal.id, fromStageId: deal.stageId, toStageId: to.id, source })
       .returning({ id: dealStageHistory.id });
 
-    await syncLeadStatus(tx, deal.leadId, to, reopened);
+    const apply = reopened || opts.syncLeadStatus !== false;
+    const proposed = await syncLeadStatus(tx, deal.leadId, to, reopened, apply);
+
+    leadStatus.proposed = proposed;
+    leadStatus.applied = apply ? proposed : null;
+
     reminderIds = await applyRules(tx, {
       type: 'deal_stage_entered',
       dealId: deal.id,
@@ -338,14 +367,17 @@ async function moveTx(tx: Db, deal: Deal, to: Stage, n: Neighbors, source: Sourc
     });
   }
 
-  return { deal: updated, fromStageId: deal.stageId, changedStage, reminderIds };
+  return { deal: updated, fromStageId: deal.stageId, changedStage, reminderIds, leadStatus };
 }
 
 /**
- * Efeito do D3 numa interação: leva a negociação aberta para `stageKey`, se ela
- * ainda estiver antes.
+ * Negociação aberta do lead e etapa-alvo `stageKey` (D3).
  */
-export async function advanceOpenDeal(tx: Db, leadId: string, stageKey: string): Promise<void> {
+export async function openDealAndTarget(
+  tx: Db,
+  leadId: string,
+  stageKey: string,
+): Promise<{ open: { deal: Deal; sort: number } | null; target: null | Stage }> {
   const [open] = await tx
     .select({ deal: deals, sort: dealStages.sort })
     .from(deals)
@@ -353,9 +385,22 @@ export async function advanceOpenDeal(tx: Db, leadId: string, stageKey: string):
     .where(and(eq(deals.leadId, leadId), eq(deals.status, 'open')));
   const [target] = await tx.select().from(dealStages).where(eq(dealStages.key, stageKey));
 
-  if (!open || !target || open.sort >= target.sort) return;
+  return { open: open ?? null, target: target ?? null };
+}
 
-  await moveTx(tx, open.deal, target, {}, 'rule');
+/**
+ * Efeito do D3 numa interação: leva a negociação aberta de `found` (de
+ * `openDealAndTarget`) para a etapa-alvo, se ela ainda estiver antes.
+ * `syncLeadStatus: false` não aplica o status da etapa.
+ */
+export async function advanceOpenDeal(
+  tx: Db,
+  { open, target }: Awaited<ReturnType<typeof openDealAndTarget>>,
+  opts: { syncLeadStatus?: boolean } = {},
+) {
+  if (!open || !target || open.sort >= target.sort) return null;
+
+  return moveTx(tx, open.deal, target, {}, 'rule', opts);
 }
 
 async function closeTx(

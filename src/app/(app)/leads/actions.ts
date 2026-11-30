@@ -24,6 +24,7 @@ import {
   setDoNotContact,
   updateLead,
 } from '@/lib/services/leads';
+import { interactionEffectsFor } from '@/lib/services/status-automation';
 
 const toFilters = (qs: string): LeadFilters =>
   parseFilters(Object.fromEntries(new URLSearchParams(qs)));
@@ -219,16 +220,21 @@ export async function registerApproachAction(
   await requireOwner();
 
   try {
-    const r = await logInteraction(getDb(), {
-      leadId: id,
-      type: 'whatsapp',
-      direction: 'outbound',
-      summary: sent
-        ? `Mensagem enviada por WhatsApp: ${sent.name}`
-        : 'Mensagem enviada por WhatsApp',
-      body: sent?.body ?? null,
-      templateId: sent?.templateId ?? null,
-    });
+    const db = getDb();
+    const r = await logInteraction(
+      db,
+      {
+        leadId: id,
+        type: 'whatsapp',
+        direction: 'outbound',
+        summary: sent
+          ? `Mensagem enviada por WhatsApp: ${sent.name}`
+          : 'Mensagem enviada por WhatsApp',
+        body: sent?.body ?? null,
+        templateId: sent?.templateId ?? null,
+      },
+      { effects: await interactionEffectsFor(db, 'outbound') },
+    );
 
     syncAfterResponse();
 

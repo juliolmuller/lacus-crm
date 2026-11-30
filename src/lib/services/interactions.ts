@@ -1,9 +1,15 @@
 import { and, eq, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
-import { syncedStatus } from '@/lib/funnel/status-sync';
+import {
+  type InteractionEffects,
+  interactionTarget,
+  noEffects,
+  previewInteractionEffects,
+  syncedStatus,
+} from '@/lib/funnel/status-sync';
 
-import { advanceOpenDeal } from './deals';
+import { advanceOpenDeal, openDealAndTarget } from './deals';
 import { LeadError, setDoNotContact } from './leads';
 import { applyRules } from './rules';
 
@@ -30,6 +36,11 @@ export interface InteractionInput {
   type: (typeof interactions.$inferInsert)['type'];
 }
 
+export interface InteractionApply {
+  advanceDeal: boolean;
+  syncStatus: boolean;
+}
+
 const channelLabel: Partial<Record<InteractionInput['type'], string>> = {
   whatsapp: 'WhatsApp',
   call: 'Ligação',
@@ -47,12 +58,19 @@ const channelLabel: Partial<Record<InteractionInput['type'], string>> = {
  * - Inbound: lead → Respondeu (só avança) e negociação → Em conversa;
  * - Resultado opt_out: fluxo "Não contatar" (SPEC 4.4). `note` e `system`
  *   (internas) não mexem em nada.
+ *
+ * `opts.effects` escolhe quais efeitos aplicar: `advanceDeal` move a negociação
+ * e `syncStatus` muda o status do lead (inclusive o da etapa de destino). Sem a
+ * opção, aplica tudo (D3). Interação, último contato, canal, "Não contatar" e
+ * regras valem sempre. Devolve os efeitos propostos e os aplicados.
  */
 export async function logInteraction(
   db: Db,
   input: InteractionInput,
-  opts: { skipRuleIds?: number[] } = {},
+  opts: { effects?: InteractionApply; skipRuleIds?: number[] } = {},
 ) {
+  const effects = opts.effects ?? { advanceDeal: true, syncStatus: true };
+
   return db.transaction(async (tx) => {
     const [lead] = await tx.select().from(leads).where(eq(leads.id, input.leadId));
 
@@ -85,30 +103,63 @@ export async function logInteraction(
       })
       .returning();
 
-    const contact = input.type !== 'note' && input.type !== 'system';
+    const t = interactionTarget(input.type, input.direction);
+    let proposed: InteractionEffects = noEffects;
+    let applied: InteractionEffects = noEffects;
 
-    if (contact && input.direction === 'outbound') {
-      const status = syncedStatus(lead.contactStatus, 'contacted');
+    if (t) {
+      const found = await openDealAndTarget(tx, lead.id, t.stageKey);
+      const { open, target } = found;
 
-      await tx
-        .update(leads)
-        .set({
-          lastContactAt: sql`greatest(${leads.lastContactAt}, ${occurredAt.toISOString()}::timestamptz)`,
-          channel: channelLabel[input.type] ?? lead.channel,
-          ...(status ? { contactStatus: status, contactStatusChangedAt: new Date() } : {}),
-        })
-        .where(eq(leads.id, lead.id));
-      await advanceOpenDeal(tx, lead.id, 'contacted');
-    } else if (contact && input.direction === 'inbound') {
-      const status = syncedStatus(lead.contactStatus, 'replied');
+      proposed = previewInteractionEffects({
+        type: input.type,
+        direction: input.direction,
+        leadStatus: lead.contactStatus,
+        openDeal: open ? { id: open.deal.id, stageId: open.deal.stageId, sort: open.sort } : null,
+        target: target ? { id: target.id, sort: target.sort, leadStatus: target.leadStatus } : null,
+      });
 
-      if (status)
+      const status = effects.syncStatus ? syncedStatus(lead.contactStatus, t.status) : null;
+      let finalStatus = status ?? lead.contactStatus;
+
+      if (input.direction === 'outbound')
+        await tx
+          .update(leads)
+          .set({
+            lastContactAt: sql`greatest(${leads.lastContactAt}, ${occurredAt.toISOString()}::timestamptz)`,
+            channel: channelLabel[input.type] ?? lead.channel,
+            ...(status ? { contactStatus: status, contactStatusChangedAt: new Date() } : {}),
+          })
+          .where(eq(leads.id, lead.id));
+      else if (status)
         await tx
           .update(leads)
           .set({ contactStatus: status, contactStatusChangedAt: new Date() })
           .where(eq(leads.id, lead.id));
 
-      await advanceOpenDeal(tx, lead.id, 'talking');
+      let deal: InteractionEffects['deal'] = null;
+
+      if (effects.advanceDeal) {
+        const moved = await advanceOpenDeal(tx, found, {
+          syncLeadStatus: effects.syncStatus,
+        });
+
+        if (moved) {
+          deal = {
+            dealId: moved.deal.id,
+            fromStageId: moved.fromStageId,
+            toStageId: moved.deal.stageId,
+          };
+
+          if (moved.leadStatus.applied) finalStatus = moved.leadStatus.applied.to;
+        }
+      }
+
+      applied = {
+        deal,
+        leadStatus:
+          finalStatus === lead.contactStatus ? null : { from: lead.contactStatus, to: finalStatus },
+      };
     }
 
     if (input.outcome === 'opt_out' && !lead.doNotContact)
@@ -127,6 +178,6 @@ export async function logInteraction(
       { skipRuleIds: opts.skipRuleIds },
     );
 
-    return { interaction: row!, reminderIds };
+    return { interaction: row!, reminderIds, effects: { proposed, applied } };
   });
 }
