@@ -44,6 +44,12 @@ export const settingSchemas = {
   }),
 } as const;
 
+/**
+ * Escolha do dono no diálogo de confirmação dos efeitos de uma interação.
+ */
+export const interactionDecision = z.object({ apply: z.boolean(), remember: z.boolean() });
+export type InteractionDecision = z.infer<typeof interactionDecision>;
+
 export type StatusAutomation = z.infer<(typeof settingSchemas)['status_automation']>;
 
 export type SettingKey = keyof typeof settingSchemas;
