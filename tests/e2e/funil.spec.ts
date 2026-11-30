@@ -62,9 +62,12 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
     a!.id,
   ]);
   await query('update leads set session_url = $1 where id = $2', ['javascript:alert(1)', b!.id]);
-  await page.route('https://claude.ai/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
-  );
+  // o link abre outra aba: só a rota do contexto alcança o popup
+  await page
+    .context()
+    .route('https://claude.ai/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+    );
   await openFunnel(page);
 
   const la = link(a!.name);

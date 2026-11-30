@@ -95,6 +95,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`WhatsApp de ${card.leadName}`}
+              title={`WhatsApp de ${card.leadName}`}
               className={footerLink}
             >
               <MessageCircle className="size-4" aria-hidden />
