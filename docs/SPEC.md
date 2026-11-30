@@ -322,13 +322,14 @@ Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região. Agregaçõ
 
 1. **Score**: pesos e limiares com prévia ao vivo ("X leads mudam de faixa") e botão Recalcular.
 2. **Funil**: CRUD de etapas (nome, cor por token, probabilidade, `lead_status`, arquivar), com reordenação por drag.
-3. **Follow-ups**: CRUD de regras com editor de cadência e simulador.
-4. **Modelos de mensagem**: editor com variáveis clicáveis e prévia renderizada com um lead escolhido.
-5. **Google Calendar**: conectar/desconectar, status, calendário usado, lembretes padrão e "Re-sincronizar tudo".
-6. **Tokens de API/MCP**: criar (nome, escopos, expiração), copiar uma vez, revogar, ver último uso, e snippets prontos de `claude mcp add` e `curl`. Também lista as autorizações OAuth (conectores claude.ai) com opção de revogar.
-7. **Perfil**: nome, assinatura e link do portfólio (variáveis dos modelos).
-8. **Dados**: importar/exportar CSV, lista de supressão e explicação de LGPD/opt-out.
-9. **Sobre**: versão e rodapé de copyright. Seletor de tema (Sistema/Escuro/Claro) e densidade ficam em "Aparência".
+3. **Automação de status**: um modo por efeito (interação enviada, resposta do lead e mudança de etapa): Perguntar, Aplicar automaticamente ou Não aplicar. Padrões: `ask`, `ask`, `auto`. MCP e REST não seguem a configuração.
+4. **Follow-ups**: CRUD de regras com editor de cadência e simulador.
+5. **Modelos de mensagem**: editor com variáveis clicáveis e prévia renderizada com um lead escolhido.
+6. **Google Calendar**: conectar/desconectar, status, calendário usado, lembretes padrão e "Re-sincronizar tudo".
+7. **Tokens de API/MCP**: criar (nome, escopos, expiração), copiar uma vez, revogar, ver último uso, e snippets prontos de `claude mcp add` e `curl`. Também lista as autorizações OAuth (conectores claude.ai) com opção de revogar.
+8. **Perfil**: nome, assinatura e link do portfólio (variáveis dos modelos).
+9. **Dados**: importar/exportar CSV, lista de supressão e explicação de LGPD/opt-out.
+10. **Sobre**: versão e rodapé de copyright. Seletor de tema (Sistema/Escuro/Claro) e densidade ficam em "Aparência".
 
 ## 7. Design System
 

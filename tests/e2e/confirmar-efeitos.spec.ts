@@ -5,8 +5,6 @@ import { query, removeLeads, seedDeals } from './db';
 
 // O modo `ask` é uma configuração global: serial e restaurada a cada teste.
 test.describe.configure({ mode: 'serial' });
-// a configuração é uma linha única do banco: desktop e mobile em paralelo se atropelariam
-test.skip(({ isMobile }) => isMobile, 'configuração global: roda só no desktop');
 
 const stamp = (): string => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const created: string[] = [];

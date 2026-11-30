@@ -393,6 +393,23 @@ Consequências:
 - Regras `interaction_logged` continuam rodando; `deal_stage_entered` não dispara quando a negociação não se move.
 - A sugestão "Sem resposta" (`no_response`) só aparece com o lead em `contacted`, o que agora depende de o dono aplicar o status.
 
+## Tela da automação de status (30/11/2026)
+
+Contexto: o #32 expõe em Configurações a configuração `status_automation` do #31.
+
+Decisão:
+
+1. **Seção "Automação de status"** logo depois de "Funil" (`#automacao`), com um grupo de opções por efeito e um único botão "Salvar automação" (sem autosave, para não gerar um toast por clique nem gravações parciais).
+2. **Radios nativos em cartões de 44 px**, em vez do controle segmentado de tema e densidade (36 px). O selecionado não depende só de cor: ponto nativo marcado, texto em negrito e borda mais grossa (anel de 1 px sobre a borda, sem deslocar o conteúdo).
+3. **Validação** na Server Action `saveStatusAutomationAction` (`requireOwner` e o schema zod do #31, via `saveSetting`). Valores inválidos não gravam nada.
+4. **Frase temporária** no texto da seção: "Perguntar não aplica nada", porque `ask` equivale a `off` até o #33. O #33 deve removê-la (há um `TODO(#33)` em `page.tsx`).
+
+Consequências:
+
+- Sem migration: a configuração fica em `settings` com padrões no código.
+- O texto da seção avisa que MCP e REST ainda não seguem a configuração e continuam movendo etapa e status como antes (D3), porque o contrato explícito só chega no #35. O #35 deve trocar a frase (há um `TODO(#35)` em `page.tsx`).
+- O e2e da seção muda uma configuração global e roda num projeto próprio do Playwright (`settings`), só em desktop e depois dos demais, para não competir com os testes que dependem dos padrões.
+
 ## Confirmação dos efeitos das interações (30/11/2026)
 
 Contexto: com o modo `ask` (o padrão), a interface tratava a interação como `off` e o dono não tinha como aplicar a mudança de etapa e de status (#33).
@@ -411,4 +428,5 @@ Consequências:
 - No modo `ask` cada registro faz duas requisições (prévia e gravação); nos modos `auto` e `off` a prévia não abre diálogo.
 - Entre a prévia e a gravação os dados podem mudar: o serviço recalcula ao gravar e só aplica o que ainda vale.
 - A caixa do diálogo é um atalho para mudar a configuração `status_automation` por direção.
-- MCP, REST e a tela de configurações ficam fora (#35 e outra issue).
+- MCP e REST ficam fora (#35). Mover uma negociação com `stageLeadStatus` em `ask` segue sem alterar o status do lead; a frase da tela de configurações (`TODO(#33)`) foi reescrita para dizer isso, em vez de removida.
+- O e2e muda a automação global e roda no projeto `effects` do Playwright, só em desktop e depois do projeto `settings`.
