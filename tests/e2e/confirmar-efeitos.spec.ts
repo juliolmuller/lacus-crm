@@ -86,7 +86,7 @@ test('inbound em ask lista as mudanças, foca "Aplicar" e aplica', async ({ page
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 
   await d.getByRole('button', { name: 'Aplicar mudanças' }).click();
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   expect(await state(id)).toEqual({ interactions: '1', stage: 'talking', status: 'replied' });
 });
 
@@ -95,7 +95,7 @@ test('"Só registrar" grava a interação sem mexer na etapa nem no status', asy
 
   await fill(page, id, { summary: 'Respondeu' });
   await confirmDialog(page).getByRole('button', { name: 'Só registrar a interação' }).click();
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   expect(await state(id)).toEqual({ interactions: '1', stage: 'contacted', status: 'to_contact' });
 });
 
@@ -118,12 +118,12 @@ test('"Não mostrar novamente" com Aplicar grava auto e some o diálogo', async 
   await fill(page, a, { summary: 'Respondeu A' });
   await confirmDialog(page).getByLabel('Não mostrar esta mensagem novamente').check();
   await confirmDialog(page).getByRole('button', { name: 'Aplicar mudanças' }).click();
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   expect(await mode('interactionInbound')).toBe('auto');
   expect(await mode('interactionOutbound')).toBe('ask');
 
   await fill(page, b, { summary: 'Respondeu B' });
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   await expect(confirmDialog(page)).toHaveCount(0);
   expect(await state(b)).toEqual({ interactions: '1', stage: 'talking', status: 'replied' });
 });
@@ -136,11 +136,11 @@ test('"Não mostrar novamente" com Só registrar grava off e nada é aplicado de
   await fill(page, a, { summary: 'Respondeu A' });
   await confirmDialog(page).getByLabel('Não mostrar esta mensagem novamente').check();
   await confirmDialog(page).getByRole('button', { name: 'Só registrar a interação' }).click();
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   expect(await mode('interactionInbound')).toBe('off');
 
   await fill(page, b, { summary: 'Respondeu B' });
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   await expect(confirmDialog(page)).toHaveCount(0);
   expect(await state(b)).toEqual({ interactions: '1', stage: 'contacted', status: 'to_contact' });
 });
@@ -149,14 +149,14 @@ test('nota e inbound sem mudança a fazer não abrem o diálogo', async ({ page 
   const id = await seedLead(`E2E Sem diálogo ${stamp()}`);
 
   await fill(page, id, { type: 'note', direction: 'internal', summary: 'Anotação' });
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   await expect(confirmDialog(page)).toHaveCount(0);
 
   const done = await seedLead(`E2E Já em conversa ${stamp()}`, 'talking');
 
   await query("update leads set contact_status = 'replied' where id = $1", [done]);
   await fill(page, done, { summary: 'Respondeu de novo' });
-  await expect(page.getByText('Interação registrada').last()).toBeVisible();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   await expect(confirmDialog(page)).toHaveCount(0);
 });
 
@@ -363,23 +363,28 @@ test('auto aplica e off não muda o status, sem diálogo', async ({ page }) => {
   }
 });
 
-test('ask: arrastar com o mouse mantém o cartão na coluna enquanto o diálogo está aberto', async ({
+test('ask: arrastar com o mouse abre o diálogo e o "Desfazer" aparece depois da resposta', async ({
   page,
 }) => {
-  const { id, name } = await seedMove(page, 'Arrastar');
+  // colunas vizinhas: um arrasto longo aciona o auto-scroll horizontal do quadro
+  const name = `E2E Mover Arrastar ${stamp()}`;
+  const id = await seedLead(name, 'to_contact');
 
+  await setModes('ask', 'ask', 'ask');
+  await openFunnel(page);
   await mouseDrag(
     page,
-    cardIn(page, 'Abordado', name),
-    page.getByRole('list', { name: 'Cartões de Em conversa' }),
+    cardIn(page, 'A abordar', name),
+    page.getByRole('list', { name: 'Cartões de Abordado' }),
   );
   await expect(statusDialog(page)).toBeVisible();
+  await expect(page.getByText('Desfazer')).toHaveCount(0); // o toast só vem depois da resposta
   await statusDialog(page).getByRole('button', { name: 'Atualizar status do lead' }).click();
-  await expect(cardIn(page, 'Em conversa', name)).toBeVisible();
+  await expect(cardIn(page, 'Abordado', name)).toBeVisible();
   await expect(page.getByText('Desfazer')).toBeVisible();
   await expect
     .poll(async () => await state(id))
-    .toMatchObject({ stage: 'talking', status: 'replied' });
+    .toMatchObject({ stage: 'contacted', status: 'contacted' });
 });
 
 test('ask: Ganho segue com o diálogo de ganho, não com o do status', async ({ page }) => {

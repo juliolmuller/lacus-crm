@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -31,6 +31,14 @@ export function useStageLeadStatusConfirm(): {
   const resolverRef = useRef<((d: InteractionDecision) => void) | null>(null);
   const applyRef = useRef<HTMLButtonElement>(null);
   const descId = useId();
+
+  useEffect(
+    () => (): void => {
+      resolverRef.current?.(dismissed); // desmontou com o diálogo aberto: quem espera segue como "só mover"
+      resolverRef.current = null;
+    },
+    [],
+  );
 
   const settle = useCallback((d: InteractionDecision): void => {
     resolverRef.current?.(d);

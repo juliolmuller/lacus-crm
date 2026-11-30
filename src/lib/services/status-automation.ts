@@ -106,10 +106,3 @@ export async function interactionPrompt(
 
   return { deal, leadStatus: fx.leadStatus };
 }
-
-/**
- * Se entrar numa etapa deve mudar o status do lead (mover na interface).
- */
-export async function stageLeadStatusFor(db: Db): Promise<boolean> {
-  return applies((await getStatusAutomation(db)).stageLeadStatus);
-}

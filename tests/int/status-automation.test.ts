@@ -14,12 +14,12 @@ import { saveSetting } from '@/lib/services/followup-settings';
 import { logInteraction, previewInteraction } from '@/lib/services/interactions';
 import { completeReminder, createReminder } from '@/lib/services/reminders';
 import {
+  applies,
   getStatusAutomation,
   interactionEffectsFor,
   interactionPrompt,
   rememberInteractionMode,
   rememberStageLeadStatusMode,
-  stageLeadStatusFor,
 } from '@/lib/services/status-automation';
 
 import { inTx, schema } from './db';
@@ -249,7 +249,7 @@ describe('configuração status_automation', () => {
         advanceDeal: false,
         syncStatus: false,
       });
-      expect(await stageLeadStatusFor(tx)).toBe(true);
+      expect(applies((await getStatusAutomation(tx)).stageLeadStatus)).toBe(true);
     });
   });
 
@@ -273,7 +273,7 @@ describe('configuração status_automation', () => {
         advanceDeal: false,
         syncStatus: false,
       });
-      expect(await stageLeadStatusFor(tx)).toBe(false);
+      expect(applies((await getStatusAutomation(tx)).stageLeadStatus)).toBe(false);
     });
   });
 
