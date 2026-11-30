@@ -2,13 +2,18 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { MessageCircle } from 'lucide-react';
+import { ArrowRightLeft, MessageCircle } from 'lucide-react';
 
 import { ScoreBadge } from '@/components/ui/badge';
+import { MenuButton } from '@/components/ui/menu';
 import { formatMoney, formatWhen } from '@/lib/format';
 import { whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
+
+// 32 px visuais; a área de toque chega a 44 px por um pseudo-elemento.
+const ICON_CONTROL =
+  "relative grid size-8 place-items-center rounded-md text-text-muted before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-3 hover:text-text";
 
 export interface StageOption {
   id: number;
@@ -83,36 +88,33 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
         <CardBody card={card} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-1.5">
-        {wa ? (
-          <a
-            href={wa}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`WhatsApp de ${card.leadName}`}
-            className="grid size-8 place-items-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-          </a>
-        ) : (
-          <span />
-        )}
-        <select
-          aria-label={`Mover ${card.leadName} para…`}
-          value=""
-          onChange={(e) => onMoveTo(card.id, Number(e.target.value))}
-          className="h-8 max-w-40 rounded-md border border-border-strong bg-surface-3 px-2 text-label text-text"
-        >
-          <option value="" disabled>
-            Mover para…
-          </option>
-          {stages
+        {/* Grupo dos atalhos do cartão (WhatsApp e, depois, os demais). */}
+        <div className="flex items-center gap-1">
+          {wa ? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`WhatsApp de ${card.leadName}`}
+              className={ICON_CONTROL}
+            >
+              <MessageCircle className="size-4" aria-hidden />
+            </a>
+          ) : null}
+        </div>
+        <MenuButton
+          label={`Mover ${card.leadName} para…`}
+          title="Mover para…"
+          icon={<ArrowRightLeft className="size-4" aria-hidden />}
+          className={ICON_CONTROL}
+          items={stages
             .filter((s) => s.id !== card.stageId)
-            .map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-        </select>
+            .map((s) => ({
+              id: String(s.id),
+              label: s.name,
+              onSelect: () => onMoveTo(card.id, s.id),
+            }))}
+        />
       </div>
     </li>
   );
