@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 
 import { placeMenu } from '@/lib/menu-position';
-import { cn } from '@/lib/utils';
 
 export interface MenuItem {
   id: string;
@@ -63,6 +62,16 @@ export function MenuButton({
     if (returnFocus) triggerRef.current?.focus();
   }
 
+  // Fechamento por fora (clique, rolagem, redimensionamento): se o foco estava no menu, ele não
+  // pode se perder no `body` quando o menu desmonta; `preventScroll` para não brigar com a rolagem.
+  const dismiss = useCallback((): void => {
+    const hadFocus = menuRef.current?.contains(document.activeElement) ?? false;
+
+    setOpen(false);
+
+    if (hadFocus) triggerRef.current?.focus({ preventScroll: true });
+  }, []);
+
   useLayoutEffect(() => {
     if (!open || !menuRef.current || !triggerRef.current) return;
 
@@ -97,21 +106,17 @@ export function MenuButton({
 
       if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
 
-      const hadFocus = menuRef.current?.contains(document.activeElement) ?? false;
-
-      setOpen(false);
-
-      if (hadFocus) triggerRef.current?.focus();
+      dismiss();
     };
     // Só fecha se o botão de fato saiu do lugar (evita fechar por ajustes mínimos de rolagem).
     const onScroll = (): void => {
       const now = triggerRef.current?.getBoundingClientRect();
 
       if (!start || !now || Math.abs(now.top - start.top) + Math.abs(now.left - start.left) > 1) {
-        setOpen(false);
+        dismiss();
       }
     };
-    const onResize = (): void => setOpen(false);
+    const onResize = (): void => dismiss();
 
     document.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('scroll', onScroll, true);
@@ -122,7 +127,7 @@ export function MenuButton({
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onResize);
     };
-  }, [open]);
+  }, [open, dismiss]);
 
   function onMenuKeyDown(e: React.KeyboardEvent): void {
     e.stopPropagation();
@@ -141,7 +146,11 @@ export function MenuButton({
     else if (e.key === 'Escape') {
       e.preventDefault();
       close(true);
-    } else if (e.key === 'Tab') close(false);
+    } else if (e.key === 'Tab') {
+      // O menu vive no fim do `body`: devolve o foco ao botão (sem `preventDefault`) para que o Tab
+      // siga dali, na ordem lógica da página, em vez de sair do documento.
+      close(true);
+    }
   }
 
   return (
@@ -188,10 +197,7 @@ export function MenuButton({
                 maxHeight: pos?.maxHeight,
                 visibility: pos ? 'visible' : 'hidden',
               }}
-              className={cn(
-                'fixed z-30 max-w-[min(18rem,calc(100vw-1rem))] min-w-44 overflow-y-auto rounded-md border border-border bg-surface-2 py-1 shadow-e2',
-                'transition-opacity duration-(--duration-fast)',
-              )}
+              className="fixed z-30 max-w-[min(18rem,calc(100vw-1rem))] min-w-44 overflow-y-auto rounded-md border border-border bg-surface-2 py-1 shadow-e2"
             >
               {items.map((item) => (
                 <button

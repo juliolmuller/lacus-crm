@@ -294,6 +294,15 @@ test('teclado: o menu "Mover para…" abre, navega e fecha devolvendo o foco', a
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
 
+  // Tab fecha o menu e segue a partir do botão, sem jogar o foco para fora da página
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('body')).not.toBeFocused();
+  await expect(trigger).not.toBeFocused();
+
+  await trigger.focus();
   await page.keyboard.press('Space');
   await expect(menu).toBeVisible();
   await page.keyboard.press('Enter');
