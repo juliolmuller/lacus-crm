@@ -400,11 +400,12 @@ Contexto: o #32 expõe em Configurações a configuração `status_automation` d
 Decisão:
 
 1. **Seção "Automação de status"** logo depois de "Funil" (`#automacao`), com um grupo de opções por efeito e um único botão "Salvar automação" (sem autosave, para não gerar um toast por clique nem gravações parciais).
-2. **Radios nativos em cartões de 44 px**, em vez do controle segmentado de tema e densidade (36 px). O selecionado não depende só de cor: ponto nativo marcado, texto em negrito e borda mais grossa.
+2. **Radios nativos em cartões de 44 px**, em vez do controle segmentado de tema e densidade (36 px). O selecionado não depende só de cor: ponto nativo marcado, texto em negrito e borda mais grossa (anel de 1 px sobre a borda, sem deslocar o conteúdo).
 3. **Validação** na Server Action `saveStatusAutomationAction` (`requireOwner` e o schema zod do #31, via `saveSetting`). Valores inválidos não gravam nada.
 4. **Frase temporária** no texto da seção: "Perguntar não aplica nada", porque `ask` equivale a `off` até o #33. O #33 deve removê-la (há um `TODO(#33)` em `page.tsx`).
 
 Consequências:
 
 - Sem migration: a configuração fica em `settings` com padrões no código.
-- O texto da seção avisa que MCP e REST não seguem a configuração até o #35.
+- O texto da seção avisa que MCP e REST ainda não seguem a configuração e continuam movendo etapa e status como antes (D3), porque o contrato explícito só chega no #35. O #35 deve trocar a frase (há um `TODO(#35)` em `page.tsx`).
+- O e2e da seção muda uma configuração global e roda num projeto próprio do Playwright (`settings`), só em desktop e depois dos demais, para não competir com os testes que dependem dos padrões.

@@ -79,7 +79,7 @@ export function StatusAutomationSettings({
               {modes.map((mode) => (
                 <label
                   key={mode.value}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:checked]:font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring"
                 >
                   <input
                     type="radio"
@@ -87,7 +87,7 @@ export function StatusAutomationSettings({
                     value={mode.value}
                     checked={values[effect.key] === mode.value}
                     onChange={() => setValues((v) => ({ ...v, [effect.key]: mode.value }))}
-                    className="size-4 shrink-0 accent-primary"
+                    className="size-4 shrink-0 accent-primary focus-visible:outline-none"
                   />
                   <span className="text-body">{mode.label}</span>
                 </label>
