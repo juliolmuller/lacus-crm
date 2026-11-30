@@ -236,9 +236,14 @@ test('REST com PAT: lista leads, openapi público e job de follow-ups com escopo
 
   expect(Object.keys(doc.paths)).toContain('/queue/{position}/complete');
 
-  const bodySchema =
+  const interactionProps =
     doc.paths['/leads/{id}/interactions'].post.requestBody.content['application/json'].schema
-      .properties.body;
+      .properties;
+  const bodySchema = interactionProps.body;
+
+  expect(Object.keys(interactionProps)).toEqual(
+    expect.arrayContaining(['advance_deal', 'sync_lead_status']),
+  );
 
   // nullable vira anyOf: [string com maxLength, null]
   expect(JSON.stringify(bodySchema)).toContain('"maxLength":5000');
@@ -334,6 +339,7 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
 
     expect(diag.result.isError).toBeFalsy();
     expect(diag.result.structuredContent?.interactionId).not.toBeNull();
+    expect(diag.result.structuredContent?.dealMoved).toMatchObject({ moved: false });
   });
 
   test('patch inválido é erro e o caminho do campo aparece', async ({ request }, info) => {

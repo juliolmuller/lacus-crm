@@ -99,6 +99,7 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
           patch: { website_status: 'good', session_url: 'https://claude.ai/x' },
           diagnosis: 'Site ok, sem anúncios.',
           advance: true,
+          sync_lead_status: true,
         },
         ctx(tx),
       )) as { interactionId: null | string };
