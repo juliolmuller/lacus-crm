@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useState, useTransition } from 'react';
+import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import {
@@ -87,6 +87,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
   const router = useRouter();
   const [pending, start] = useTransition();
   const { confirm, dialog: effectsDialog } = useInteractionEffectsConfirm();
+  const approachToastRef = useRef<number | string>(undefined);
   const [dialog, setDialog] = useState<'delete' | 'dnc' | 'session' | null>(null);
   const [reason, setReason] = useState('');
   const [optOut, setOptOut] = useState(true);
@@ -106,10 +107,19 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
    */
   const message = (): string | undefined =>
     tpl ? renderTemplate(tpl.body, values, new Date()).text : undefined;
+
+  // o convite depende do diálogo de confirmação deste componente: não sobrevive a ele
+  useEffect((): (() => void) => {
+    return () => {
+      // `toast.dismiss(undefined)` fecharia todos os toasts
+      if (approachToastRef.current !== undefined) toast.dismiss(approachToastRef.current);
+    };
+  }, []);
+
   const askRegister = (): void => {
     const sent = tpl && { templateId: tpl.id, name: tpl.name, body: message() ?? '' };
 
-    toast('Registrar como abordado?', {
+    approachToastRef.current = toast('Registrar como abordado?', {
       duration: 15000,
       action: {
         label: 'Registrar',

@@ -31,6 +31,7 @@ import { spInputValue } from '@/lib/followups/business-days';
 import { snoozeLabel, snoozePresets } from '@/lib/followups/snooze';
 import { formatWhen } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { type InteractionDecision } from '@/lib/validation/settings';
 
 export interface ReminderView {
   dueAt: string; // ISO
@@ -123,7 +124,7 @@ export function ReminderItem({
 
   const complete = (interaction: ({ direction?: unknown; type?: unknown } & object) | null): void =>
     start(async () => {
-      let decision;
+      let decision: InteractionDecision | undefined;
 
       if (interaction) {
         const c = await confirm({

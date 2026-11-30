@@ -52,6 +52,7 @@ export function useInteractionEffectsConfirm(): {
     if (!r.prompt) return { kind: 'proceed' };
 
     return new Promise<Confirmation>((resolve) => {
+      resolverRef.current?.({ kind: 'cancel' }); // um diálogo pendente nunca fica sem resposta
       resolverRef.current = resolve;
       setPrompt(r.prompt);
     });

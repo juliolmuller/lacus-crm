@@ -88,7 +88,7 @@ export async function interactionPrompt(
       .select({ id: dealStages.id, name: dealStages.name })
       .from(dealStages)
       .where(inArray(dealStages.id, [fromStageId, toStageId]));
-    const name = (id: number): string => rows.find((r) => r.id === id)?.name ?? '';
+    const name = (id: number): string => rows.find((r) => r.id === id)?.name ?? 'etapa anterior';
 
     deal = { from: name(fromStageId), to: name(toStageId) };
   }

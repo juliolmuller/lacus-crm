@@ -5,6 +5,8 @@ import { query, removeLeads, seedDeals } from './db';
 
 // O modo `ask` é uma configuração global: serial e restaurada a cada teste.
 test.describe.configure({ mode: 'serial' });
+// a configuração é uma linha única do banco: desktop e mobile em paralelo se atropelariam
+test.skip(({ isMobile }) => isMobile, 'configuração global: roda só no desktop');
 
 const stamp = (): string => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const created: string[] = [];
@@ -18,10 +20,8 @@ const setModes = (o: string, i: string): Promise<unknown[]> =>
   );
 
 test.beforeEach(() => setModes('ask', 'ask'));
-test.afterAll(async () => {
-  await setModes('ask', 'ask');
-});
 test.afterEach(async () => {
+  await setModes('ask', 'ask'); // os testes de "lembrar" gravam auto/off: não vazar para outros specs
   await removeLeads(created.splice(0));
 });
 
