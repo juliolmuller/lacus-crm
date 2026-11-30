@@ -141,8 +141,8 @@ Mostrar ao Júlio o resumo do que será gravado e **só então** chamar `crm_sav
 - `id`: o do lead.
 - `diagnosis`: o texto dos passos 3 e 4 (vira nota interna "Diagnóstico do lead" na linha do tempo).
 - `patch`: só o que foi **verificado nesta sessão**, em snake_case: `website_url`, `website_status` (`none`, `social_only`, `bad`, `good` ou `unknown`), `instagram`, `instagram_active`, `other_socials`, `email`, `decision_maker_contact`, `has_whatsapp`, `has_active_ads`, `owner_replies_reviews`, `complaints`, `strong_local_competition`; mais `pitch` (o argumento mais forte, em 1–3 frases), `next_action` (ex.: "Enviar mensagem 1 no WhatsApp, ter a qui 9–11h") e `session_url` se o Júlio colar o link desta sessão. Não mexer em `contact_status`: a negociação vai para "A abordar" e o status acompanha. Não gravar o que não foi visto.
-- `advance`: `true` (padrão). A resposta traz `dealMoved`; se `moved` for `false`, repetir o motivo ao Júlio.
-- Lead derrubado pela pesquisa: **não** mover para "A abordar" (`advance: false`), gravar o diagnóstico com o motivo e **propor** descartar (`contact_status: "discarded"` só se o Júlio confirmar). `do_not_contact` só com confirmação explícita dele (`crm_set_do_not_contact`).
+- `advance`: `true` e `sync_lead_status`: `true`, explicitamente (o padrão de ambos é `false`; o status do lead só acompanha a etapa porque pedimos, e "o próximo lead" depende disso). A resposta traz `dealMoved`; se `moved` for `false`, repetir o motivo ao Júlio (`dealMoved.suggested` indica que estava elegível e não foi movida).
+- Lead derrubado pela pesquisa: **não** mover para "A abordar" (`advance: false`, o padrão), gravar o diagnóstico com o motivo e **propor** descartar (`contact_status: "discarded"` só se o Júlio confirmar). `do_not_contact` só com confirmação explícita dele (`crm_set_do_not_contact`).
 
 Se o Júlio ainda não colou o link desta sessão, pedir no fim ("cola o link desta sessão que eu salvo no lead") e gravar com `crm_update_lead` (`patch: { session_url }`).
 

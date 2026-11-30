@@ -72,6 +72,7 @@ describe('saveDiagnosis', () => {
         advance: true,
         diagnosis: 'Site sem HTTPS; Instagram ativo.',
         leadId: lead!.id,
+        syncLeadStatus: true,
         values: {
           complaints: 'Demora no retorno',
           instagramActive: true,
@@ -102,16 +103,47 @@ describe('saveDiagnosis', () => {
     inTx(async (tx) => {
       const [lead] = await world(tx);
       const deal = await createDeal(tx, { leadId: lead!.id, source: 'ui' });
+
+      await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, lead!.id));
+
       const r = await saveDiagnosis(tx, {
         actor: 'mcp:teste',
         advance: false,
+        syncLeadStatus: false,
         leadId: lead!.id,
         values: { pitch: 'Novo argumento' },
       });
 
-      expect(r.dealMoved.moved).toBe(false);
+      expect(r.dealMoved).toMatchObject({ moved: false, suggested: true });
+      expect(r.leadStatus).toEqual({
+        applied: null,
+        proposed: { from: 'new', to: 'to_contact' },
+      });
+      expect(r.lead.contactStatus).toBe('new');
       expect(r.interactionId).toBeNull();
       expect(await stageKey(tx, deal.id)).toBe('to_diagnose');
+    }));
+
+  it('com advance e sem syncLeadStatus, move a negociação e deixa o status', () =>
+    inTx(async (tx) => {
+      const [lead] = await world(tx);
+      const deal = await createDeal(tx, { leadId: lead!.id, source: 'ui' });
+
+      await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, lead!.id));
+
+      const r = await saveDiagnosis(tx, {
+        actor: 'mcp:teste',
+        advance: true,
+        leadId: lead!.id,
+        syncLeadStatus: false,
+        values: {},
+      });
+
+      expect(r.dealMoved).toMatchObject({ moved: true, suggested: false });
+      expect(r.leadStatus.applied).toBeNull();
+      expect(r.leadStatus.proposed).toEqual({ from: 'new', to: 'to_contact' });
+      expect(r.lead.contactStatus).toBe('new');
+      expect(await stageKey(tx, deal.id)).toBe('to_contact');
     }));
 
   it('só move quem está em A diagnosticar e explica quando não move', () =>
@@ -127,6 +159,7 @@ describe('saveDiagnosis', () => {
         actor: 'mcp:teste',
         advance: true,
         leadId: a!.id,
+        syncLeadStatus: true,
         values: {},
       });
 
@@ -140,6 +173,7 @@ describe('saveDiagnosis', () => {
         actor: 'mcp:teste',
         advance: true,
         leadId: b!.id,
+        syncLeadStatus: true,
         values: {},
       });
 
