@@ -21,6 +21,7 @@ import {
   setSessionUrl,
 } from '@/app/(app)/leads/actions';
 import { CreateDealButton } from '@/components/funnel/create-deal-button';
+import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Dialog } from '@/components/ui/dialog';
@@ -85,6 +86,7 @@ function Item({
 export function QuickActions({ lead, templates, values }: Props): React.JSX.Element {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const { confirm, dialog: effectsDialog } = useInteractionEffectsConfirm();
   const [dialog, setDialog] = useState<'delete' | 'dnc' | 'session' | null>(null);
   const [reason, setReason] = useState('');
   const [optOut, setOptOut] = useState(true);
@@ -111,7 +113,23 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
       duration: 15000,
       action: {
         label: 'Registrar',
-        onClick: () => run(() => registerApproachAction(lead.id, sent), 'Abordagem registrada'),
+        onClick: () =>
+          start(async () => {
+            const c = await confirm({ leadId: lead.id, type: 'whatsapp', direction: 'outbound' });
+
+            if (c.kind === 'cancel') return;
+
+            const r = await registerApproachAction(lead.id, sent, c.decision);
+
+            if (!r.ok) {
+              toast.error(r.error);
+
+              return;
+            }
+
+            toast.success('Abordagem registrada');
+            router.refresh();
+          }),
       },
     });
   };
@@ -138,6 +156,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
 
   return (
     <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Ações rápidas">
+      {effectsDialog}
       <Item href={safeUrl(lead.mapsUrl)} icon={<MapPin className={icon} aria-hidden />}>
         Maps
       </Item>

@@ -22,6 +22,7 @@ import {
   syncNowAction,
   updateReminderAction,
 } from '@/app/(app)/lembretes/actions';
+import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -97,6 +98,7 @@ export function ReminderItem({
   const [pending, start] = useTransition();
   const [dlg, setDlg] = useState<Dlg>(null);
   const [withInteraction, setWithInteraction] = useState(false);
+  const { confirm, dialog: effectsDialog } = useInteractionEffectsConfirm();
   const [dx, setDx] = useState(0);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const due = new Date(r.dueAt);
@@ -119,9 +121,23 @@ export function ReminderItem({
       router.refresh();
     });
 
-  const complete = (interaction: null | object): void =>
+  const complete = (interaction: ({ direction?: unknown; type?: unknown } & object) | null): void =>
     start(async () => {
-      const res = await completeReminderAction(r.id, { interaction });
+      let decision;
+
+      if (interaction) {
+        const c = await confirm({
+          leadId: r.leadId,
+          type: String(interaction.type),
+          direction: String(interaction.direction),
+        });
+
+        if (c.kind === 'cancel') return; // o diálogo de conclusão continua aberto
+
+        decision = c.decision;
+      }
+
+      const res = await completeReminderAction(r.id, { interaction, decision });
 
       if (!res.ok) {
         toast.error(res.error);
@@ -280,6 +296,8 @@ export function ReminderItem({
           </div>
         </form>
       </Dialog>
+
+      {effectsDialog}
 
       <Dialog open={dlg === 'snooze'} onClose={close} title={`Adiar: ${r.title}`}>
         <form

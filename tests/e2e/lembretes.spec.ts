@@ -85,6 +85,8 @@ test('concluir registrando uma interação', async ({ page }) => {
   const dialog = page.getByRole('dialog');
 
   await dialog.getByLabel('Registrar uma interação junto').check();
+  // nota não muda etapa nem status: o teste não depende do modo de automação (confirmar-efeitos.spec.ts cobre o diálogo)
+  await dialog.getByLabel('Tipo').selectOption('note');
   await dialog.getByLabel('Resumo').fill(`Falei por telefone ${tag}`);
   await dialog.getByRole('button', { name: 'Concluir', exact: true }).click();
   await expect(item(page, `Retorno ${tag}`)).toHaveCount(0);
