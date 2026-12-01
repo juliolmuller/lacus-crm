@@ -4,6 +4,7 @@ import { type Db, schema } from '@/lib/db';
 import { addBusinessDays, spDateTime, spYmd } from '@/lib/followups/business-days';
 
 import { type SyncContext, syncReminders } from './calendar-sync';
+import { dealActiveSql, resumeDueDeals } from './deal-snooze';
 import { applyRules, businessCalendar } from './rules';
 
 const { jobRuns, reminders, deals, dealStageHistory, interactions, prospectingQueue, leads } =
@@ -72,6 +73,7 @@ async function createStalled(db: Db, now: Date): Promise<number> {
     .where(
       and(
         eq(deals.status, 'open'),
+        dealActiveSql(today),
         eq(leads.doNotContact, false),
         lt(deals.stageEnteredAt, new Date(now.getTime() - STALLED_DAYS * 86_400_000)),
         notExists(
@@ -153,6 +155,7 @@ export async function runFollowupsJob(
   };
 
   await step('reapplied', () => reapplyRules(db, now));
+  await step('resumed', () => resumeDueDeals(db, now));
   await step('stalled', () => createStalled(db, now));
   await step('sync', () => syncReminders(db, ctx, { mode: 'job', now }));
   await step('leasesReleased', () => releaseLeases(db, now));

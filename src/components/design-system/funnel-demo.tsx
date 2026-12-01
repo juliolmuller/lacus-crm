@@ -31,6 +31,7 @@ const card = (
   nextFollowupAt: i === 0 ? '2026-01-05T12:30:00.000Z' : null,
   followupOverdue: i === 0,
   status: 'open',
+  snoozedUntil: null,
 });
 const cards = [
   card(0, 'Clínica Exemplo Um', '1800.00', 85, '+5541999990000', 'https://claude.ai/chat/exemplo'),

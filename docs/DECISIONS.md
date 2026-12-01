@@ -468,3 +468,24 @@ Consequências:
 - Sem migration: a configuração fica em `settings`.
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
+
+## Adiar negociações: modelo e retorno automático (01/12/2026)
+
+Contexto: o dono precisa tirar uma negociação do caminho até uma data de retomada sem perdê-la nem encerrá-la (#54). Esta etapa (#55) entrega só o modelo, os serviços e o retorno automático; filtros do quadro, lembretes, interface e MCP vêm nos #56 a #61.
+
+Decisão:
+
+1. **Modelo.** `deals.snoozed_until date null` e `deals.snoozed_at timestamptz null`, com o CHECK `deals_snooze_consistency_chk` (ambos nulos ou ambos preenchidos). A negociação adiada continua `status = 'open'`, na mesma etapa; o índice único parcial `deals_one_open_per_lead_idx` não muda, então ela ainda impede uma segunda negociação aberta do lead.
+2. **Ativa.** Negociação ativa é a que tem `snoozed_until is null or snoozed_until <= hoje`, com hoje no calendário de São Paulo (`spYmd`). `hoje` entra como parâmetro (`YYYY-MM-DD`), não vem de `now()` do SQL, para testes e job controlarem o relógio. Ela volta a contar como ativa desde o início do dia de retomada, mesmo que o job ainda não tenha rodado. O predicado existe em TS (`isDealActive`, `src/lib/funnel/deal-snooze.ts`) e em SQL (`dealActiveSql`, `src/lib/services/deal-snooze.ts`); os #56 a #61 devem reutilizá-lo. O nome `deal-snooze` evita confusão com `src/lib/followups/snooze.ts` (adiar lembretes).
+3. **Datas.** A data é `YYYY-MM-DD`, real (2026-02-30 é recusada), estritamente depois de hoje e no máximo um ano à frente (29/02 vira 28/02 do ano seguinte). Um schema zod (`dealSnoozeUntil`) serve às bordas e o serviço revalida (`INVALID_DATE`).
+4. **Serviços.** `snoozeDeal` só aceita negociação aberta (`NOT_OPEN`) e, se já adiada, troca a data. `unsnoozeDeal` numa negociação sem adiamento (inclusive ganha ou perdida) é no-op: devolve a negociação e não audita. Se a data chegou mas o job ainda não limpou, os campos estão preenchidos e o serviço limpa e audita.
+5. **Auditoria.** `entity 'deal'`: `snooze` com `{ from, to }` e `unsnooze` com `{ until, reason: 'manual' | 'due' }`; o ator manual vem do chamador e o job usa `job`.
+6. **Encerrar limpa.** Ganho, Perda (`closeTx`) e "Não contatar" (`setDoNotContact`) zeram os dois campos. Mover entre etapas abertas e registrar interações não mexem no adiamento.
+7. **Job.** O passo `resumed` roda depois de `reapplied` e antes de `stalled`: numa transação, limpa as negociações abertas com `snoozed_until <= hoje` e grava uma auditoria por negociação (ator `job`, motivo `due`). É idempotente. `createStalled` também filtra pelo predicado de ativa, como defesa se `resumed` falhar.
+8. **Migration `0007_deal_snooze`.** Só expande (colunas anuláveis, sem reescrever dados), sem `-- lacus:manual`. O rollback descarta os adiamentos (as negociações voltam a ficar ativas), o que o código anterior já fazia ao ignorá-los.
+
+Consequências:
+
+- `BoardCard.snoozedUntil` e `getDealDetail().deal.snoozedUntil` já são expostos, mas o quadro ainda não filtra; linhas de negociação em MCP e REST ganham dois campos anuláveis (aditivo).
+- Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o próximo `stalled` cria "Destravar negociação" na hora. Aceito até existir o lembrete "Retomar negociação" do #54, que o desmembramento ainda não atribui a nenhuma sub-issue (provavelmente #56 ou #61).
+- Lembretes existentes não são recalculados ao adiar.

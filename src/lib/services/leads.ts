@@ -327,6 +327,8 @@ export async function setDoNotContact(
           lostReason: 'Não contatar',
           lostAt: now,
           stageEnteredAt: now,
+          snoozedUntil: null,
+          snoozedAt: null,
         })
         .where(eq(deals.id, d.id));
       await tx

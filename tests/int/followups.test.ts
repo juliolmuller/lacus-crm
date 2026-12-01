@@ -30,6 +30,7 @@ import { inTx, schema } from './db';
 import { fakeGoogle, keys } from './google-fake';
 
 const {
+  auditLog,
   leads,
   niches,
   regions,
@@ -417,6 +418,82 @@ describe('job de follow-ups', () => {
         .where(eq(deals.id, deal.id));
       await tx.delete(reminders).where(eq(reminders.leadId, lead.id));
       await runFollowupsJob(tx, ctx(), { executionId: 'c', now });
+      expect(await rems()).toHaveLength(0);
+    }));
+
+  it('retoma só as negociações adiadas cuja data chegou, de forma idempotente e auditada', () =>
+    inTx(async (tx) => {
+      const { lead } = await world(tx);
+      const [other] = await tx
+        .insert(leads)
+        .values({
+          name: 'Lead 2',
+          nameNormalized: 'lead 2',
+          nicheId: lead.nicheId,
+          regionId: lead.regionId,
+        })
+        .returning();
+      const a = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+      const b = await createDeal(tx, { leadId: other!.id, source: 'ui' });
+      const at = new Date('2026-11-01T15:00:00Z');
+
+      await tx
+        .update(deals)
+        .set({ snoozedUntil: '2026-11-17', snoozedAt: at })
+        .where(eq(deals.id, a.id));
+      await tx
+        .update(deals)
+        .set({ snoozedUntil: '2026-12-01', snoozedAt: at })
+        .where(eq(deals.id, b.id));
+
+      const now = new Date('2026-11-17T15:00:00Z');
+      const r1 = await runFollowupsJob(tx, ctx(), { executionId: 'z1', now });
+
+      expect(r1.duplicate === false && r1.stats.resumed).toBe(1);
+
+      const row = async (id: string) => (await tx.select().from(deals).where(eq(deals.id, id)))[0]!;
+
+      expect(await row(a.id)).toMatchObject({ snoozedUntil: null, snoozedAt: null });
+      expect(await row(b.id)).toMatchObject({ snoozedUntil: '2026-12-01' });
+
+      const log = await tx.select().from(auditLog).where(eq(auditLog.action, 'unsnooze'));
+
+      expect(log).toHaveLength(1);
+      expect(log[0]).toMatchObject({
+        entityId: a.id,
+        actor: 'job',
+        diff: { until: '2026-11-17', reason: 'due' },
+      });
+
+      const r2 = await runFollowupsJob(tx, ctx(), { executionId: 'z2', now });
+
+      expect(r2.duplicate === false && r2.stats.resumed).toBe(0);
+      expect(await tx.select().from(auditLog).where(eq(auditLog.action, 'unsnooze'))).toHaveLength(
+        1,
+      );
+    }));
+
+  it('não cria "Destravar negociação" para negociação adiada', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+
+      await tx
+        .update(deals)
+        .set({
+          stageEnteredAt: new Date('2026-10-30T15:00:00Z'),
+          snoozedUntil: '2026-12-01',
+          snoozedAt: new Date('2026-11-01T15:00:00Z'),
+        })
+        .where(eq(deals.id, deal.id));
+      await tx.delete(reminders).where(eq(reminders.leadId, lead.id));
+
+      const r = await runFollowupsJob(tx, ctx(), {
+        executionId: 'sz',
+        now: new Date('2026-11-17T15:00:00Z'),
+      });
+
+      expect(r.duplicate === false && r.stats.stalled).toBe(0);
       expect(await rems()).toHaveLength(0);
     }));
 
