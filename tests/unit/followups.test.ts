@@ -160,7 +160,80 @@ describe('motor de regras (planejamento)', () => {
     expect(moved('d2')).toEqual([]);
   });
 
-  it('dedupe: chaves existentes não recriam; replay não cancela nem substitui', () => {
+  it('interação com lembrete aberto não cria nada; sem abertos cria a cadência inteira', () => {
+    type Open = Array<{ dealId: null | string; id: string; ruleId: null | number }>;
+
+    const run = (open: Open, replay?: boolean) =>
+      planFollowups({
+        event: logged(),
+        rules: [firstContact, proposal],
+        open,
+        existingKeys: new Set(),
+        calendar,
+        replay,
+      });
+    const blockers: Open = [
+      { id: 'm', ruleId: null, dealId: null }, // manual
+      { id: 'mcp', ruleId: null, dealId: null }, // MCP
+      { id: 'p', ruleId: 2, dealId: 'd1' }, // mesma regra
+      { id: 'f', ruleId: 1, dealId: 'd1' }, // outra regra
+      { id: 's', ruleId: null, dealId: 'd1' }, // negociação parada
+    ];
+
+    for (const o of blockers) expect(run([o]), o.id).toEqual({ create: [], cancel: [] });
+
+    expect(run([]).create).toHaveLength(3);
+    expect(run([blockers[0]!], true)).toEqual({ create: [], cancel: [] });
+    expect(run([], true).create).toHaveLength(3);
+  });
+
+  it('inbound cancela pelo cancel_on e então cria se não sobrar nada aberto', () => {
+    const later = rule({
+      id: 5,
+      interactionOutcome: 'asked_later',
+      cadence: [{ offsetBusinessDays: 20, time: '09:30', title: 'Retomar' }],
+      cancelOn: { inboundInteraction: true },
+    });
+    const run = (open: Array<{ dealId: null | string; id: string; ruleId: null | number }>) =>
+      planFollowups({
+        event: logged({ type: 'whatsapp', direction: 'inbound', outcome: 'asked_later' }),
+        rules: [firstContact, later],
+        open,
+        existingKeys: new Set(),
+        calendar,
+      });
+    const only = run([{ id: 'a', ruleId: 1, dealId: 'd1' }]);
+
+    expect(only.cancel).toEqual(['a']);
+    expect(only.create).toHaveLength(1);
+
+    const withManual = run([
+      { id: 'a', ruleId: 1, dealId: 'd1' },
+      { id: 'm', ruleId: null, dealId: null },
+    ]);
+
+    expect(withManual.cancel).toEqual(['a']);
+    expect(withManual.create).toHaveLength(0);
+  });
+
+  it('eventos de negociação não mudam: abertos não bloqueiam e a mesma regra é substituída', () => {
+    const stage = rule({ id: 6, trigger: 'deal_stage_entered', cancelOn: {} });
+    const plan = planFollowups({
+      event: { kind: 'deal_stage_entered', anchor: 'h2', dealId: 'd1', stageId: 3, at },
+      rules: [stage],
+      open: [
+        { id: 'm', ruleId: null, dealId: null },
+        { id: 'same', ruleId: 6, dealId: 'd1' },
+      ],
+      existingKeys: new Set(),
+      calendar,
+    });
+
+    expect(plan.create).toHaveLength(3);
+    expect(plan.cancel).toEqual(['same']);
+  });
+
+  it('dedupe: chaves existentes não recriam; lembrete aberto bloqueia, com ou sem replay', () => {
     const base = { event: logged(), rules: [proposal], calendar };
     const keys = new Set(['rule:2:step:0:anchor:i1', 'rule:2:step:1:anchor:i1']);
     const p = planFollowups({ ...base, open: [], existingKeys: keys });
@@ -169,8 +242,14 @@ describe('motor de regras (planejamento)', () => {
 
     const open = [{ id: 'x', ruleId: 2, dealId: 'd1' }];
 
-    expect(planFollowups({ ...base, open, existingKeys: keys }).cancel).toEqual(['x']);
-    expect(planFollowups({ ...base, open, existingKeys: keys, replay: true }).cancel).toEqual([]);
+    expect(planFollowups({ ...base, open, existingKeys: keys })).toEqual({
+      create: [],
+      cancel: [],
+    });
+    expect(planFollowups({ ...base, open, existingKeys: keys, replay: true })).toEqual({
+      create: [],
+      cancel: [],
+    });
 
     const all = new Set([...keys, 'rule:2:step:2:anchor:i1']);
 
