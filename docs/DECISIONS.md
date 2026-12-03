@@ -469,6 +469,19 @@ Consequências:
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
 
+## Configurações no rodapé da barra lateral (03/12/2026)
+
+Contexto: Configurações aparecia misturada aos itens de trabalho na lista principal da sidebar (#45).
+
+Decisão: no desktop ela vai para o bloco do rodapé, dentro de um `nav` chamado "Secundária", acima de Sair. `settingsNav` é a definição única; `desktopNav` a filtra e `moreNav` a mantém para o celular.
+
+Consequências:
+
+- A sidebar passa a ter dois landmarks de navegação; Sair fica fora do `nav` por ser uma ação.
+- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé.
+- No celular nada muda: "Mais" continua listando Configurações e fica ativo em `/configuracoes` (`moreRoutes` do `bottom-nav`, que não foi tocado).
+- Como `desktopNav` filtra `settingsNav` por `href`, remover Design System (#43) ou mover o botão de recolher (#40) não exige mexer na posição de Configurações.
+
 ## Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)
 
 Contexto: cada interação é uma âncora nova (`rule:{id}:step:{i}:anchor:{interactionId}`), então as chaves nunca colidiam. Só os lembretes da mesma regra eram substituídos; os manuais, do MCP, de negociação parada e de outras regras eram ignorados (a consulta filtrava por `rule_id`), e os follow-ups se acumulavam (#53).
