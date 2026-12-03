@@ -103,5 +103,8 @@
     "*.{js,mjs,ts,tsx}": [
       "eslint --max-warnings=0 --fix"
     ]
+  },
+  "overrides": {
+    "@semantic-release/npm": "file:./tools/stubs/semantic-release-npm"
   }
 }
