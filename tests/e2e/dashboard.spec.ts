@@ -134,6 +134,13 @@ test('follow-up mostra o atalho da sessão do Claude só com link http(s)', asyn
 
   expect(box.width).toBeGreaterThanOrEqual(24);
   expect(box.height).toBeGreaterThanOrEqual(24);
+
+  // a área de toque de 44 px vem do pseudo-elemento, que o boundingBox não inclui
+  const touchHeight = await la.evaluate((el) =>
+    parseFloat(getComputedStyle(el, '::before').height),
+  );
+
+  expect(touchHeight).toBeGreaterThanOrEqual(44);
   await expect(item(b!.name)).toBeVisible();
   await expect(link(b!.name)).toHaveCount(0);
   await expect(item(c!.name)).toBeVisible();

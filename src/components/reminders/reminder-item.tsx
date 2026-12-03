@@ -89,6 +89,13 @@ function SyncIcon({
 
 type Dlg = 'complete' | 'edit' | 'snooze' | null;
 const SWIPE = 90;
+/**
+ * Atalhos de texto (WhatsApp, Sessão): caixa de 32 px; o pseudo-elemento
+ * estende a área de toque a 44 px na vertical (o rótulo já passa disso na
+ * horizontal).
+ */
+const SHORTCUT_LINK =
+  "relative inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-surface-3";
 
 /**
  * Item de lembrete (lista e drawers). No celular: deslizar → concluir, ← adiar
@@ -267,7 +274,7 @@ export function ReminderItem({
                 href={r.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium hover:bg-surface-3"
+                className={SHORTCUT_LINK}
               >
                 <MessageCircle className="size-4" aria-hidden />
                 WhatsApp
@@ -280,7 +287,7 @@ export function ReminderItem({
                 rel="noopener noreferrer"
                 aria-label={`Sessão do Claude de ${r.leadName}`}
                 title={`Sessão do Claude de ${r.leadName}`}
-                className="relative inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-surface-3"
+                className={SHORTCUT_LINK}
               >
                 <ClaudeIcon />
                 Sessão

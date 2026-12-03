@@ -363,7 +363,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
       const byTitle = Object.fromEntries(d.followups.overdue.map((r) => [r.title, r.sessionUrl]));
 
       expect(byTitle['R1 atrasado']).toBe('https://claude.ai/chat/x');
-      expect(byTitle['R2 atrasado'] ?? null).not.toBe('https://claude.ai/chat/x');
+      expect(byTitle['R2 atrasado']).toBeNull();
     });
   });
 
