@@ -546,6 +546,26 @@ Decisão:
 
 Consequências: sem migration; o `/design-system` mostra um lembrete com e sem o botão (ids fictícios: as ações rejeitam e nunca tocam o banco).
 
+## Atualização do funil ao voltar para a aba (03/12/2026)
+
+Contexto: agentes (MCP) e outras abas mudam negociações em segundo plano e o funil só atualizava depois de alguma interação do dono (#52).
+
+Decisão:
+
+1. **Lógica pura separada do React.** As regras (intervalo, de-duplicação, ocupado, offline, um refresh por vez, execução adiada) ficam em `src/lib/refresh-on-focus.ts`, sem React; o hook `useRefreshOnFocus` (`src/lib/hooks`) só liga isso a `router.refresh()`. Assim o projeto unit (Node, sem jsdom) testa tudo com relógio falso e `EventTarget`.
+2. **Sinais:** `focus` na janela e `visibilitychange` no documento, só com a página visível. A de-duplicação vem do intervalo de 5 s medido desde o início do último refresh; o primeiro sinal depois de montar nunca é barrado.
+3. **Um refresh por vez:** roda dentro de `startTransition` e a trava solta quando `isPending` volta a `false`; um timeout de segurança de 30 s também solta, para o gate nunca travar.
+4. **Ocupado adia, não perde:** durante arrasto, movimento sendo salvo, diálogos de Ganho/Perdido ou de status e drawer aberto, o sinal só marca "pendente"; ao liberar, roda um refresh (ignorando o intervalo) se a página estiver visível e online.
+5. **O drawer conta como diálogo do funil.** `DealForm` usa `key={String(deal.updatedAt)}`; um refresh depois de a mesma negociação mudar por fora remontaria o formulário e perderia o texto digitado. Pular o refresh com o drawer aberto é a única forma determinística de manter o texto. Consequência: o conteúdo do drawer não atualiza por foco; ao fechar, a página renderiza de novo e o refresh pendente roda.
+6. **Offline e erros em silêncio:** sem refresh com `navigator.onLine === false`; exceções são engolidas, sem toast nem log.
+7. **Pode haver dois refreshes depois de um movimento:** `persist()` já chama `router.refresh()`; um refresh adiado durante o movimento pode rodar logo antes. São idempotentes e o Next os combina, então aceitamos sem acoplar `persist` ao hook.
+
+Alternativas rejeitadas: React Query (nova dependência para um caso só), polling (custo e fora de escopo) e atualizar com o drawer aberto (perde o que foi digitado).
+
+Consequências:
+
+- Sem migration nem dependência nova; só `FunnelBoard` usa o hook, outras telas podem adotá-lo depois.
+
 ## Language: English outside the UI (03/12/2026)
 
 Context: issues, PRs, commits and code kept coming out in Brazilian Portuguese even though the owner wants everything except UI text in English (issue #8). A scan found the causes in the harness, not in the agents:
