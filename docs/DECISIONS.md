@@ -647,3 +647,18 @@ Consequências:
 - `BoardCard.snoozedUntil` e `getDealDetail().deal.snoozedUntil` já são expostos, mas o quadro ainda não filtra; linhas de negociação em MCP e REST ganham dois campos anuláveis (aditivo).
 - Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o `stalled` das 07:00 cria "Destravar negociação" na hora. O lembrete "Retomar negociação" é do #61 e nasce na própria rotina diária, antes do primeiro `followups` do dia, o que o impede (há um lembrete aberto). Até o #61 entrar, o efeito é aceito.
 - Lembretes existentes não são recalculados ao adiar.
+- O painel (#57) aplica o predicado: ver "Postponed deals in the dashboard".
+
+## Postponed deals in the dashboard (03/12/2026)
+
+Context: a postponed deal (#55) stays `open`, so the dashboard kept counting it in "Valor em aberto", in the funnel bars and, through reminders linked to it, in the follow-up bands (#57, part of #54). Only `kpis`, `funnel` and `followups` read open deals; `distributions`, `bestNext`, `alerts` and `recentActivity` work from leads, the queue, Places usage and Google sync.
+
+Decision:
+
+1. **Off by default.** `DashboardFilters.includeSnoozed?: boolean`. Unset or `false`, the "open now" deal metrics count only active open deals, using the single predicate `dealActiveSql(today)` with `today = spYmd(now)` (a deal whose resume date is today or earlier counts again, even if `resume-deals` has not run). Won and lost deals are never affected.
+2. **Funnel conversion is unchanged.** `reached` and `toNext` are a cohort of deals created in the period and measure how far each deal progressed; postponing does not undo that. Only the per-stage bars (count and R$ of open deals) skip postponed deals.
+3. **Follow-ups.** With the filter off, a reminder is left out of the counts and lists when its `deal_id` points to an open deal that is not active (`not exists`). Reminders without a deal, or linked to won, lost or active deals, still show. `/lembretes` is not changed.
+4. **Surfaces.** A URL-backed checkbox "Incluir negociações adiadas" (`includeSnoozed=true`, dropped from the URL when off) and `include_snoozed` (boolean, default `false`) in `crm_dashboard_summary`. There is no REST dashboard route. `crm_dashboard_summary` still ignores niche and region (pre-existing, out of scope).
+5. `hasOpenDeal`, the unique-open-deal rule and the stage-archiving checks are untouched: a postponed deal is still an open deal.
+
+Consequences: the default numbers of the dashboard and of `crm_dashboard_summary` drop when deals are postponed; `include_snoozed: true` restores the previous behavior.

@@ -76,6 +76,15 @@ export function DashboardFilters({
           </option>
         ))}
       </SelectField>
+      <label className="flex min-h-11 items-center gap-2 text-body">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={f.includeSnoozed}
+          onChange={(e) => set({ includeSnoozed: e.target.checked })}
+        />
+        Incluir negociações adiadas
+      </label>
       <p role="status" className="text-label text-text-muted">
         {pending ? 'Atualizando…' : ''}
       </p>

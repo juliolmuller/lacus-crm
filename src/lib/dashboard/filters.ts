@@ -1,4 +1,4 @@
-import { createLoader, parseAsInteger, parseAsStringLiteral } from 'nuqs/server';
+import { createLoader, parseAsBoolean, parseAsInteger, parseAsStringLiteral } from 'nuqs/server';
 
 import { type DashboardFilters, type Period } from '@/lib/services/dashboard';
 
@@ -27,6 +27,7 @@ export const dashboardSearchParams = {
   period: parseAsStringLiteral(PERIODS).withDefault('30'),
   niche: parseAsInteger,
   region: parseAsInteger,
+  includeSnoozed: parseAsBoolean.withDefault(false),
 };
 
 const load = createLoader(dashboardSearchParams);
@@ -40,5 +41,6 @@ export function parseDashboardFilters(
     period: toPeriod(p.period),
     niche: p.niche,
     region: p.region,
+    includeSnoozed: p.includeSnoozed,
   };
 }

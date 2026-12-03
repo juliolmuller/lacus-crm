@@ -64,6 +64,39 @@ test('painel: KPIs, blocos e filtros de período, nicho e região na URL', async
   await expect(page).not.toHaveURL(/niche=/);
 });
 
+test('painel: negociações adiadas só entram com o seletor, que persiste na URL', async ({
+  page,
+}) => {
+  const [lead] = await seedDeals([`E2E Adiada ${stamp()}`], 'talking');
+
+  created.push(lead!.id);
+  await query(
+    "update deals set value = 1234, snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 7, snoozed_at = now() where id = $1",
+    [lead!.dealId],
+  );
+  await page.goto('/api/e2e/login?next=/?period=all');
+
+  const card = page.getByTestId('kpis').getByText('Valor em aberto', { exact: true }).locator('..');
+  const count = async (): Promise<number> =>
+    Number(/(\d+) negociações/.exec((await card.textContent()) ?? '')?.[1] ?? NaN);
+  const toggle = page.getByTestId('dashboard-filters').getByLabel('Incluir negociações adiadas');
+
+  await expect(toggle).not.toBeChecked();
+  await expect(card).toContainText('negociações');
+
+  const before = await count();
+
+  await toggle.check();
+  await expect(page).toHaveURL(/includeSnoozed=true/);
+  await expect.poll(count).toBe(before + 1);
+  await page.reload();
+  await expect(toggle).toBeChecked();
+  await expect.poll(count).toBe(before + 1);
+  await toggle.uncheck();
+  await expect(page).not.toHaveURL(/includeSnoozed/);
+  await expect.poll(count).toBe(before);
+});
+
 test('follow-up atrasado aparece no painel e Concluir o tira de lá', async ({ page }) => {
   const tag = stamp();
   const [lead] = await seedDeals([`E2E Painel ${tag}`], null);
