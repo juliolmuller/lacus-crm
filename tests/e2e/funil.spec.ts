@@ -393,3 +393,137 @@ test('o menu cabe na janela e não é cortado pela coluna', async ({ page }) => 
   expect(box.y + box.height).toBeLessThanOrEqual(view.height);
   await expect(menu.getByRole('menuitem').last()).toBeInViewport();
 });
+
+/**
+ * Simula sair da aba e voltar: visibilitychange (oculta → visível) e focus.
+ */
+async function refocus(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const set = (v: string): void => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+    };
+
+    set('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    set('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+  });
+}
+
+const rename = (id: string, name: string): Promise<unknown> =>
+  query('update leads set name = $1 where id = $2', [name, id]);
+
+test.describe('atualização ao voltar para a aba', () => {
+  test('mostra o que mudou fora da página, sem interação', async ({ page }) => {
+    const s = stamp();
+    const [a, b] = await seed([`E2E Foco A ${s}`, `E2E Foco B ${s}`], 'to_diagnose');
+
+    await openFunnel(page);
+    await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+
+    await rename(a!.id, `E2E Foco Novo ${s}`);
+    await query(
+      `update deals set stage_id = (select id from deal_stages where key = 'to_contact') where id = $1`,
+      [b!.dealId],
+    );
+    await refocus(page);
+    await expect(card(page, `E2E Foco Novo ${s}`)).toBeVisible();
+    await expect(cardIn(page, 'A abordar', b!.name)).toBeVisible();
+  });
+
+  test('não atualiza durante um arrasto e atualiza ao soltar', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'arrasto com mouse só no desktop');
+
+    const s = stamp();
+    const [a, b] = await seed([`E2E Arrasto A ${s}`, `E2E Arrasto B ${s}`], 'to_diagnose');
+
+    await openFunnel(page);
+
+    const box = (await card(page, a!.name).boundingBox())!;
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 + 20, { steps: 4 });
+    await rename(b!.id, `E2E Arrasto Novo ${s}`);
+    await refocus(page);
+    await page.waitForTimeout(1000);
+    await expect(card(page, b!.name)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(card(page, `E2E Arrasto Novo ${s}`)).toBeVisible();
+  });
+
+  test('não atualiza com o diálogo de Ganho aberto e atualiza ao fechar', async ({ page }) => {
+    const s = stamp();
+    const [a, b] = await seed([`E2E Dialogo A ${s}`, `E2E Dialogo B ${s}`], 'to_diagnose');
+
+    await openFunnel(page);
+    await moveVia(page, a!.name, 'Ganho');
+
+    const dialog = page.getByRole('dialog', { name: 'Negociação ganha' });
+
+    await expect(dialog).toBeVisible();
+    await rename(b!.id, `E2E Dialogo Novo ${s}`);
+    await refocus(page);
+    await page.waitForTimeout(1000);
+    await expect(page.getByText(b!.name)).toHaveCount(1);
+    await expect(page.getByText(`E2E Dialogo Novo ${s}`)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(card(page, `E2E Dialogo Novo ${s}`)).toBeVisible();
+  });
+
+  test('com o drawer aberto, o texto digitado é mantido', async ({ page }) => {
+    const s = stamp();
+    const [a, b] = await seed([`E2E Drawer A ${s}`, `E2E Drawer B ${s}`], 'to_diagnose');
+
+    await page.goto(`/api/e2e/login?next=/funil?deal=${a!.dealId}`);
+
+    const title = page.getByLabel('Título');
+
+    await expect(title).toBeVisible();
+    await title.fill('Texto digitado');
+    await query('update deals set title = $1, updated_at = now() where id = $2', [
+      'Título externo',
+      a!.dealId,
+    ]);
+    await rename(b!.id, `E2E Drawer Novo ${s}`);
+    await refocus(page);
+    await page.waitForTimeout(1000);
+    await expect(title).toHaveValue('Texto digitado');
+    await page.keyboard.press('Escape');
+    await expect(card(page, `E2E Drawer Novo ${s}`)).toBeVisible();
+  });
+
+  test('mobile: mantém a etapa atual depois de atualizar', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'só no mobile');
+
+    const s = stamp();
+    const [a] = await seed([`E2E Scroll ${s}`], 'to_diagnose');
+
+    await openFunnel(page);
+
+    const pill = page.getByRole('navigation', { name: 'Etapas' }).getByRole('button').nth(2);
+
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-current', 'true');
+    await page.waitForTimeout(500);
+
+    const left = (): Promise<number> =>
+      page.evaluate(() => {
+        let el: HTMLElement | null = document.querySelector('section[id^="col-"]');
+
+        while (el && el.scrollWidth <= el.clientWidth) el = el.parentElement;
+
+        return el?.scrollLeft ?? 0;
+      });
+    const before = await left();
+
+    await rename(a!.id, `E2E Scroll Novo ${s}`);
+    await refocus(page);
+    await expect(page.getByText(`E2E Scroll Novo ${s}`)).toHaveCount(1);
+    expect(Math.abs((await left()) - before)).toBeLessThanOrEqual(2);
+    await expect(pill).toHaveAttribute('aria-current', 'true');
+  });
+});
