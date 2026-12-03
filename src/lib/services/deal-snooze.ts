@@ -2,12 +2,14 @@ import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
+import { shiftDueAt, snoozeShiftBase } from '@/lib/followups/deal-snooze-shift';
 import { validateSnoozeUntil } from '@/lib/funnel/deal-snooze';
 
 import { audit } from './audit';
 import { DealError, lockDeal } from './deals';
+import { businessCalendar } from './rules';
 
-const { deals } = schema;
+const { deals, reminders } = schema;
 
 /**
  * Único predicado SQL de "negociação ativa" (não adiada ou com a data de
@@ -18,7 +20,12 @@ export const dealActiveSql = (today: string) =>
   sql`(${deals.snoozedUntil} is null or ${deals.snoozedUntil} <= ${today}::date)`;
 
 /**
- * Adia uma negociação aberta até `until` (substitui a data se já adiada).
+ * Postpones an open deal until `until` (replaces the date if already postponed)
+ * and moves the deal's open reminders in the same transaction: each keeps its
+ * business-day offset from the base date (today, or the previous resume date
+ * while still postponed) and its São Paulo time of day, counted from `until`.
+ * Overdue and same-day reminders land on `until`. Moved reminders are marked
+ * for Google Calendar re-sync. Returns the deal and how many reminders moved.
  */
 export async function snoozeDeal(
   db: Db,
@@ -32,9 +39,31 @@ export async function snoozeDeal(
     if (deal.status !== 'open')
       throw new DealError('NOT_OPEN', 'Só negociações abertas podem ser adiadas.');
 
-    const invalid = validateSnoozeUntil(input.until, spYmd(now));
+    const today = spYmd(now);
+    const invalid = validateSnoozeUntil(input.until, today);
 
     if (invalid) throw new DealError('INVALID_DATE', invalid);
+
+    // must read the pre-update value
+    const base = snoozeShiftBase(deal.snoozedUntil, today);
+    const cal = await businessCalendar(tx);
+    const open = await tx
+      .select({ id: reminders.id, dueAt: reminders.dueAt })
+      .from(reminders)
+      .where(and(eq(reminders.dealId, deal.id), eq(reminders.status, 'open')))
+      .orderBy(reminders.id)
+      .for('update');
+
+    for (const r of open)
+      await tx
+        .update(reminders)
+        .set({
+          dueAt: shiftDueAt(r.dueAt, base, input.until, cal),
+          syncStatus: 'pending',
+          syncAttempts: 0,
+          syncError: null,
+        })
+        .where(eq(reminders.id, r.id));
 
     const [updated] = await tx
       .update(deals)
@@ -47,10 +76,10 @@ export async function snoozeDeal(
       entityId: deal.id,
       action: 'snooze',
       actor: input.actor,
-      diff: { from: deal.snoozedUntil, to: input.until },
+      diff: { from: deal.snoozedUntil, to: input.until, remindersMoved: open.length },
     });
 
-    return updated!;
+    return { deal: updated!, remindersMoved: open.length };
   });
 }
 
