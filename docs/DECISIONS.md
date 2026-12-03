@@ -666,3 +666,21 @@ Decision (`snoozeDeal`, one transaction, no schema change):
 10. **Unsnoozing does nothing to reminders**, for both `unsnoozeDeal` and the `resume-deals` job.
 
 Consequences: one extra `UPDATE` per moved reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.
+
+## Deal postpone UI (03/12/2026)
+
+Context: #59 (part of #54) adds the UI over `snoozeDeal`/`unsnoozeDeal`. The issue asked for pt-BR SPEC text; AGENTS.md requires English for docs, so the SPEC bullet is in English with the UI labels quoted in pt-BR (as in #56).
+
+Decision:
+
+1. **Detail only, not the card menu.** The card's only menu is "Mover para…", a list of stages; a postpone item does not fit, and showing postponement on the board is a separate issue.
+2. **When the actions show.** The page passes `today = spYmd(new Date())`. Not open: nothing. Open and `isDealActive`: the "Adiar negociação" button (this includes a deal whose resume date arrived but the daily job has not cleared yet; postponing again uses today as the base). Otherwise: the banner.
+3. **Validation in three places, one source.** The form uses `noValidate` so pt-BR messages show instead of the browser's; the input still sets `min`/`max`. The client runs `validateSnoozeUntil`, the Server Action runs `dealSnoozeUntil` and the service validates again. An empty value is `Informe a data de retomada.` (`MSG_REQUIRED`), returned by `validateSnoozeUntil('')`.
+4. **Quick choices.** "Em 1 semana" (+7 calendar days), "Em 1 mês" and "Em 3 meses" (same day, clamped to the month's last day). They fill the field and do not submit. Calendar days, since the service already handles non-business resume dates (#56, item 3).
+5. **Actor `user`** for both actions.
+6. **Toasts.** Snooze: `Negociação adiada até {date}. {n}` with "Nenhum lembrete movido." / "1 lembrete movido." / "{n} lembretes movidos."; reactivate: "Negociação reativada."; errors show the action's message. "Alterar data" uses the snooze toast.
+7. **Date display.** `dd/mm` in the current São Paulo year, `dd/mm/aaaa` otherwise (`formatResumeDate`), since the date can be a year ahead.
+8. **Reactivate asks nothing**: no dialog, reminders stay (#56, item 10).
+9. **Focus.** After a successful action the view swaps, so a "just acted" ref restores focus: to "Alterar data" after postponing, to "Adiar negociação" after reactivating. Esc/cancel relies on the native `<dialog>` returning focus to its trigger.
+
+Consequences: no schema change. `Field` now accepts a `ref` (typed with `ComponentProps<'input'>`) so the dialog can focus the date input.
