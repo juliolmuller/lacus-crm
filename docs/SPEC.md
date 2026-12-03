@@ -515,7 +515,7 @@ Todos os passos levam o mesmo `runId` (ex.: `2026-11-18T14:00Z-pos37`), e um ret
 src/app/
   (auth)/login/  (app)/page.tsx  (app)/leads/  (app)/funil/  (app)/lembretes/
   (app)/fila/  (app)/configuracoes/  (app)/design-system/  ~offline/
-  api/auth/[...all]/  api/mcp/  api/v1/…  api/jobs/followups/  api/google/{connect,callback}/
+  api/auth/[...all]/  api/mcp/  api/v1/…  api/jobs/{followups,resume-deals}/  api/google/{connect,callback}/
   api/offline/snapshot/  manifest.ts  sw.ts
 src/components/{ui,brand,leads,deals,reminders,dashboard,layout}/
 src/lib/{db/{schema/*.ts,index.ts},auth/{auth.ts,dal.ts},services/*,score/,rules/,business-days/,

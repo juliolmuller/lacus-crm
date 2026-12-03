@@ -465,6 +465,31 @@ describe('job de follow-ups', () => {
       expect(await rems()).toHaveLength(0);
     }));
 
+  it('cria "Destravar negociação" para adiada cuja data chegou e ainda não foi limpa', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+
+      await tx
+        .update(deals)
+        .set({
+          stageEnteredAt: new Date('2026-10-30T15:00:00Z'),
+          snoozedUntil: '2026-11-17',
+          snoozedAt: new Date('2026-11-01T15:00:00Z'),
+        })
+        .where(eq(deals.id, deal.id));
+      await tx.delete(reminders).where(eq(reminders.leadId, lead.id));
+
+      // 07:00 em São Paulo no dia da retomada; a rotina diária não limpou (atrasou)
+      const r = await runFollowupsJob(tx, ctx(), {
+        executionId: 'sd',
+        now: new Date('2026-11-17T10:00:00Z'),
+      });
+
+      expect(r.duplicate === false && r.stats.stalled).toBe(1);
+      expect((await rems()).map((x) => x.title)).toEqual(['Destravar negociação']);
+    }));
+
   it('reaplica regras de eventos recentes sem duplicar', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);

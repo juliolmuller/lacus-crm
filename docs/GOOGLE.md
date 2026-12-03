@@ -45,7 +45,7 @@ Se mesmo assim o Google revogar o acesso (senha trocada, acesso removido em myac
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | credenciais do cliente OAuth                                                                           |
 | `TOKEN_ENCRYPTION_KEY`                     | cifra AES-256-GCM dos tokens (`openssl rand -base64 32`); os tokens ficam como `v1.<iv>.<tag>.<texto>` |
 | `NEXT_PUBLIC_APP_URL`                      | base do redirect (`<url>/api/google/callback`) e dos links dos eventos                                 |
-| `CRON_SECRET`                              | autentica `POST /api/jobs/followups`                                                                   |
+| `CRON_SECRET`                              | autentica `/api/jobs/*` (`followups`, `resume-deals`)                                                  |
 
 ## Teste manual (⏳ depende das credenciais reais)
 

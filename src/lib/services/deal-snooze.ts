@@ -1,4 +1,4 @@
-import { and, eq, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
@@ -95,11 +95,20 @@ export async function resumeDueDeals(db: Db, now: Date): Promise<number> {
       .select({ id: deals.id, until: deals.snoozedUntil })
       .from(deals)
       .where(due)
+      .orderBy(deals.id)
       .for('update');
 
     if (!rows.length) return 0;
 
-    await tx.update(deals).set({ snoozedUntil: null, snoozedAt: null }).where(due);
+    await tx
+      .update(deals)
+      .set({ snoozedUntil: null, snoozedAt: null })
+      .where(
+        inArray(
+          deals.id,
+          rows.map((r) => r.id),
+        ),
+      );
 
     for (const r of rows)
       await audit(tx, {

@@ -16,7 +16,13 @@ async function handle(req: Request): Promise<Response> {
   const executionId = req.headers.get('ce-id') ?? req.headers.get('x-run-id');
   const result = await runResumeDealsJob(getDb(), { executionId });
 
-  return Response.json(result, { headers: { 'cache-control': 'no-store' } });
+  // 500 quando a etapa falha: o Vercel Cron registra a falha (a execução do dia seguinte recupera)
+  const failed = !result.duplicate && result.status === 'error';
+
+  return Response.json(result, {
+    status: failed ? 500 : 200,
+    headers: { 'cache-control': 'no-store' },
+  });
 }
 
 export { handle as GET, handle as POST };
