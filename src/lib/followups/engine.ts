@@ -115,9 +115,11 @@ export function ruleMatches(r: RuleRow, e: FollowupEvent): boolean {
 
 /**
  * Planeja (sem tocar no banco) os lembretes a criar e a cancelar para um
- * evento. `open`: lembretes abertos de regras do lead; `existingKeys`:
- * `dedupe_key` já gravadas (qualquer status). `replay` (o job reaplica eventos
- * recentes): só cria, nunca cancela.
+ * evento. `open`: lembretes abertos do lead, de qualquer origem (manual, MCP,
+ * regra, negociação parada); `existingKeys`: `dedupe_key` já gravadas (qualquer
+ * status). Em `interaction_logged`, depois do `cancel_on`, se sobrar algum
+ * lembrete aberto nada é criado (#53); o replay segue a mesma regra. `replay`
+ * (o job reaplica eventos recentes): só cria, nunca cancela.
  */
 export function planFollowups(args: {
   calendar?: BusinessCalendar;
@@ -153,6 +155,10 @@ export function planFollowups(args: {
     }
   }
 
+  // interação com lembrete aberto (de qualquer origem) depois do cancel_on: não cria nada (#53)
+  if (event.kind === 'interaction_logged' && open.some((o) => !cancel.has(o.id)))
+    return { create: [], cancel: [...cancel] };
+
   const create: PlannedReminder[] = [];
   for (const rule of rules.filter((r) => !skipRuleIds.includes(r.id) && ruleMatches(r, event))) {
     const floor = event.now ?? event.at;
@@ -183,8 +189,9 @@ export function planFollowups(args: {
       });
     });
 
-    // uma nova âncora da mesma regra substitui a cadência anterior
-    if (planned.length && !replay) for (const o of open) if (o.ruleId === rule.id) cancel.add(o.id);
+    // eventos de negociação: uma nova âncora da mesma regra substitui a cadência anterior
+    if (planned.length && !replay && event.kind !== 'interaction_logged')
+      for (const o of open) if (o.ruleId === rule.id) cancel.add(o.id);
 
     create.push(...planned);
   }

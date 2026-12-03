@@ -105,7 +105,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 3. **Dias úteis.** Além dos feriados da SPEC (fixos, Carnaval seg/ter, Sexta-feira Santa, Corpus Christi, Curitiba 8/set e extras de `settings.business_calendar`), entra o **20/11 (Consciência Negra)**, feriado nacional desde a Lei 14.759/2023. Carnaval é ponto facultativo, mas a SPEC o lista. Datas e horas dos lembretes usam o fuso America/Sao_Paulo (a conversão usa `Intl`, sem assumir −03:00 fixo).
 4. **Motor de regras puro (`src/lib/followups/engine.ts`) + `applyRules` (`src/lib/services/rules.ts`).** O motor recebe evento, regras, lembretes abertos e `dedupe_key` já gravadas e devolve criar/cancelar. `applyRules` roda na transação do evento (D2/D3). Regras:
    - a regra genérica de 1º contato (outbound, sem tipo nem resultado) só vale para tipos de contato que não têm cadência própria (fora `proposal` e `meeting`), resultado vazio ou `no_answer`, e lead em Abordado ou Sem resposta depois dos efeitos da interação. Assim uma proposta dispara só a cadência de proposta (3 lembretes, não 6);
-   - uma nova âncora da mesma regra **substitui** a cadência anterior (cancela os abertos), exceto no replay;
+   - uma nova âncora da mesma regra **substitui** a cadência anterior (cancela os abertos), exceto no replay _(substituído para interações em "Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)"; vale só para eventos de negociação)_;
    - `cancel_on.inboundInteraction`: interação recebida de tipo de contato; `stageLeft`: o deal do lembrete mudou de etapa (inclui Ganho/Perdido);
    - eventos da importação (`source`/`created_by = import`) e leads "Não contatar" nunca geram lembretes;
    - "Reunião marcada" usa a data informada no formulário da interação (`meetingOn`) menos 1 dia útil; "Pediu para retomar" aceita "dias úteis" editável no momento (`resumeInDays`, padrão 20). Offset negativo que cairia no passado vence agora; offsets positivos de interação retroativa podem nascer já atrasados, de propósito.
@@ -485,3 +485,20 @@ Decisão:
 8. **O diálogo do status do lead** ("Confirmação do status do lead ao mover negociações") não precisa de tratamento próprio: o foco já voltou ao botão do cartão na coluna nova antes de a resposta do servidor abri-lo, e o `<dialog>` nativo o devolve a esse botão ao fechar (Atualizar, Só mover ou Esc). Um e2e cobre as três respostas (`confirmar-efeitos.spec.ts`).
 
 Consequências: no celular o quadro rola até a coluna de destino depois de mover pelo menu, porque `focus()` rola o elemento para a vista. Uma `<section>` de coluna pode receber foco programático (não entra na ordem do Tab). `MenuButton` e `Dialog` não mudaram.
+
+## Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)
+
+Contexto: cada interação é uma âncora nova (`rule:{id}:step:{i}:anchor:{interactionId}`), então as chaves nunca colidiam. Só os lembretes da mesma regra eram substituídos; os manuais, do MCP, de negociação parada e de outras regras eram ignorados (a consulta filtrava por `rule_id`), e os follow-ups se acumulavam (#53).
+
+Decisão: em `interaction_logged`, o motor puro recebe todos os lembretes abertos do lead, aplica o `cancel_on` primeiro e, se sobrar algum aberto, não cria nada. O job de replay usa a mesma guarda. A substituição por nova âncora vale só para eventos de negociação. Não é configurável.
+
+Consequências:
+
+- Uma "Reunião marcada" registrada como ligação de saída com follow-ups de "Sem resposta" abertos **não** cria "Preparar diagnóstico" (esses follow-ups só cancelam com inbound ou mudança de etapa); o dono cria à mão ou conclui/cancela os follow-ups antes.
+- Um lembrete criado na mesma transação por regra de etapa disparada pela própria interação também bloqueia.
+- No replay, uma interação bloqueada antes pode ganhar a cadência depois se, em até 48 h, o lead ficar sem lembrete aberto.
+- Concluir um lembrete com interação segue igual: o concluído já está `done` antes da interação e `skipRuleIds` evita reiniciar a cadência no último passo.
+- O bloqueio dura enquanto o lembrete estiver aberto, mesmo com vencimento distante: um "Retomar contato" (20 dias úteis) ou um "Preparar diagnóstico" futuro impede novas cadências de interação até ser concluído ou cancelado (ou cancelado por inbound, quando a regra tem `cancel_on.inboundInteraction`).
+- Uma proposta enviada (outbound) com follow-ups de "Sem resposta" ainda abertos não cria "Proposta enviada", pelo mesmo motivo; o dono conclui ou cancela os abertos antes, ou cria os lembretes à mão.
+- O descarte é silencioso: `meetingOn` e `resumeInDays` informados no formulário são ignorados quando há lembrete aberto, e a resposta só traz zero lembretes criados. Avisar na interface fica como melhoria futura.
+- O replay do job não recebe `skipRuleIds`; já era assim antes desta decisão e continua igual.
