@@ -21,7 +21,7 @@ import { getCatalog } from '@/lib/services/catalog';
 import { getDashboard } from '@/lib/services/dashboard';
 import {
   createDeal,
-  DealError,
+  lockDeal,
   loseDeal,
   moveDeal,
   updateDeal,
@@ -617,13 +617,7 @@ export const updateDealOp = op({
   input: z.object({ dealId: id, value: dealValueInput }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
-      const [prev] = await tx
-        .select({ value: deals.value })
-        .from(deals)
-        .where(eq(deals.id, a.dealId))
-        .for('update');
-
-      if (!prev) throw new DealError('NOT_FOUND', 'Negociação não encontrada.');
+      const prev = await lockDeal(tx, a.dealId);
 
       const value = toDealValue(a.value);
       const d = await updateDeal(tx, a.dealId, { value });

@@ -613,3 +613,16 @@ Consequences:
 - The collapsed header is 88 px against 56 px expanded, so the nav shifts down 32 px on every toggle, and the toggle itself changes position between the two states (top right when expanded, under the mark when collapsed).
 - The header row has `overflow-hidden`: its layout switches at once while the width still animates (260 ms), and without it the toggle is drawn outside the aside for a few frames while expanding. The row keeps at least 6 px of room around the 44 px button and the logo, so their focus rings (4 px) are not clipped.
 - The mobile layout is unchanged.
+
+## Deal amount through MCP (03/12/2026)
+
+Context: the owner could fix a wrong or missing deal amount only in the app (#48). `updateDeal` already handled `value`, but no MCP tool exposed it, and `crm_create_deal` took any string, so a malformed amount reached `numeric(12, 2)` and failed as a database error.
+
+Decision:
+
+1. **`crm_update_deal`, MCP-only, `write` scope.** It changes only `deals.value`, on any deal (open, won or lost), and never moves the deal or touches the lead status. The other deal fields stay out until a use case appears. No REST route, no value history; the change is recorded in the audit log as `{ value: { from, to } }`.
+2. **One shared amount schema** (`src/lib/validation/deal-value.ts`): a number, a plain decimal string (`^\d{1,10}(?:\.\d{1,2})?$`: dot separator, no thousands separator, no sign) or `null`. `crm_create_deal` uses it too, so both tools answer `validation_error` on `value`. The schema is a `refine`, not a `transform`, because zod transforms break JSON Schema generation for MCP and OpenAPI. The op normalizes to a 2-decimal string (`toDealValue`) inside `run`.
+3. **The row is locked (`lockDeal`) before the update**, so the audited previous value is the one that was actually replaced, and an unknown id is `not_found` through the same `DealError` the service uses.
+4. **The tool description and the validation message stay in pt-BR**, like the other tools: the assistant reads them in a pt-BR conversation. The docs touched are in English.
+
+Consequences: `crm_create_deal` no longer accepts pt-BR amounts such as `"1.500,00"` (they return `validation_error`); plain amounts such as `"1500"` still work and are stored as `1500.00`. `/api/mcp` lists 22 tools; `/api/mcp/prospecting` is unchanged.

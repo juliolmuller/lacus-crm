@@ -108,12 +108,12 @@ describe('crm_update_deal', () => {
       await updateValue(tx, { dealId: deal.id, value: 10 });
 
       const [after] = await tx.select().from(deals).where(eq(deals.id, deal.id));
-      const [lead2] = await tx.select().from(leads).where(eq(leads.id, leadId));
+      const [leadAfter] = await tx.select().from(leads).where(eq(leads.id, leadId));
 
       expect(after?.stageId).toBe(deal.stageId);
       expect(after?.status).toBe(deal.status);
       expect(after?.position).toBe(deal.position);
-      expect(lead2?.contactStatus).toBe(before?.contactStatus);
+      expect(leadAfter?.contactStatus).toBe(before?.contactStatus);
     }));
 
   it('works on a won deal', () =>
@@ -142,6 +142,39 @@ describe('crm_update_deal', () => {
         actor: 'mcp:test',
         diff: { value: { from: null, to: '1500.00' } },
       });
+    }));
+
+  it('records the previous value when changing and clearing', () =>
+    inTx(async (tx) => {
+      const leadId = await lead(tx);
+      const deal = await createDeal(tx, { leadId, source: 'ui' });
+
+      await updateValue(tx, { dealId: deal.id, value: 1500 });
+      await updateValue(tx, { dealId: deal.id, value: null });
+
+      const rows = await tx.select().from(auditLog).where(eq(auditLog.entityId, deal.id));
+
+      expect(rows.map((r) => r.diff)).toEqual(
+        expect.arrayContaining([
+          { value: { from: null, to: '1500.00' } },
+          { value: { from: '1500.00', to: null } },
+        ]),
+      );
+    }));
+
+  it('keeps the value and writes no audit entry when the input is rejected', () =>
+    inTx(async (tx) => {
+      const leadId = await lead(tx);
+      const deal = await createDeal(tx, { leadId, source: 'ui' });
+
+      await updateValue(tx, { dealId: deal.id, value: 1500 });
+      await updateValue(tx, { dealId: deal.id, value: '1.500,00' }).catch(() => null);
+
+      const [row] = await tx.select().from(deals).where(eq(deals.id, deal.id));
+      const rows = await tx.select().from(auditLog).where(eq(auditLog.entityId, deal.id));
+
+      expect(row?.value).toBe('1500.00');
+      expect(rows).toHaveLength(1);
     }));
 });
 
