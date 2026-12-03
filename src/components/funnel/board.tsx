@@ -100,6 +100,11 @@ function place(
 }
 
 const dealSelector = (id: string): string => `[data-deal-id="${CSS.escape(id)}"]`;
+// as partes do cartão que recebem o foco de volta ("Mover para…" é o único aria-haspopup do cartão)
+const PART_SELECTOR: Record<Part, string> = {
+  body: '[data-card-body]',
+  move: '[aria-haspopup="menu"]',
+};
 
 /**
  * Qual parte do cartão tem o foco agora: o botão "Mover para…" ou o corpo.
@@ -109,9 +114,9 @@ function focusedPart(id: string): null | Part {
 
   if (!a || a.closest(dealSelector(id)) === null) return null;
 
-  if (a.matches('[aria-haspopup="menu"]')) return 'move';
+  if (a.matches(PART_SELECTOR.move)) return 'move';
 
-  if (a.matches('[data-card-body]')) return 'body';
+  if (a.matches(PART_SELECTOR.body)) return 'body';
 
   return null;
 }
@@ -151,7 +156,7 @@ function Column({
       aria-label={`${stage.name}, ${stage.count} negociações`}
       tabIndex={-1} // alvo do foco quando o cartão não está na lista (ver o foco pendente no quadro)
       className={cn(
-        'flex outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary w-[85vw] shrink-0 snap-center flex-col rounded-lg border border-border bg-surface-1 md:w-72',
+        'flex w-[85vw] shrink-0 snap-center flex-col rounded-lg border border-border bg-surface-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary md:w-72',
         isOver && 'border-primary',
       )}
     >
@@ -263,9 +268,7 @@ export function FunnelBoard({
     const li = section?.querySelector<HTMLElement>(dealSelector(p.id));
 
     if (li) {
-      const part = p.part === 'move' ? '[aria-haspopup="menu"]' : '[data-card-body]';
-
-      li.querySelector<HTMLElement>(part)?.focus();
+      li.querySelector<HTMLElement>(PART_SELECTOR[p.part])?.focus();
       pendingFocusRef.current = null;
     } else if (cards !== p.since) {
       section?.focus();

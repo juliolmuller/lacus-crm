@@ -482,5 +482,6 @@ Decisão:
 5. **Desfazer** só refoca o cartão se o foco estava nele; clicado no toast, nada se move. **Erro do servidor** devolve o foco ao cartão na coluna original.
 6. **O arraste por teclado** usa o `restoreFocus` do dnd-kit, que já foca o corpo do cartão.
 7. **O menu filtra pela coluna visível** (`stageId` da coluna, não `card.stageId`), para não oferecer a etapa em que o cartão acabou de entrar antes do refresh.
+8. **O diálogo do status do lead** ("Confirmação do status do lead ao mover negociações") não precisa de tratamento próprio: o foco já voltou ao botão do cartão na coluna nova antes de a resposta do servidor abri-lo, e o `<dialog>` nativo o devolve a esse botão ao fechar (Atualizar, Só mover ou Esc). Um e2e cobre as três respostas (`confirmar-efeitos.spec.ts`).
 
 Consequências: no celular o quadro rola até a coluna de destino depois de mover pelo menu, porque `focus()` rola o elemento para a vista. Uma `<section>` de coluna pode receber foco programático (não entra na ordem do Tab). `MenuButton` e `Dialog` não mudaram.

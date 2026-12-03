@@ -303,6 +303,8 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
         )[0]!.do_not_contact,
     )
     .toBe(true);
+  // espera o refresh do Perdido: ele chegando com o menu do outro cartão aberto o fecha
+  await expect(cardIn(page, 'Perdido', a!.name)).toBeVisible();
 
   await moveVia(page, b!.name, 'A abordar');
   await expect(cardIn(page, 'A abordar', b!.name)).toBeVisible();
@@ -310,6 +312,7 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
   await expect(cardIn(page, 'A diagnosticar', b!.name)).toBeVisible();
   await expect(cardIn(page, 'A abordar', b!.name)).toHaveCount(0);
   // o Desfazer foi clicado com o mouse: o foco estava no toast e não é puxado para o cartão
+  await page.waitForLoadState('networkidle'); // o refresh do persist já terminou: uma asserção negativa não pode passar cedo demais
   await expect(moveBtn(page, 'A diagnosticar', b!.name)).not.toBeFocused();
   await expect(card(page, b!.name)).not.toBeFocused();
 });
