@@ -468,3 +468,17 @@ Consequências:
 - Sem migration: a configuração fica em `settings`.
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
+
+## Atalho da sessão do Claude nos lembretes (03/12/2026)
+
+Contexto: a issue [#47](https://github.com/juliolmuller/lacus-crm/issues/47) pede, nos cartões de follow-up (home e `/lembretes`), o mesmo atalho para a sessão do Claude do lead que já existe no funil.
+
+Decisão:
+
+1. **`sessionUrl` vem do `reminderRow`** (`leads.session_url` no join que já existia), então `listReminders` e o card de follow-ups da home ganham o valor sem outra consulta. O snapshot offline, o MCP e o REST não mudam.
+2. **`ReminderView.sessionUrl` é opcional.** `toReminderView` (painéis do lead e da negociação) não o preenche e não mostra o botão; só `rowToView` o preenche.
+3. **Sanitização na renderização** com `safeUrl`: só http(s) vira link; `javascript:` ou vazio não mostra nada.
+4. **Rótulo visível "Sessão"** com o nome acessível `Sessão do Claude de {lead}` (começa pelo rótulo visível, WCAG 2.5.3), logo após "WhatsApp", só em lembretes abertos.
+5. **Alvo de 44 px só na vertical:** o link tem 32 px de altura e estende a área de toque por um pseudo-elemento (`before:-inset-y-1.5`); na horizontal o rótulo já passa de 44 px e há 8 px entre as ações.
+
+Consequências: sem migration; o `/design-system` mostra um lembrete com e sem o botão (ids fictícios: as ações rejeitam e nunca tocam o banco).

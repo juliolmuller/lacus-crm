@@ -370,6 +370,28 @@ describe('motor de regras + lembretes', () => {
       expect(await t('upcoming')).toEqual(['c']);
       expect((await listReminders(tx, 'today', MON)).counts).toEqual({ overdue: 1, today: 1 });
     }));
+
+  it('lista traz o link da sessão do Claude do lead (ou null)', () =>
+    inTx(async (tx) => {
+      const { lead } = await world(tx);
+
+      await tx
+        .update(schema.leads)
+        .set({ sessionUrl: 'https://claude.ai/chat/x' })
+        .where(eq(schema.leads.id, lead.id));
+      await createReminder(tx, { leadId: lead.id, title: 'a', dueAt: MON });
+
+      const [row] = (await listReminders(tx, 'overdue', new Date(MON.getTime() + 3_600_000))).rows;
+
+      expect(row?.sessionUrl).toBe('https://claude.ai/chat/x');
+
+      await tx.update(schema.leads).set({ sessionUrl: null }).where(eq(schema.leads.id, lead.id));
+
+      const [again] = (await listReminders(tx, 'overdue', new Date(MON.getTime() + 3_600_000)))
+        .rows;
+
+      expect(again?.sessionUrl).toBeNull();
+    }));
 });
 
 describe('job de follow-ups', () => {

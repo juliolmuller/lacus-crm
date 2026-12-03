@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import { query, removeLeads, seedDeals } from './db';
 
@@ -88,6 +88,64 @@ test('follow-up atrasado aparece no painel e Concluir o tira de lá', async ({ p
   ]);
 
   expect(r!.status).toBe('done');
+});
+
+test('follow-up mostra o atalho da sessão do Claude só com link http(s)', async ({ page }) => {
+  const tag = stamp();
+  const [a, b, c] = await seedDeals(
+    [`E2E Sessão A ${tag}`, `E2E Sessão B ${tag}`, `E2E Sessão C ${tag}`],
+    'created',
+  );
+
+  created.push(a!.id, b!.id, c!.id);
+  await query('update leads set session_url = $1 where id = $2', [
+    'https://claude.ai/chat/e2e',
+    a!.id,
+  ]);
+  await query('update leads set session_url = $1 where id = $2', ['javascript:alert(1)', b!.id]);
+
+  for (const l of [a!, b!, c!])
+    await query(
+      "insert into reminders (lead_id, title, due_at) values ($1, $2, now() - interval '3 hours')",
+      [l.id, `Ligar ${l.name}`],
+    );
+
+  // o link abre outra aba: só a rota do contexto alcança o popup
+  await page
+    .context()
+    .route('https://claude.ai/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+    );
+  await page.goto('/api/e2e/login?next=/?period=all');
+
+  const band = page.getByTestId('followups-overdue');
+  const item = (name: string): Locator =>
+    band.getByTestId('reminder').filter({ hasText: `Ligar ${name}` });
+  const link = (name: string): Locator =>
+    item(name).getByRole('link', { name: `Sessão do Claude de ${name}` });
+  const la = link(a!.name);
+
+  await expect(la).toBeVisible();
+  await expect(la).toHaveAttribute('href', 'https://claude.ai/chat/e2e');
+  await expect(la).toHaveAttribute('target', '_blank');
+  await expect(la).toHaveAttribute('rel', 'noopener noreferrer');
+
+  const box = (await la.boundingBox())!;
+
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+  await expect(item(b!.name)).toBeVisible();
+  await expect(link(b!.name)).toHaveCount(0);
+  await expect(item(c!.name)).toBeVisible();
+  await expect(link(c!.name)).toHaveCount(0);
+
+  await la.focus();
+  await expect(la).toBeFocused();
+
+  const popup = page.context().waitForEvent('page');
+
+  await la.click();
+  await (await popup).close();
 });
 
 test.describe('somente desktop', () => {

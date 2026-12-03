@@ -352,6 +352,21 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
+  it('follow-ups: traz o link da sessão do Claude do lead', async () => {
+    await inTx(async (tx) => {
+      await world(tx);
+      await tx.execute(sql`
+        update leads set session_url = 'https://claude.ai/chat/x'
+        where id = (select lead_id from reminders where title = 'R1 atrasado')`);
+
+      const d = await getDashboard(tx, all, NOW);
+      const byTitle = Object.fromEntries(d.followups.overdue.map((r) => [r.title, r.sessionUrl]));
+
+      expect(byTitle['R1 atrasado']).toBe('https://claude.ai/chat/x');
+      expect(byTitle['R2 atrasado'] ?? null).not.toBe('https://claude.ai/chat/x');
+    });
+  });
+
   it('funil: barras por etapa e conversão sobre o histórico (com etapas puladas)', async () => {
     await inTx(async (tx) => {
       await world(tx);

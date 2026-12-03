@@ -42,4 +42,5 @@ export const rowToView = (r: ReminderRow, now: Date, whatsapp: null | string): R
   leadId: r.leadId,
   leadName: r.leadName,
   whatsapp,
+  sessionUrl: r.sessionUrl,
 });

@@ -25,11 +25,13 @@ import {
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
 import { Button } from '@/components/ui/button';
+import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, TextareaField } from '@/components/ui/field';
 import { spInputValue } from '@/lib/followups/business-days';
 import { snoozeLabel, snoozePresets } from '@/lib/followups/snooze';
 import { formatWhen } from '@/lib/format';
+import { safeUrl } from '@/lib/leads/links';
 import { cn } from '@/lib/utils';
 import { type InteractionDecision } from '@/lib/validation/settings';
 
@@ -43,6 +45,10 @@ export interface ReminderView {
    * Venceu antes de agora (calculado no servidor)
    */
   overdue: boolean;
+  /**
+   * Link bruto da sessão do Claude do lead; sanitizado na renderização.
+   */
+  sessionUrl?: null | string;
   source: 'manual' | 'mcp' | 'rule';
   status: 'canceled' | 'done' | 'open';
   syncError: null | string;
@@ -105,6 +111,7 @@ export function ReminderItem({
   const due = new Date(r.dueAt);
   const open = r.status === 'open';
   const overdue = open && r.overdue;
+  const session = safeUrl(r.sessionUrl);
   const close = (): void => setDlg(null);
 
   const run = (fn: () => Promise<{ error?: string; ok: boolean }>, ok: string): void =>
@@ -264,6 +271,19 @@ export function ReminderItem({
               >
                 <MessageCircle className="size-4" aria-hidden />
                 WhatsApp
+              </a>
+            )}
+            {session && (
+              <a
+                href={session}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Sessão do Claude de ${r.leadName}`}
+                title={`Sessão do Claude de ${r.leadName}`}
+                className="relative inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-surface-3"
+              >
+                <ClaudeIcon />
+                Sessão
               </a>
             )}
           </div>
