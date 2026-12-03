@@ -4,6 +4,7 @@ import { HBarChart, Sparkline } from '@/components/dashboard/charts';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { Timeline } from '@/components/dashboard/timeline';
 import { BottomNavBar } from '@/components/layout/bottom-nav';
+import { ReminderItem, type ReminderView } from '@/components/reminders/reminder-item';
 
 const funnel = [
   { name: 'A diagnosticar', value: 18, text: '18 · R$ 4.500,00' },
@@ -18,6 +19,32 @@ const usage = [4, 12, 30, 28, 0, 0, 22, 30, 18, 9, 30, 25, 31, 15].map((requests
   name: `${String(i + 6).padStart(2, '0')}/11`,
   requests,
 }));
+const reminderBase: ReminderView = {
+  id: 'demo-r1',
+  leadId: 'demo-lead-1',
+  leadName: 'Clínica Exemplo',
+  title: 'Follow-up 1: Clínica Exemplo',
+  notes: null,
+  dueAt: '2026-11-19T12:30:00.000Z',
+  overdue: true,
+  source: 'rule',
+  status: 'open',
+  syncError: null,
+  syncStatus: 'disabled',
+  whatsapp: 'https://wa.me/5511999990000',
+  sessionUrl: 'https://claude.ai/chat/exemplo',
+};
+const reminderPlain: ReminderView = {
+  ...reminderBase,
+  id: 'demo-r2',
+  leadId: 'demo-lead-2',
+  leadName: 'Estúdio Modelo',
+  title: 'Follow-up 1: Estúdio Modelo',
+  dueAt: '2026-11-20T12:30:00.000Z',
+  overdue: false,
+  whatsapp: null,
+  sessionUrl: null,
+};
 const at = (h: number): Date => new Date(Date.UTC(2026, 10, 19, h));
 
 /**
@@ -85,6 +112,13 @@ export function DashboardDemo(): React.JSX.Element {
             ]}
           />
         </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-label font-semibold text-text-muted">Lembrete (follow-up)</h3>
+        <ul className="flex flex-col gap-2">
+          <ReminderItem r={reminderBase} />
+          <ReminderItem r={reminderPlain} />
+        </ul>
       </div>
       <div className="flex flex-col gap-3">
         <h3 className="text-label font-semibold text-text-muted">Navegação inferior (mobile)</h3>

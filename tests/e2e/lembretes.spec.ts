@@ -74,6 +74,31 @@ test('lembretes: adiar leva para Próximos; concluir leva para Concluídos', asy
   expect(done!.status).toBe('done');
 });
 
+test('lembretes: atalho da sessão do Claude só com link do lead', async ({ page }) => {
+  const tag = stamp();
+  const withSession = await seedLead(`E2E Com sessão ${tag}`);
+  const without = await seedLead(`E2E Sem sessão ${tag}`);
+
+  await query('update leads set session_url = $1 where id = $2', [
+    'https://claude.ai/chat/e2e',
+    withSession.id,
+  ]);
+  await addReminder(withSession.id, `Com ${tag}`, "now() - interval '2 hours'");
+  await addReminder(without.id, `Sem ${tag}`, "now() - interval '2 hours'");
+
+  await page.goto('/api/e2e/login?next=/lembretes?tab=overdue');
+
+  const link = (title: string, name: string): Locator =>
+    item(page, title).getByRole('link', { name: `Sessão do Claude de ${name}` });
+
+  await expect(link(`Com ${tag}`, withSession.name)).toHaveAttribute(
+    'href',
+    'https://claude.ai/chat/e2e',
+  );
+  await expect(item(page, `Sem ${tag}`)).toBeVisible();
+  await expect(link(`Sem ${tag}`, without.name)).toHaveCount(0);
+});
+
 test('concluir registrando uma interação', async ({ page }) => {
   const tag = stamp();
   const lead = await seedLead(`E2E Concluir ${tag}`);
