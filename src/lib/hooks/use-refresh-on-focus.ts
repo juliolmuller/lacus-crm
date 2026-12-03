@@ -50,7 +50,7 @@ export function useRefreshOnFocus({
 
   useEffect(() => {
     gateRef.current?.setBusy(busy);
-  }, [busy]);
+  }, [busy, minIntervalMs]);
 
   useEffect(() => {
     if (!isPending && startedRef.current) {

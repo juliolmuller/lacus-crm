@@ -474,6 +474,12 @@ async function refocus(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Tempo para um refresh indevido aparecer antes de uma asserção negativa ("nada
+ * mudou"): só protege essas asserções, não sincroniza nada.
+ */
+const QUIET_MS = 1000;
+
 const rename = (id: string, name: string): Promise<unknown> =>
   query('update leads set name = $1 where id = $2', [name, id]);
 
@@ -510,7 +516,7 @@ test.describe('atualização ao voltar para a aba', () => {
     await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 + 20, { steps: 4 });
     await rename(b!.id, `E2E Arrasto Novo ${s}`);
     await refocus(page);
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(QUIET_MS);
     await expect(card(page, b!.name)).toBeVisible();
     await page.keyboard.press('Escape');
     await page.mouse.up();
@@ -529,7 +535,7 @@ test.describe('atualização ao voltar para a aba', () => {
     await expect(dialog).toBeVisible();
     await rename(b!.id, `E2E Dialogo Novo ${s}`);
     await refocus(page);
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(QUIET_MS);
     await expect(page.getByText(b!.name)).toHaveCount(1);
     await expect(page.getByText(`E2E Dialogo Novo ${s}`)).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -553,7 +559,7 @@ test.describe('atualização ao voltar para a aba', () => {
     ]);
     await rename(b!.id, `E2E Drawer Novo ${s}`);
     await refocus(page);
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(QUIET_MS);
     await expect(title).toHaveValue('Texto digitado');
     await page.keyboard.press('Escape');
     await expect(card(page, `E2E Drawer Novo ${s}`)).toBeVisible();

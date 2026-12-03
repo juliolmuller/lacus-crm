@@ -154,6 +154,27 @@ describe('createRefreshGate', () => {
     gate.signal();
     expect(refresh).toHaveBeenCalledTimes(2);
   });
+
+  it('a trava de segurança roda o refresh adiado que estava esperando', () => {
+    vi.useFakeTimers();
+
+    const { gate, refresh } = setup();
+
+    gate.signal();
+    gate.setBusy(true);
+    gate.signal();
+    gate.setBusy(false);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(30_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('settle sem refresh em andamento nem pendente não atualiza', () => {
+    const { gate, refresh } = setup();
+
+    gate.settle();
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });
 
 describe('bindRefreshSignals', () => {
