@@ -32,7 +32,8 @@ export default async function Page({
   const sp = await searchParams;
   const { deal } = sp;
   const { includeSnoozed } = parseBoardFilters(sp);
-  const { stages, cards, snoozedCount } = await listBoard(getDb(), { includeSnoozed });
+  const today = spYmd(new Date()); // one date for the query and the cards, even across midnight
+  const { stages, cards, snoozedCount } = await listBoard(getDb(), { includeSnoozed, today });
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
@@ -44,7 +45,7 @@ export default async function Page({
         stages={stages}
         cards={cards}
         snoozedCount={snoozedCount}
-        today={spYmd(new Date())}
+        today={today}
         drawerOpen={typeof deal === 'string'}
       />
       {typeof deal === 'string' && (

@@ -6,6 +6,9 @@ const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 
 function block(selector: string): string {
   const start = css.indexOf(selector);
+
+  if (start < 0) throw new Error(`selector ${selector} not found in globals.css`);
+
   const end = css.indexOf('}', start);
 
   return css.slice(start, end);

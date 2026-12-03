@@ -7,7 +7,7 @@ import { keyBetween, needsRebalance, rebalanceKeys } from '@/lib/funnel/fraction
 import { DNC_REASON, type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
 
-import { dealActiveSql } from './deal-snooze';
+import { dealActiveSql } from './deal-active';
 import { setDoNotContact } from './leads';
 import { nextDueByLead } from './reminders';
 import { applyRules } from './rules';

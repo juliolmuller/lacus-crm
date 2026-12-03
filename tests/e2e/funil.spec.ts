@@ -305,6 +305,7 @@ test('postponed deals are hidden by default, shown by the switch, and keep the p
   const before = await snoozedUntil();
 
   await moveVia(page, a!.name, 'Abordado');
+  await expect(page.getByText(/movida para Abordado/)).toBeVisible(); // the move is persisted
   await expect(cardIn(page, 'Abordado', a!.name)).toBeVisible();
   await page.reload();
   await expect(cardIn(page, 'Abordado', a!.name)).toContainText('Adiada até');
