@@ -91,7 +91,7 @@ const closedStage = async (db: Db, kind: 'lost' | 'won') => {
   return s;
 };
 
-async function lockDeal(tx: Db, id: string) {
+export async function lockDeal(tx: Db, id: string) {
   const [d] = await tx.select().from(deals).where(eq(deals.id, id)).for('update');
 
   if (!d) throw new DealError('NOT_FOUND', 'Negociação não encontrada.');
