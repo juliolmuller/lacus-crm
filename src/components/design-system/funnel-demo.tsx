@@ -66,6 +66,7 @@ export function FunnelDemo(): React.JSX.Element {
                 <DealCard
                   key={c.id}
                   card={c}
+                  stageId={c.stageId}
                   stages={stages}
                   dragging={false}
                   onOpen={() => {}}

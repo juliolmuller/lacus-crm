@@ -343,6 +343,91 @@ describe('motor de regras + lembretes', () => {
       expect(all.map((r) => r.status).sort()).toEqual(['done', 'open', 'open']);
     }));
 
+  it('duas interações seguidas criam a cadência uma vez', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+      const log = (occurredAt: Date) =>
+        logInteraction(tx, {
+          leadId: lead.id,
+          type: 'whatsapp',
+          direction: 'outbound',
+          summary: 'Oi',
+          occurredAt,
+        });
+
+      await log(MON);
+
+      const second = await log(new Date(MON.getTime() + 3_600_000));
+      const all = await rems();
+
+      expect(second.reminderIds).toEqual([]);
+      expect(all).toHaveLength(3);
+      expect(all.every((r) => r.status === 'open')).toBe(true);
+    }));
+
+  it('lembrete manual aberto bloqueia a cadência', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+
+      await createReminder(tx, { leadId: lead.id, title: 'Manual', dueAt: MON });
+
+      const out = await logInteraction(tx, {
+        leadId: lead.id,
+        type: 'proposal',
+        direction: 'outbound',
+        summary: 'P',
+        occurredAt: MON,
+      });
+
+      expect(out.reminderIds).toEqual([]);
+      expect(await rems()).toHaveLength(1);
+    }));
+
+  it('inbound com Retomar: cancel_on primeiro, depois cria', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+
+      await logInteraction(tx, {
+        leadId: lead.id,
+        type: 'whatsapp',
+        direction: 'outbound',
+        summary: 'Oi',
+        occurredAt: MON,
+      });
+
+      const out = await logInteraction(tx, {
+        leadId: lead.id,
+        type: 'whatsapp',
+        direction: 'inbound',
+        outcome: 'asked_later',
+        summary: 'Fala depois',
+        occurredAt: MON,
+      });
+      const all = await rems();
+
+      expect(out.reminderIds).toHaveLength(1);
+      expect(all.filter((r) => r.status === 'canceled')).toHaveLength(3);
+      expect(all.filter((r) => r.status === 'open')).toHaveLength(1);
+    }));
+
+  it('concluir o último lembrete aberto com interação cria a próxima cadência', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+      const manual = await createReminder(tx, { leadId: lead.id, title: 'Manual', dueAt: MON });
+      const out = await completeReminder(tx, manual!.id, {
+        interaction: {
+          type: 'proposal',
+          direction: 'outbound',
+          summary: 'P',
+          occurredAt: MON,
+        },
+      });
+      const all = await rems();
+
+      expect(out.reminderIds).toHaveLength(3);
+      expect(all.find((r) => r.id === manual!.id)?.status).toBe('done');
+    }));
+
   it('lembrete manual de lead "Não contatar" vira erro de domínio', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);
@@ -369,6 +454,28 @@ describe('motor de regras + lembretes', () => {
       expect(await t('today')).toEqual(['b']);
       expect(await t('upcoming')).toEqual(['c']);
       expect((await listReminders(tx, 'today', MON)).counts).toEqual({ overdue: 1, today: 1 });
+    }));
+
+  it('lista traz o link da sessão do Claude do lead (ou null)', () =>
+    inTx(async (tx) => {
+      const { lead } = await world(tx);
+
+      await tx
+        .update(schema.leads)
+        .set({ sessionUrl: 'https://claude.ai/chat/x' })
+        .where(eq(schema.leads.id, lead.id));
+      await createReminder(tx, { leadId: lead.id, title: 'a', dueAt: MON });
+
+      const [row] = (await listReminders(tx, 'overdue', new Date(MON.getTime() + 3_600_000))).rows;
+
+      expect(row?.sessionUrl).toBe('https://claude.ai/chat/x');
+
+      await tx.update(schema.leads).set({ sessionUrl: null }).where(eq(schema.leads.id, lead.id));
+
+      const [again] = (await listReminders(tx, 'overdue', new Date(MON.getTime() + 3_600_000)))
+        .rows;
+
+      expect(again?.sessionUrl).toBeNull();
     }));
 });
 
@@ -506,6 +613,21 @@ describe('job de follow-ups', () => {
       expect(await rems()).toHaveLength(3);
       await runFollowupsJob(tx, ctx(), { executionId: 'r2', now });
       expect(await rems()).toHaveLength(3);
+    }));
+
+  it('replay não cria com lembrete aberto', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+
+      await createReminder(tx, { leadId: lead.id, title: 'Manual', dueAt: MON });
+      await logInteraction(tx, {
+        leadId: lead.id,
+        type: 'proposal',
+        direction: 'outbound',
+        summary: 'P',
+      });
+      await runFollowupsJob(tx, ctx(), { executionId: 'r-guard', now: new Date() });
+      expect(await rems()).toHaveLength(1);
     }));
 });
 

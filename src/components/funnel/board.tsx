@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { applyStageLeadStatusAction, moveDealAction } from '@/app/(app)/funil/actions';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney } from '@/lib/format';
+import { useRefreshOnFocus } from '@/lib/hooks/use-refresh-on-focus';
 import { type BoardCard, type BoardStage } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +43,16 @@ import { useStageLeadStatusConfirm } from './stage-status-dialog';
 
 type Stage = Pick<BoardStage, 'color' | 'count' | 'id' | 'isLost' | 'isWon' | 'name' | 'total'>;
 type Cols = Record<string, string[]>;
+
+type Part = 'body' | 'move';
+
+// foco a devolver a um cartão que acabou de mudar de coluna (e remontou)
+interface PendingFocus {
+  col: string;
+  id: string;
+  part: Part;
+  since: BoardCard[];
+}
 
 const colId = (stageId: number): string => `col-${stageId}`;
 const stageOf = (id: string): number => Number(id.slice(4));
@@ -89,6 +100,31 @@ function place(
   return next;
 }
 
+const dealSelector = (id: string): string => `[data-deal-id="${CSS.escape(id)}"]`;
+// as partes do cartão que recebem o foco de volta ("Mover para…" é o único aria-haspopup do cartão)
+const PART_SELECTOR: Record<Part, string> = {
+  body: '[data-card-body]',
+  move: '[aria-haspopup="menu"]',
+};
+
+/**
+ * Qual parte do cartão tem o foco agora: o botão "Mover para…" ou o corpo.
+ */
+function focusedPart(id: string): null | Part {
+  const a = document.activeElement;
+
+  if (!a || a.closest(dealSelector(id)) === null) return null;
+
+  if (a.matches(PART_SELECTOR.move)) return 'move';
+
+  if (a.matches(PART_SELECTOR.body)) return 'body';
+
+  return null;
+}
+
+const focusIsFree = (): boolean =>
+  !document.activeElement || document.activeElement === document.body;
+
 const collision: CollisionDetection = (args) => {
   const p = pointerWithin(args);
 
@@ -119,8 +155,9 @@ function Column({
     <section
       id={colId(stage.id)}
       aria-label={`${stage.name}, ${stage.count} negociações`}
+      tabIndex={-1} // alvo do foco quando o cartão não está na lista (ver o foco pendente no quadro)
       className={cn(
-        'flex w-[85vw] shrink-0 snap-center flex-col rounded-lg border border-border bg-surface-1 md:w-72',
+        'flex w-[85vw] shrink-0 snap-center flex-col rounded-lg border border-border bg-surface-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary md:w-72',
         isOver && 'border-primary',
       )}
     >
@@ -149,6 +186,7 @@ function Column({
               <DealCard
                 key={id}
                 card={cards.get(id)!}
+                stageId={stage.id}
                 stages={stages}
                 dragging={dragging}
                 onOpen={onOpen}
@@ -174,12 +212,14 @@ function Column({
 export function FunnelBoard({
   stages,
   cards,
+  drawerOpen = false,
 }: {
   cards: BoardCard[];
+  drawerOpen?: boolean;
   stages: Stage[];
 }): React.JSX.Element {
   const router = useRouter();
-  const { ask, dialog: statusDialog } = useStageLeadStatusConfirm();
+  const { ask, dialog: statusDialog, open: statusOpen } = useStageLeadStatusConfirm();
   const byId = new Map(cards.map((c) => [c.id, c]));
   const stageById = new Map(stages.map((s) => [colId(s.id), s]));
   const [cols, setCols] = useState<Cols>(() => group(stages, cards));
@@ -198,15 +238,55 @@ export function FunnelBoard({
   const [active, setActive] = useState<null | string>(null);
   const [closing, setClosing] = useState<Closing | null>(null);
   const [current, setCurrent] = useState(0);
+
+  useRefreshOnFocus({
+    busy: active !== null || saving > 0 || closing !== null || statusOpen || drawerOpen,
+  });
+
   const snapshotRef = useRef<Cols>(cols);
   const lastDragRef = useRef(0);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const colsRef = useRef(cols);
+  const pendingFocusRef = useRef<null | PendingFocus>(null);
+  const closeOriginRef = useRef<{ from: string; id: string; part: Part; to: string } | null>(null);
 
   useEffect(() => {
     colsRef.current = cols;
   });
+
+  /**
+   * Mudar de coluna remonta o <li>, e o foco cai no body. Depois de cada commit
+   * tenta devolvê-lo ao cartão (ou, se ele não está na coluna depois de dados
+   * novos, à própria coluna). Só mexe quando o foco está no body ou no próprio
+   * cartão: quem foi para outro lugar não é puxado de volta.
+   */
+  useEffect(() => {
+    const p = pendingFocusRef.current;
+
+    if (!p) return;
+
+    if (!focusIsFree() && focusedPart(p.id) === null) {
+      pendingFocusRef.current = null;
+
+      return;
+    }
+
+    const section = document.getElementById(p.col);
+    const li = section?.querySelector<HTMLElement>(dealSelector(p.id));
+
+    if (li) {
+      li.querySelector<HTMLElement>(PART_SELECTOR[p.part])?.focus();
+      pendingFocusRef.current = null;
+    } else if (cards !== p.since) {
+      section?.focus();
+      pendingFocusRef.current = null;
+    }
+  });
+
+  const refocus = (id: string, part: Part, col: string): void => {
+    pendingFocusRef.current = { id, part, col, since: cards };
+  };
 
   /**
    * ← → vão direto à coluna vizinha (o padrão do dnd-kit escolhe a própria
@@ -274,6 +354,7 @@ export function FunnelBoard({
     next: Cols,
     rollback: Cols,
     undo?: { nextId: null | string; prevId: null | string; to: string },
+    part?: Part,
   ): Promise<undefined> {
     const to = containerOf(next, id)!;
     const list = next[to]!;
@@ -291,6 +372,12 @@ export function FunnelBoard({
     setSaving((n) => n - 1);
 
     if (!r.ok) {
+      // o cartão já remontou uma vez, então o foco pode estar no body: nesse caso vale `part`
+      const back = focusedPart(id) ?? (focusIsFree() ? part : undefined);
+      const at = containerOf(rollback, id);
+
+      if (back && at) refocus(id, back, at);
+
       setCols(rollback);
 
       toast.error(r.error);
@@ -323,9 +410,12 @@ export function FunnelBoard({
           label: 'Desfazer',
           onClick: () => {
             const back = place(next, id, undo.to, undo.prevId, undo.nextId);
+            const had = focusedPart(id); // com o foco no toast, nada se move
+
+            if (had) refocus(id, had, undo.to);
 
             setCols(back);
-            persist(id, back, next);
+            persist(id, back, next, undefined, had ?? undefined);
           },
         },
       });
@@ -342,19 +432,28 @@ export function FunnelBoard({
 
     if (!target) return;
 
-    if (target.isWon || target.isLost) return setClosing(closeFor(id, target));
-
     const from = containerOf(cols, id)!;
+    const part = focusedPart(id) ?? 'move';
+
+    if (target.isWon || target.isLost) {
+      closeOriginRef.current = { id, part, from, to };
+
+      return setClosing(closeFor(id, target));
+    }
+
     const o = cols[from]!.indexOf(id);
     const list = cols[to]!;
     const next = place(cols, id, to, list.at(-1) ?? null, null);
 
+    refocus(id, part, to);
     setCols(next);
-    persist(id, next, cols, {
-      to: from,
-      prevId: cols[from]![o - 1] ?? null,
-      nextId: cols[from]![o + 1] ?? null,
-    });
+    persist(
+      id,
+      next,
+      cols,
+      { to: from, prevId: cols[from]![o - 1] ?? null, nextId: cols[from]![o + 1] ?? null },
+      part,
+    );
   };
 
   const closeFor = (id: string, target: Stage): Closing => ({
@@ -408,6 +507,7 @@ export function FunnelBoard({
 
     if (target?.isWon || target?.isLost) {
       setCols(start); // o cartão só muda de lugar depois do diálogo
+      closeOriginRef.current = { id, part: 'body', from: containerOf(start, id) ?? '', to: to! };
 
       return setClosing(closeFor(id, target));
     }
@@ -439,6 +539,7 @@ export function FunnelBoard({
       moved
         ? { to: from, prevId: start[from]![was - 1] ?? null, nextId: start[from]![was + 1] ?? null }
         : undefined,
+      'body',
     );
   };
 
@@ -536,8 +637,20 @@ export function FunnelBoard({
       <CloseDialogs
         key={closing ? `${closing.dealId}-${closing.kind}` : 'none'}
         closing={closing}
-        onClose={() => setClosing(null)}
+        onClose={() => {
+          const o = closeOriginRef.current;
+
+          if (o) refocus(o.id, o.part, o.from);
+
+          closeOriginRef.current = null;
+          setClosing(null);
+        }}
         onDone={() => {
+          const o = closeOriginRef.current;
+
+          if (o) refocus(o.id, o.part, o.to);
+
+          closeOriginRef.current = null;
           setClosing(null);
           router.refresh();
         }}

@@ -25,6 +25,7 @@ const dismissed: InteractionDecision = { apply: false, remember: false };
 export function useStageLeadStatusConfirm(): {
   ask: (p: Prompt) => Promise<InteractionDecision>;
   dialog: React.JSX.Element;
+  open: boolean;
 } {
   const [prompt, setPrompt] = useState<null | Prompt>(null);
   const [remember, setRemember] = useState(false);
@@ -99,5 +100,5 @@ export function useStageLeadStatusConfirm(): {
     </Dialog>
   );
 
-  return { ask, dialog };
+  return { ask, dialog, open: prompt !== null };
 }

@@ -9,11 +9,43 @@ import { Logo } from '@/components/brand/logo';
 import { cn } from '@/lib/utils';
 
 import { LogoutButton } from './logout-button';
-import { desktopNav, isActive } from './nav';
+import { desktopNav, isActive, type NavItem, settingsNav } from './nav';
+
+function SidebarLink({
+  item: { href, label, Icon },
+  pathname,
+  collapsed,
+}: {
+  collapsed: boolean;
+  item: NavItem;
+  pathname: string;
+}): React.JSX.Element {
+  const active = isActive(href, pathname);
+
+  return (
+    <Link
+      href={href}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-11 items-center gap-3 rounded-md px-3 text-body transition-colors duration-(--duration-fast)',
+        active
+          ? 'bg-surface-3 font-medium text-text'
+          : 'text-text-muted hover:bg-surface-3 hover:text-text',
+      )}
+    >
+      <Icon className="size-5 shrink-0" aria-hidden />
+      {!collapsed && label}
+    </Link>
+  );
+}
 
 /**
- * Sidebar recolhível (≥ 1024px). `footer` recebe o copyright, renderizado no
- * servidor.
+ * Collapsible sidebar (≥ 1024px). The icon-only collapse toggle sits in the
+ * header next to the logo (below the mark when collapsed). `footer` receives
+ * the copyright, rendered on the server. Settings sits in the bottom block,
+ * above Sair.
  */
 export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
   const pathname = usePathname();
@@ -38,6 +70,8 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
     }
   };
 
+  const toggleLabel = collapsed ? 'Expandir menu' : 'Recolher menu';
+
   return (
     <aside
       className={cn(
@@ -45,10 +79,30 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
         collapsed ? 'w-16' : 'w-60',
       )}
     >
-      <div className="flex h-14 items-center px-3">
+      {/* overflow-hidden: the layout switches at once while the width still animates; shrink-0 keeps it from being squeezed (overflow drops the auto min-height) */}
+      <div
+        className={cn(
+          'flex shrink-0 items-center justify-between overflow-hidden',
+          collapsed ? 'flex-col gap-1 px-2 py-2' : 'h-14 px-3',
+        )}
+      >
         <Link href="/" aria-label="Lacus CRM, início">
           <Logo variant={collapsed ? 'mark' : 'lockup'} size={24} />
         </Link>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-expanded={!collapsed}
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text"
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="size-5" aria-hidden />
+          ) : (
+            <PanelLeftClose className="size-5" aria-hidden />
+          )}
+        </button>
       </div>
       <div className="px-2">
         <button
@@ -68,41 +122,15 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
         </button>
       </div>
       <nav aria-label="Principal" className="flex flex-1 flex-col gap-1 px-2 py-2">
-        {desktopNav.map(({ href, label, Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            title={collapsed ? label : undefined}
-            aria-label={collapsed ? label : undefined}
-            aria-current={isActive(href, pathname) ? 'page' : undefined}
-            className={cn(
-              'flex h-11 items-center gap-3 rounded-md px-3 text-body transition-colors duration-(--duration-fast)',
-              isActive(href, pathname)
-                ? 'bg-surface-3 font-medium text-text'
-                : 'text-text-muted hover:bg-surface-3 hover:text-text',
-            )}
-          >
-            <Icon className="size-5 shrink-0" aria-hidden />
-            {!collapsed && label}
-          </Link>
+        {desktopNav.map((item) => (
+          <SidebarLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
         ))}
       </nav>
       <div className="flex flex-col gap-2 border-t border-border p-2">
+        <nav aria-label="Secundária" className="flex flex-col">
+          <SidebarLink item={settingsNav} pathname={pathname} collapsed={collapsed} />
+        </nav>
         <LogoutButton iconOnly={collapsed} />
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
-          aria-expanded={!collapsed}
-          className="flex h-11 items-center gap-3 rounded-md px-3 text-body text-text-muted hover:bg-surface-3 hover:text-text"
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="size-5" aria-hidden />
-          ) : (
-            <PanelLeftClose className="size-5" aria-hidden />
-          )}
-          {!collapsed && 'Recolher'}
-        </button>
         {!collapsed && <div className="px-3 pb-1">{footer}</div>}
       </div>
     </aside>

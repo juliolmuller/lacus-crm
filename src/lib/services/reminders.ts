@@ -210,6 +210,7 @@ export const reminderRow = {
   leadName: leads.name,
   phone: leads.phoneE164,
   hasWhatsapp: leads.hasWhatsapp,
+  sessionUrl: leads.sessionUrl,
 };
 export type ReminderRow = Awaited<ReturnType<typeof listReminders>>['rows'][number];
 

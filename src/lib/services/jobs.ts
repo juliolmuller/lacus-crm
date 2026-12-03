@@ -15,7 +15,9 @@ const REPLAY_HOURS = 48;
 const LEASE_MINUTES = 30;
 
 /**
- * Reaplica regras de eventos recentes (só cria; `dedupe_key` evita duplicatas).
+ * Reaplica regras de eventos recentes (só cria; `dedupe_key` evita duplicatas;
+ * interação de lead com lembrete aberto não cria nada, mesma guarda do
+ * registro).
  */
 async function reapplyRules(db: Db, now: Date): Promise<number> {
   const since = new Date(now.getTime() - REPLAY_HOURS * 3_600_000);

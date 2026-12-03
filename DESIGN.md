@@ -1,6 +1,6 @@
 # Design System: Lacus CRM
 
-Guia vivo em `/design-system` (atrás do login). Fonte dos tokens: `src/app/globals.css` (variáveis CSS, mapeadas no `@theme` do Tailwind v4). Escuro é o padrão; o claro entra com `data-theme="light"` (Configurações > Aparência: Sistema, Escuro, Claro). Referência completa: `docs/SPEC.md` seções 7.1 a 7.3.
+Guia vivo em `/design-system` (atrás do login; fora da navegação, abre pelo link em Configurações > Aparência). Fonte dos tokens: `src/app/globals.css` (variáveis CSS, mapeadas no `@theme` do Tailwind v4). Escuro é o padrão; o claro entra com `data-theme="light"` (seletor na mesma seção: Sistema, Escuro, Claro). Referência completa: `docs/SPEC.md` seções 7.1 a 7.3.
 
 ## Princípios
 
@@ -16,11 +16,12 @@ Guia vivo em `/design-system` (atrás do login). Fonte dos tokens: `src/app/glob
 - Score: `--score-{high,mid,low}-{bg,fg}`. Etapas do funil: `--stage-1..6`, `--stage-won`, `--stage-lost`. Gráficos: `--chart-1..6`.
 - Tipografia: Geist (UI) e Geist Mono (IDs, telefones, valores) via `next/font`. Escala em utilitários `text-label|table|body|lead|section|page|kpi`. Números em tabelas e KPIs com `.tabular`.
 - Raios `sm 6 · md 8 · lg 12 · xl 16`. Elevação `shadow-e1|e2|e3|drag`. Movimento `fast 120 · base 180 · slow 260 ms`.
+- Scrollbars: `--scrollbar-thumb` (= `--text-subtle`), `--scrollbar-thumb-hover` (= `--text-muted`), `--scrollbar-track` (transparent), declared in both themes. A global rule in `globals.css` (`@layer base`) makes every scrollbar thin (`scrollbar-width`/`scrollbar-color`, with a `::-webkit-scrollbar` fallback where `scrollbar-color` is unsupported). Never hide scrollbars or reserve a gutter. Shown in `/design-system` under "Barras de rolagem".
 - Z-index: sticky 10, nav 20, menu 30, drawer 40, dialog 50, toast 60, drag 70.
 
 ## Componentes (fase 1)
 
-`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` mantém o texto e marca `aria-busy`), `Field` (rótulo visível, ajuda e erro via `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `Menu` (`MenuButton`: botão de ícone + menu em portal, `role="menu"`, itens de 44 px, vira para cima perto da borda), `Toaster` (sonner; 5 s, 8 s com ação), `Logo`, `ClaudeIcon` (símbolo do Claude em SVG inline, `currentColor`, para links da sessão), `Copyright`, shell (`Sidebar`, `BottomNav`), `ThemeSelector` (Sistema/Escuro/Claro, em Configurações > Aparência e em Mais no celular; "Sistema" acompanha a troca do sistema operacional sem recarregar). Os demais itens da seção 7.3 entram junto com os componentes das fases seguintes.
+`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
 
 ## Marca
 

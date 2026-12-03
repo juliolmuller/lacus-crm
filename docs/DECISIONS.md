@@ -86,7 +86,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 ## Fase 3: Funil e interações
 
 1. **`places_daily_budget` = 30** (era 150). É o limite que a planilha do Júlio já usa; o PLAN chutava 150. Mudou só o default do seed (`src/lib/validation/settings.ts`); o seed nunca sobrescreve, então a base de desenvolvimento foi ajustada à mão (`30` no lugar de `150`, valor que ninguém havia editado). Continua editável em Configurações (fase 8).
-2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
+2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O foco depois de mover um cartão está em "Foco depois de mover um cartão no funil" (fim do arquivo). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
 3. **Mover = vizinhos, não índice.** A Server Action recebe a etapa e os ids do cartão de cima e de baixo; o servidor lê as chaves desses vizinhos e gera `generateKeyBetween`. Vizinhos fora de ordem (ou iguais) ou chave > 50 caracteres rebalanceiam a coluna (`generateNKeysBetween`) na mesma transação. Sem vizinhos, vai para o fim.
 4. **Entrar numa etapa muda a probabilidade** do deal para a da etapa (`default_probability`). Editar a probabilidade no drawer vale até a próxima mudança de etapa.
 5. **D3 na criação e nas interações.** `createDeal` (origem ≠ importação) sincroniza o status do lead com a etapa (A diagnosticar → "A abordar"). A importação não mexe no status vindo da planilha. `logInteraction`: outbound de contato → `contacted` + `last_contact_at` (o maior) + deal de A diagnosticar/A abordar para Abordado; inbound → `replied` + deal para Em conversa, só se ainda estiver antes; resultado `opt_out` → fluxo "Não contatar". `note` e `system` não mexem em nada. Sem `deal_id` informado, a interação fica na negociação aberta do lead. `registerApproach` foi removido: o WhatsApp usa `logInteraction`. (alterado em 30/11/2026, ver "Automação de status por efeito")
@@ -105,7 +105,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 3. **Dias úteis.** Além dos feriados da SPEC (fixos, Carnaval seg/ter, Sexta-feira Santa, Corpus Christi, Curitiba 8/set e extras de `settings.business_calendar`), entra o **20/11 (Consciência Negra)**, feriado nacional desde a Lei 14.759/2023. Carnaval é ponto facultativo, mas a SPEC o lista. Datas e horas dos lembretes usam o fuso America/Sao_Paulo (a conversão usa `Intl`, sem assumir −03:00 fixo).
 4. **Motor de regras puro (`src/lib/followups/engine.ts`) + `applyRules` (`src/lib/services/rules.ts`).** O motor recebe evento, regras, lembretes abertos e `dedupe_key` já gravadas e devolve criar/cancelar. `applyRules` roda na transação do evento (D2/D3). Regras:
    - a regra genérica de 1º contato (outbound, sem tipo nem resultado) só vale para tipos de contato que não têm cadência própria (fora `proposal` e `meeting`), resultado vazio ou `no_answer`, e lead em Abordado ou Sem resposta depois dos efeitos da interação. Assim uma proposta dispara só a cadência de proposta (3 lembretes, não 6);
-   - uma nova âncora da mesma regra **substitui** a cadência anterior (cancela os abertos), exceto no replay;
+   - uma nova âncora da mesma regra **substitui** a cadência anterior (cancela os abertos), exceto no replay _(substituído para interações em "Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)"; vale só para eventos de negociação)_;
    - `cancel_on.inboundInteraction`: interação recebida de tipo de contato; `stageLeft`: o deal do lembrete mudou de etapa (inclui Ganho/Perdido);
    - eventos da importação (`source`/`created_by = import`) e leads "Não contatar" nunca geram lembretes;
    - "Reunião marcada" usa a data informada no formulário da interação (`meetingOn`) menos 1 dia útil; "Pediu para retomar" aceita "dias úteis" editável no momento (`resumeInDays`, padrão 20). Offset negativo que cairia no passado vence agora; offsets positivos de interação retroativa podem nascer já atrasados, de propósito.
@@ -230,7 +230,7 @@ Owner request: bring the structure of [`juliolmuller/portfolio#124`](https://git
    - only the plan: "Run workflow" with `phase: plan`;
    - the code, from the plan already on the issue: "Run workflow" with `phase: implement`;
    - a failed push or PR: **Re-run failed jobs** on the run (within 7 days). Only `publish` runs again, from the artifact. If the branch changed since or the artifact expired, it fails and `phase: implement` is the way forward.
-8. **Language**: questions, plans, status comments, PR titles and bodies and the commit subjects written by the implementer are in English, as in the portfolio. For the commit subject the implementer prompt says this overrides the Brazilian Portuguese rule in `AGENTS.md`; code, UI strings and the other docs keep their own language. `claude-review.yml` is unchanged and still writes its review comments in Portuguese.
+8. **Language**: questions, plans, status comments, PR titles and bodies and the commit subjects written by the implementer are in English, as in the portfolio. For the commit subject the implementer prompt says this overrides the Brazilian Portuguese rule in `AGENTS.md`; code, UI strings and the other docs keep their own language. `claude-review.yml` is unchanged and still writes its review comments in Portuguese. _(Superseded on 03/12/2026 by "Language: English outside the UI": the review now writes in English too, and the override is gone because `AGENTS.md` itself says English.)_
 9. **Consequences**: `publish` gains `actions: read` (the only permission change) and runs no `bun install`, so Husky's hooks are not installed there and the `pre-push` typecheck does not run (the gates already ran it in `implement`). A push that edits `.github/workflows` needs the Claude App to have the Workflows permission; the PR check reports a rejected push. A single workflow file was kept: two workflows triggered by labels would add a second trigger and the race the gate's idempotency already fixed. The `issues` and `issue_comment` events use the workflow on the default branch, so none of this applies until it reaches `main`. Not exercised in a real run: only the scripts' syntax and the `plan-meta`, `questions-meta` and `publish.sh` logic were checked with simulated data.
 
 ## Seletor de tema fora da barra lateral (25/11/2026)
@@ -468,6 +468,164 @@ Consequências:
 - Sem migration: a configuração fica em `settings`.
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
+
+## Foco depois de mover um cartão no funil (30/11/2026)
+
+Contexto: a issue [#36](https://github.com/juliolmuller/lacus-crm/issues/36) (WCAG 2.4.3). Quando o cartão muda de coluna, o React desmonta o `<li>` antigo e monta outro na coluna nova, e o foco do teclado cai no `body`. Isso vale para o menu "Mover para…", para o diálogo de Ganho/Perdido (que não chama `close()`, então o navegador não restaura o foco) e para o rollback de erro do servidor.
+
+Decisão:
+
+1. **Foco pendente no `FunnelBoard`.** Um ref guarda `{ id, part, col, since }`; um `useEffect` sem dependências o resolve depois de cada commit. Se o cartão já está em `col`, recebe o foco; se ainda não está e `cards` (dados do servidor) mudou desde `since`, o foco vai para a `<section>` da coluna (`tabIndex={-1}`, o "lugar mais próximo"); senão espera.
+2. **A parte que tinha o foco o recebe de volta**: o botão "Mover para…" (menu) ou o corpo do cartão (arraste).
+3. **Nunca rouba o foco**: o efeito só age se o foco está no `body` ou no próprio cartão; em qualquer outro lugar o pendente é descartado.
+4. **Ganho/Perdido** guarda a origem ao abrir o diálogo: Cancelar devolve o foco ao cartão na coluna original; confirmar espera o `router.refresh()` colocá-lo em Ganho/Perdido (ou cai na coluna, se ele não estiver entre os 30 mais recentes).
+5. **Desfazer** só refoca o cartão se o foco estava nele; clicado no toast, nada se move. **Erro do servidor** devolve o foco ao cartão na coluna original.
+6. **O arraste por teclado** usa o `restoreFocus` do dnd-kit, que já foca o corpo do cartão.
+7. **O menu filtra pela coluna visível** (`stageId` da coluna, não `card.stageId`), para não oferecer a etapa em que o cartão acabou de entrar antes do refresh.
+8. **O diálogo do status do lead** ("Confirmação do status do lead ao mover negociações") não precisa de tratamento próprio: o foco já voltou ao botão do cartão na coluna nova antes de a resposta do servidor abri-lo, e o `<dialog>` nativo o devolve a esse botão ao fechar (Atualizar, Só mover ou Esc). Um e2e cobre as três respostas (`confirmar-efeitos.spec.ts`).
+
+Consequências: no celular o quadro rola até a coluna de destino depois de mover pelo menu, porque `focus()` rola o elemento para a vista. Uma `<section>` de coluna pode receber foco programático (não entra na ordem do Tab). `MenuButton` e `Dialog` não mudaram.
+
+## Configurações no rodapé da barra lateral (03/12/2026)
+
+Contexto: Configurações aparecia misturada aos itens de trabalho na lista principal da sidebar (#45).
+
+Decisão: no desktop ela vai para o bloco do rodapé, dentro de um `nav` chamado "Secundária", acima de Sair. `settingsNav` é a definição única; `desktopNav` a filtra e `moreNav` a mantém para o celular.
+
+Consequências:
+
+- A sidebar passa a ter dois landmarks de navegação; Sair fica fora do `nav` por ser uma ação.
+- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé. _(superseded by "Sidebar collapse toggle in the header (03/12/2026)")_
+- No celular nada muda: "Mais" continua listando Configurações e fica ativo em `/configuracoes` (`moreRoutes` do `bottom-nav`, que não foi tocado).
+- Como `desktopNav` filtra `settingsNav` por `href`, remover Design System (#43) ou mover o botão de recolher (#40) não exige mexer na posição de Configurações.
+
+## Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)
+
+Contexto: cada interação é uma âncora nova (`rule:{id}:step:{i}:anchor:{interactionId}`), então as chaves nunca colidiam. Só os lembretes da mesma regra eram substituídos; os manuais, do MCP, de negociação parada e de outras regras eram ignorados (a consulta filtrava por `rule_id`), e os follow-ups se acumulavam (#53).
+
+Decisão: em `interaction_logged`, o motor puro recebe todos os lembretes abertos do lead, aplica o `cancel_on` primeiro e, se sobrar algum aberto, não cria nada. O job de replay usa a mesma guarda. A substituição por nova âncora vale só para eventos de negociação. Não é configurável.
+
+Consequências:
+
+- Uma "Reunião marcada" registrada como ligação de saída com follow-ups de "Sem resposta" abertos **não** cria "Preparar diagnóstico" (esses follow-ups só cancelam com inbound ou mudança de etapa); o dono cria à mão ou conclui/cancela os follow-ups antes.
+- Um lembrete criado na mesma transação por regra de etapa disparada pela própria interação também bloqueia.
+- No replay, uma interação bloqueada antes pode ganhar a cadência depois se, em até 48 h, o lead ficar sem lembrete aberto.
+- Concluir um lembrete com interação segue igual: o concluído já está `done` antes da interação e `skipRuleIds` evita reiniciar a cadência no último passo.
+- O bloqueio dura enquanto o lembrete estiver aberto, mesmo com vencimento distante: um "Retomar contato" (20 dias úteis) ou um "Preparar diagnóstico" futuro impede novas cadências de interação até ser concluído ou cancelado (ou cancelado por inbound, quando a regra tem `cancel_on.inboundInteraction`).
+- Uma proposta enviada (outbound) com follow-ups de "Sem resposta" ainda abertos não cria "Proposta enviada", pelo mesmo motivo; o dono conclui ou cancela os abertos antes, ou cria os lembretes à mão.
+- O descarte é silencioso: `meetingOn` e `resumeInDays` informados no formulário são ignorados quando há lembrete aberto, e a resposta só traz zero lembretes criados. Avisar na interface fica como melhoria futura.
+- O replay do job não recebe `skipRuleIds`; já era assim antes desta decisão e continua igual.
+
+## Link do Design System em Configurações (03/12/2026)
+
+Contexto: o guia `/design-system` quase não é usado no dia a dia e ocupava um item na barra lateral e na lista "Mais".
+
+Decisão:
+
+1. **Sai da navegação.** `/design-system` deixa `moreNav` e `moreRoutes`; a rota, o conteúdo e o acesso (atrás do login) não mudam.
+2. **Entra em Configurações > Aparência**, a seção mais próxima (tema e densidade), com descrição e o link "Abrir o Design System" (botão secundário, 44 px, mesma aba).
+3. **Nenhum item da navegação fica destacado em `/design-system`**; não há regra especial de "ativo" só para essa página.
+4. **Continua fora da paleta de comandos.**
+
+Consequências:
+
+- Sem migration. SPEC e DESIGN.md citam o novo caminho.
+- O e2e de smoke confere a ausência na navegação e o caminho pelo link, em desktop (teclado) e mobile.
+
+## Atalho da sessão do Claude nos lembretes (03/12/2026)
+
+Contexto: a issue [#47](https://github.com/juliolmuller/lacus-crm/issues/47) pede, nos cartões de follow-up (home e `/lembretes`), o mesmo atalho para a sessão do Claude do lead que já existe no funil.
+
+Decisão:
+
+1. **`sessionUrl` vem do `reminderRow`** (`leads.session_url` no join que já existia), então `listReminders` e o card de follow-ups da home ganham o valor sem outra consulta. O snapshot offline e as ferramentas do MCP e do REST não mudam, exceto `crm_dashboard_summary`, que devolve o `getDashboard` como está e passa a trazer `sessionUrl` nos itens de `followups`.
+2. **`ReminderView.sessionUrl` é opcional.** `toReminderView` (painéis do lead e da negociação) não o preenche e não mostra o botão; só `rowToView` o preenche.
+3. **Sanitização na renderização** com `safeUrl`: só http(s) vira link; `javascript:` ou vazio não mostra nada.
+4. **Rótulo visível "Sessão"** com o nome acessível `Sessão do Claude de {lead}` (começa pelo rótulo visível, WCAG 2.5.3), logo após "WhatsApp", só em lembretes abertos.
+5. **Alvo de 44 px só na vertical:** os atalhos de texto (WhatsApp e Sessão) compartilham a constante `SHORTCUT_LINK`: 32 px de altura e a área de toque estendida por um pseudo-elemento (`before:-inset-y-1.5`); na horizontal o rótulo já passa de 44 px e há 8 px entre as ações. O WhatsApp ganha o mesmo alvo.
+
+Consequências: sem migration; o `/design-system` mostra um lembrete com e sem o botão (ids fictícios: as ações rejeitam e nunca tocam o banco).
+
+## Atualização do funil ao voltar para a aba (03/12/2026)
+
+Contexto: agentes (MCP) e outras abas mudam negociações em segundo plano e o funil só atualizava depois de alguma interação do dono (#52).
+
+Decisão:
+
+1. **Lógica pura separada do React.** As regras (intervalo, de-duplicação, ocupado, offline, um refresh por vez, execução adiada) ficam em `src/lib/refresh-on-focus.ts`, sem React; o hook `useRefreshOnFocus` (`src/lib/hooks`) só liga isso a `router.refresh()`. Assim o projeto unit (Node, sem jsdom) testa tudo com relógio falso e `EventTarget`.
+2. **Sinais:** `focus` na janela e `visibilitychange` no documento, só com a página visível. A de-duplicação vem do intervalo de 5 s medido desde o início do último refresh; o primeiro sinal depois de montar nunca é barrado.
+3. **Um refresh por vez:** roda dentro de `startTransition` e a trava solta quando `isPending` volta a `false`; um timeout de segurança de 30 s também solta, para o gate nunca travar.
+4. **Ocupado adia, não perde:** durante arrasto, movimento sendo salvo, diálogos de Ganho/Perdido ou de status e drawer aberto, o sinal só marca "pendente"; ao liberar, roda um refresh (ignorando o intervalo) se a página estiver visível e online.
+5. **O drawer conta como diálogo do funil.** `DealForm` usa `key={String(deal.updatedAt)}`; um refresh depois de a mesma negociação mudar por fora remontaria o formulário e perderia o texto digitado. Pular o refresh com o drawer aberto é a única forma determinística de manter o texto. Consequência: o conteúdo do drawer não atualiza por foco; ao fechar, a página renderiza de novo e o refresh pendente roda.
+6. **Offline e erros em silêncio:** sem refresh com `navigator.onLine === false`; exceções são engolidas, sem toast nem log.
+7. **Pode haver dois refreshes depois de um movimento:** `persist()` já chama `router.refresh()`; um refresh adiado durante o movimento pode rodar logo antes. São idempotentes e o Next os combina, então aceitamos sem acoplar `persist` ao hook.
+
+Alternativas rejeitadas: React Query (nova dependência para um caso só), polling (custo e fora de escopo) e atualizar com o drawer aberto (perde o que foi digitado).
+
+Consequências:
+
+- Sem migration nem dependência nova; só `FunnelBoard` usa o hook, outras telas podem adotá-lo depois.
+
+## Language: English outside the UI (03/12/2026)
+
+Context: issues, PRs, commits and code kept coming out in Brazilian Portuguese even though the owner wants everything except UI text in English (issue #8). A scan found the causes in the harness, not in the agents:
+
+1. `AGENTS.md`, the only rulebook that interactive sessions have, said "pt-BR only", "Docs are written in Brazilian Portuguese" and "subject in Brazilian Portuguese" for commits, and said nothing about issues, PRs, comments, identifiers or test names.
+2. `claude-issue.yml` translated only the questions, plan, PR title and body and the commit subject, and said in its own prompt that this "overrides" `AGENTS.md`. Docs, comments, tests and identifiers still followed the Portuguese rule.
+3. `claude-review.yml` told the reviewer to write inline comments and the summary in Portuguese, and review-fix commits then came out in Portuguese too.
+4. Interactive (cloud and local) sessions had no override at all.
+5. The existing corpus (docs, about 300 comment lines, most test titles, routes) is Portuguese, and agents imitate their surroundings.
+6. Issue #8, which carries the translation and the `AGENTS.md` rewrite, was closed as completed after the partial PR #10 (enums and CSV headers), although most of its plan had not landed. That also satisfied the `blocked_by` of #9 (i18n).
+
+Decision:
+
+1. **One rule, in `AGENTS.md` ("Language")**: English for issues, PRs, review comments, commits, comments, identifiers, routes, file names, test names, logs, config and docs. Portuguese stays only for UI strings (until #9), user-facing messages, lead-facing templates, seeded business data and fixtures' business content.
+2. **Legacy Portuguese is not a style to copy.** New and changed text is English even next to Portuguese neighbors; unrelated text is translated by #8, not in passing; UI strings are never translated outside #9.
+3. **The workflows follow the rule instead of overriding it**: the planner, the implementer and the reviewer all write in English, and the reviewer treats Portuguese outside the exemptions as a finding. `.github/pull_request_template.md` gives PRs the same English headings.
+4. **New entries in this file are English.** The existing Portuguese sections stay as they are until #8 translates them; superseded ones are marked, never deleted.
+5. **#8 was reopened** (its remaining steps are the routes, comments, tests, scripts and docs) so that #9 stays blocked until the codebase is actually in English.
+
+Consequence: the issue workflow changes reach `claude-issue.yml` runs only when this lands on `main`, because its `issues` and `issue_comment` events use the workflow on the default branch. `claude-review.yml` runs on `pull_request`, which uses the workflow from the PR's merge commit, so its new prompt can be exercised on an eligible PR (with the `@claude` label) before merge. The reviewer reports metadata findings (PR title, body, commit subject), which have no changed line to anchor to, in one PR-level comment. Nothing prevents a Portuguese slip mechanically: commitlint cannot check the language, so the reviewer's finding is the enforcement. Existing Portuguese docs and code keep pulling agents toward Portuguese until #8 is done.
+
+## Themed scrollbars (03/12/2026)
+
+Context: the default thick, light scrollbars clashed with the dark UI (#39). Nothing in the code styled them.
+
+Decision:
+
+1. **Standard properties first, WebKit pseudo-elements only as a fallback.** `scrollbar-width: thin` and `scrollbar-color` live inside `@supports (scrollbar-color: auto)`; the `::-webkit-scrollbar*` rules live inside `@supports not (scrollbar-color: auto)`. In Chromium 121+ any standard property disables the pseudo-elements, and Safari supports `scrollbar-width` but (until recently) not `scrollbar-color`, so keeping `scrollbar-width` in the same block avoids a thin but uncolored bar there.
+2. **Selector `*`.** `scrollbar-width` is not inherited, so the rule targets every element, `html` included. No `scrollbar-gutter`, never `scrollbar-width: none`. Overlay and touch scrollbars keep the system behavior.
+3. **Tokens.** `--scrollbar-thumb` (= `--text-subtle`), `--scrollbar-thumb-hover` (= `--text-muted`), `--scrollbar-track` (transparent): aliases, so no new hex values. They are declared in both theme blocks because a custom property holding `var()` resolves where it is declared; declaring them once, on `html`, would give the light subtrees in `/design-system` the dark color.
+4. **Contrast.** Dark `#7f8896`: about 5.4:1 on `--bg`, 4.4:1 on `--surface-3`. Light `#626c7b`: about 5.0:1 on `--bg`, 4.7:1 on `--surface-3`. Both are at least 3:1. `--border-strong` was rejected (below 3:1).
+5. **Hover.** The standard properties cannot style hover, so only the WebKit fallback changes the thumb on `:hover`/`:active`. Hover carries no information, so this does not conflict with "never by color alone".
+
+Consequence: Firefox and Chromium show no hover change. Classic (non-overlay) scrollbars take a few pixels less than the default, statically, with no layout shift.
+
+## Sidebar collapse toggle in the header (03/12/2026)
+
+Context: the "Recolher" button at the bottom of the sidebar was far from the logo and took a full row (#40).
+
+Decision: the collapse control is an icon-only 44 px button in the sidebar header, on the same row as the logo when expanded (right-aligned) and stacked under the logo mark when collapsed (a 24 px mark plus a 44 px button do not fit side by side in 64 px). It has `title` plus `aria-label` ("Recolher menu" / "Expandir menu"), `aria-expanded`, and the same icons, persistence (`localStorage` `sidebar`) and width transition as before.
+
+Consequences:
+
+- New tab order: logo, toggle, Buscar, main list, Configurações, Sair, footer.
+- The collapsed header is 88 px against 56 px expanded, so the nav shifts down 32 px on every toggle, and the toggle itself changes position between the two states (top right when expanded, under the mark when collapsed).
+- The header row has `overflow-hidden`: its layout switches at once while the width still animates (260 ms), and without it the toggle is drawn outside the aside for a few frames while expanding. The row keeps at least 6 px of room around the 44 px button and the logo, so their focus rings (4 px) are not clipped.
+- The mobile layout is unchanged.
+
+## Deal amount through MCP (03/12/2026)
+
+Context: the owner could fix a wrong or missing deal amount only in the app (#48). `updateDeal` already handled `value`, but no MCP tool exposed it, and `crm_create_deal` took any string, so a malformed amount reached `numeric(12, 2)` and failed as a database error.
+
+Decision:
+
+1. **`crm_update_deal`, MCP-only, `write` scope.** It changes only `deals.value`, on any deal (open, won or lost), and never moves the deal or touches the lead status. The other deal fields stay out until a use case appears. No REST route, no value history; the change is recorded in the audit log as `{ value: { from, to } }`.
+2. **One shared amount schema** (`src/lib/validation/deal-value.ts`): a number, a plain decimal string (`^\d{1,10}(?:\.\d{1,2})?$`: dot separator, no thousands separator, no sign) or `null`. `crm_create_deal` uses it too, so both tools answer `validation_error` on `value`. The schema is a `refine`, not a `transform`, because zod transforms break JSON Schema generation for MCP and OpenAPI. The op normalizes to a 2-decimal string (`toDealValue`) inside `run`.
+3. **The row is locked (`lockDeal`) before the update**, so the audited previous value is the one that was actually replaced, and an unknown id is `not_found` through the same `DealError` the service uses.
+4. **The tool description and the validation message stay in pt-BR**, like the other tools: the assistant reads them in a pt-BR conversation. The docs touched are in English.
+
+Consequences: `crm_create_deal` no longer accepts pt-BR amounts such as `"1.500,00"` (they return `validation_error`); plain amounts such as `"1500"` still work and are stored as `1500.00`. `/api/mcp` lists 22 tools; `/api/mcp/prospecting` is unchanged.
 
 ## Adiar negociações: modelo e retorno automático (01/12/2026, revisado em 03/12/2026)
 

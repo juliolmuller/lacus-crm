@@ -133,8 +133,9 @@ test('SDK oficial lista as ferramentas: completo e só prospecção', async () =
     (await listTools(path, token)).map((t) => t.name).sort();
   const all = await names('/api/mcp', await pat(['read', 'write', 'prospecting']));
 
-  expect(all).toHaveLength(21);
+  expect(all).toHaveLength(22);
   expect(all).toContain('crm_update_lead');
+  expect(all).toContain('crm_update_deal');
 
   const logTool = (await listTools('/api/mcp', await pat(['read', 'write']))).find(
     (t) => t.name === 'crm_log_interaction',
@@ -159,6 +160,17 @@ test('SDK oficial lista as ferramentas: completo e só prospecção', async () =
   const readOnly = await names('/api/mcp', await pat(['read']));
 
   expect(readOnly).not.toContain('crm_update_lead');
+  expect(readOnly).not.toContain('crm_update_deal');
+});
+
+test('a read-only token cannot call crm_update_deal: 403', async ({ request }) => {
+  const res = await request.post('/api/mcp', {
+    headers: H(await pat(['read'])),
+    data: rpc('crm_update_deal', { dealId: '00000000-0000-4000-8000-000000000000', value: 1 }),
+  });
+
+  expect(res.status()).toBe(403);
+  expect(res.headers()['www-authenticate']).toContain('insufficient_scope');
 });
 
 test('crm_dashboard_summary pelo SDK oficial: {}, 7, 30, 90, "all" e "30"', async () => {
