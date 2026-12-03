@@ -1,6 +1,6 @@
 # Design System: Lacus CRM
 
-Guia vivo em `/design-system` (atrás do login), aberto por Configurações > Aparência (fora da navegação). Fonte dos tokens: `src/app/globals.css` (variáveis CSS, mapeadas no `@theme` do Tailwind v4). Escuro é o padrão; o claro entra com `data-theme="light"` (Configurações > Aparência: Sistema, Escuro, Claro). Referência completa: `docs/SPEC.md` seções 7.1 a 7.3.
+Guia vivo em `/design-system` (atrás do login; fora da navegação, abre pelo link em Configurações > Aparência). Fonte dos tokens: `src/app/globals.css` (variáveis CSS, mapeadas no `@theme` do Tailwind v4). Escuro é o padrão; o claro entra com `data-theme="light"` (seletor na mesma seção: Sistema, Escuro, Claro). Referência completa: `docs/SPEC.md` seções 7.1 a 7.3.
 
 ## Princípios
 
@@ -20,7 +20,7 @@ Guia vivo em `/design-system` (atrás do login), aberto por Configurações > Ap
 
 ## Componentes (fase 1)
 
-`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` mantém o texto e marca `aria-busy`), `Field` (rótulo visível, ajuda e erro via `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `Menu` (`MenuButton`: botão de ícone + menu em portal, `role="menu"`, itens de 44 px, vira para cima perto da borda), `Toaster` (sonner; 5 s, 8 s com ação), `Logo`, `ClaudeIcon` (símbolo do Claude em SVG inline, `currentColor`, para links da sessão), `Copyright`, shell (`Sidebar`, `BottomNav`), `ThemeSelector` (Sistema/Escuro/Claro, em Configurações > Aparência e em Mais no celular; "Sistema" acompanha a troca do sistema operacional sem recarregar). Os demais itens da seção 7.3 entram junto com os componentes das fases seguintes.
+`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` mantém o texto e marca `aria-busy`), `Field` (rótulo visível, ajuda e erro via `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `Menu` (`MenuButton`: botão de ícone + menu em portal, `role="menu"`, itens de 44 px, vira para cima perto da borda), `Toaster` (sonner; 5 s, 8 s com ação), `Logo`, `ClaudeIcon` (símbolo do Claude em SVG inline, `currentColor`, para links da sessão), `Copyright`, shell (`Sidebar`, `BottomNav`; na `Sidebar`: lista principal, depois Configurações no rodapé acima de Sair, só com ícone e `title` quando recolhida), `ThemeSelector` (Sistema/Escuro/Claro, em Configurações > Aparência e em Mais no celular; "Sistema" acompanha a troca do sistema operacional sem recarregar). Os demais itens da seção 7.3 entram junto com os componentes das fases seguintes.
 
 ## Marca
 

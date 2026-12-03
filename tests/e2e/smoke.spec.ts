@@ -27,11 +27,21 @@ test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMob
   await expect(nav).toBeVisible();
   for (const label of isMobile
     ? ['Início', 'Leads', 'Funil', 'Lembretes', 'Mais']
-    : ['Início', 'Leads', 'Funil', 'Lembretes', 'Fila', 'Configurações']) {
+    : ['Início', 'Leads', 'Funil', 'Lembretes', 'Fila']) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible();
   }
 
   await expect(nav.getByRole('link', { name: 'Design System' })).toHaveCount(0);
+
+  if (!isMobile) {
+    await expect(nav.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Secundária' })
+        .getByRole('link', { name: 'Configurações' }),
+    ).toBeVisible();
+    await expect(page.locator('aside').getByRole('button', { name: 'Sair' })).toBeVisible();
+  }
 
   if (isMobile) {
     await expect(async () => {

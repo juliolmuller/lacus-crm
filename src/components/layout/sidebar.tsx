@@ -9,11 +9,41 @@ import { Logo } from '@/components/brand/logo';
 import { cn } from '@/lib/utils';
 
 import { LogoutButton } from './logout-button';
-import { desktopNav, isActive } from './nav';
+import { desktopNav, isActive, type NavItem, settingsNav } from './nav';
+
+function SidebarLink({
+  item: { href, label, Icon },
+  pathname,
+  collapsed,
+}: {
+  collapsed: boolean;
+  item: NavItem;
+  pathname: string;
+}): React.JSX.Element {
+  const active = isActive(href, pathname);
+
+  return (
+    <Link
+      href={href}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-11 items-center gap-3 rounded-md px-3 text-body transition-colors duration-(--duration-fast)',
+        active
+          ? 'bg-surface-3 font-medium text-text'
+          : 'text-text-muted hover:bg-surface-3 hover:text-text',
+      )}
+    >
+      <Icon className="size-5 shrink-0" aria-hidden />
+      {!collapsed && label}
+    </Link>
+  );
+}
 
 /**
  * Sidebar recolhível (≥ 1024px). `footer` recebe o copyright, renderizado no
- * servidor.
+ * servidor. Configurações fica no bloco do rodapé, acima de Sair.
  */
 export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
   const pathname = usePathname();
@@ -68,26 +98,14 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
         </button>
       </div>
       <nav aria-label="Principal" className="flex flex-1 flex-col gap-1 px-2 py-2">
-        {desktopNav.map(({ href, label, Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            title={collapsed ? label : undefined}
-            aria-label={collapsed ? label : undefined}
-            aria-current={isActive(href, pathname) ? 'page' : undefined}
-            className={cn(
-              'flex h-11 items-center gap-3 rounded-md px-3 text-body transition-colors duration-(--duration-fast)',
-              isActive(href, pathname)
-                ? 'bg-surface-3 font-medium text-text'
-                : 'text-text-muted hover:bg-surface-3 hover:text-text',
-            )}
-          >
-            <Icon className="size-5 shrink-0" aria-hidden />
-            {!collapsed && label}
-          </Link>
+        {desktopNav.map((item) => (
+          <SidebarLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
         ))}
       </nav>
       <div className="flex flex-col gap-2 border-t border-border p-2">
+        <nav aria-label="Secundária" className="flex flex-col">
+          <SidebarLink item={settingsNav} pathname={pathname} collapsed={collapsed} />
+        </nav>
         <LogoutButton iconOnly={collapsed} />
         <button
           type="button"
