@@ -498,3 +498,19 @@ Consequências:
 - Uma proposta enviada (outbound) com follow-ups de "Sem resposta" ainda abertos não cria "Proposta enviada", pelo mesmo motivo; o dono conclui ou cancela os abertos antes, ou cria os lembretes à mão.
 - O descarte é silencioso: `meetingOn` e `resumeInDays` informados no formulário são ignorados quando há lembrete aberto, e a resposta só traz zero lembretes criados. Avisar na interface fica como melhoria futura.
 - O replay do job não recebe `skipRuleIds`; já era assim antes desta decisão e continua igual.
+
+## Link do Design System em Configurações (03/12/2026)
+
+Contexto: o guia `/design-system` quase não é usado no dia a dia e ocupava um item na barra lateral e na lista "Mais".
+
+Decisão:
+
+1. **Sai da navegação.** `/design-system` deixa `moreNav` e `moreRoutes`; a rota, o conteúdo e o acesso (atrás do login) não mudam.
+2. **Entra em Configurações > Aparência**, a seção mais próxima (tema e densidade), com descrição e o link "Abrir o Design System" (botão secundário, 44 px, mesma aba).
+3. **Nenhum item da navegação fica destacado em `/design-system`**; não há regra especial de "ativo" só para essa página.
+4. **Continua fora da paleta de comandos.**
+
+Consequências:
+
+- Sem migration. SPEC e DESIGN.md citam o novo caminho.
+- O e2e de smoke confere a ausência na navegação e o caminho pelo link, em desktop (teclado) e mobile.

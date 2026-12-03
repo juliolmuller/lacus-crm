@@ -10,11 +10,11 @@ import { isActive, mobileNav } from './nav';
 /**
  * "Mais" também ativa nas rotas que vivem dentro dele.
  */
-const moreRoutes = ['/fila', '/configuracoes', '/design-system'];
+const moreRoutes = ['/fila', '/configuracoes'];
 
 /**
  * Barra com os 5 itens, alvos ≥ 44px. Sem posição própria: quem usa decide
- * (fixa no shell, em quadro no /design-system).
+ * (fixa no shell, em quadro no guia de design).
  */
 export function BottomNavBar({
   pathname,

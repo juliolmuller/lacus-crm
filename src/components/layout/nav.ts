@@ -5,7 +5,6 @@ import {
   ListChecks,
   type LucideIcon,
   Menu,
-  Palette,
   Settings,
   Users,
 } from 'lucide-react';
@@ -30,11 +29,7 @@ export const settingsNav: NavItem = {
   Icon: Settings,
 };
 
-export const moreNav: NavItem[] = [
-  { href: '/fila', label: 'Fila', Icon: ListChecks },
-  settingsNav,
-  { href: '/design-system', label: 'Design System', Icon: Palette },
-];
+export const moreNav: NavItem[] = [{ href: '/fila', label: 'Fila', Icon: ListChecks }, settingsNav];
 
 export const desktopNav: NavItem[] = [
   ...mobileNav.slice(0, 4),

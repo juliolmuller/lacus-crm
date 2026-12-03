@@ -10,12 +10,11 @@ describe('nav', () => {
       'Funil',
       'Lembretes',
       'Fila',
-      'Design System',
     ]);
   });
 
   it('mantém Configurações em "Mais"', () => {
-    expect(moreNav.map((item) => item.label)).toEqual(['Fila', 'Configurações', 'Design System']);
+    expect(moreNav.map((item) => item.label)).toEqual(['Fila', 'Configurações']);
     expect(moreNav[1]).toBe(settingsNav);
   });
 
