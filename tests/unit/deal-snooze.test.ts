@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  addDays,
   addOneYear,
+  dealSnoozePresetDate,
+  dealSnoozePresets,
   dealSnoozeUntil,
+  formatResumeDate,
   isDealActive,
   validateSnoozeUntil,
 } from '@/lib/funnel/deal-snooze';
@@ -46,8 +50,12 @@ describe('validateSnoozeUntil / dealSnoozeUntil', () => {
   });
 
   it('rejeita formato e datas impossíveis', () => {
-    for (const v of ['12/02/2027', '2027-2-1', '2027-02-30', ''])
+    for (const v of ['12/02/2027', '2027-2-1', '2027-02-30'])
       expect(validateSnoozeUntil(v, TODAY)).toBe('Data inválida.');
+  });
+
+  it('an empty value asks for the date', () => {
+    expect(validateSnoozeUntil('', TODAY)).toBe('Informe a data de retomada.');
   });
 
   it('o schema zod usa as mesmas regras', () => {
@@ -62,5 +70,34 @@ describe('validateSnoozeUntil / dealSnoozeUntil', () => {
     expect(!r.success && r.error.issues[0]?.message).toBe(
       'A data de retomada precisa ser depois de hoje.',
     );
+  });
+});
+
+describe('quick choices', () => {
+  it('addDays crosses month and year boundaries', () => {
+    expect(addDays('2026-01-28', 5)).toBe('2026-02-02');
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+  });
+
+  it('1 week crosses month and year ends', () => {
+    expect(dealSnoozePresetDate('1w', '2026-12-28')).toBe('2027-01-04');
+    expect(dealSnoozePresetDate('1w', '2026-03-10')).toBe('2026-03-17');
+  });
+
+  it('months clamp to the last day of the target month', () => {
+    expect(dealSnoozePresetDate('1m', '2026-01-31')).toBe('2026-02-28');
+    expect(dealSnoozePresetDate('3m', '2026-11-30')).toBe('2027-02-28');
+    expect(dealSnoozePresetDate('1m', '2026-03-10')).toBe('2026-04-10');
+  });
+
+  it('every preset is a valid resume date', () => {
+    for (const today of ['2026-01-31', '2026-11-30', '2028-02-29', '2026-12-31'])
+      for (const p of dealSnoozePresets)
+        expect(validateSnoozeUntil(dealSnoozePresetDate(p, today), today)).toBeNull();
+  });
+
+  it('formatResumeDate omits the year only in the current year', () => {
+    expect(formatResumeDate('2026-12-20', '2026-12-03')).toBe('20/12');
+    expect(formatResumeDate('2027-01-05', '2026-12-03')).toBe('05/01/2027');
   });
 });

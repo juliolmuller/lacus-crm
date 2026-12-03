@@ -1,5 +1,5 @@
 import {
-  type InputHTMLAttributes,
+  type ComponentProps,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -66,7 +66,7 @@ export function Field({
   className,
   id,
   ...props
-}: Common & InputHTMLAttributes<HTMLInputElement>): React.JSX.Element {
+}: Common & ComponentProps<'input'>): React.JSX.Element {
   const autoId = useId();
 
   return (

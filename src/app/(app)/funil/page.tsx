@@ -5,6 +5,7 @@ import { FunnelBoard } from '@/components/funnel/board';
 import { DealDetailView, DealNotFound } from '@/components/funnel/deal-detail';
 import { UrlDrawer } from '@/components/ui/url-drawer';
 import { getDb } from '@/lib/db';
+import { spYmd } from '@/lib/followups/business-days';
 import { getDealDetail, listBoard } from '@/lib/services/deals';
 
 export const metadata: Metadata = { title: 'Funil' };
@@ -16,7 +17,7 @@ async function Drawer({ id }: { id: string }): Promise<React.JSX.Element> {
 
   return (
     <UrlDrawer param="deal" title={d?.deal.title ?? 'Negociação'}>
-      {d ? <DealDetailView d={d} /> : <DealNotFound />}
+      {d ? <DealDetailView d={d} today={spYmd(new Date())} /> : <DealNotFound />}
     </UrlDrawer>
   );
 }
