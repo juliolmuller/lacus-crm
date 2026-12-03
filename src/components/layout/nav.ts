@@ -38,7 +38,7 @@ export const moreNav: NavItem[] = [
 
 export const desktopNav: NavItem[] = [
   ...mobileNav.slice(0, 4),
-  ...moreNav.filter((item) => item !== settingsNav),
+  ...moreNav.filter(({ href }) => href !== settingsNav.href),
 ];
 
 export const isActive = (href: string, pathname: string): boolean =>

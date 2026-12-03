@@ -4,7 +4,14 @@ import { desktopNav, isActive, moreNav, settingsNav } from '@/components/layout/
 
 describe('nav', () => {
   it('tira Configurações da navegação do desktop', () => {
-    expect(desktopNav).not.toContain(settingsNav);
+    expect(desktopNav.map((item) => item.label)).toEqual([
+      'Início',
+      'Leads',
+      'Funil',
+      'Lembretes',
+      'Fila',
+      'Design System',
+    ]);
   });
 
   it('mantém Configurações em "Mais"', () => {

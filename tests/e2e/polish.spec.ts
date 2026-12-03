@@ -178,6 +178,8 @@ test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, 
   await link.focus();
   await page.keyboard.press('Tab');
   await expect(logout).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(sidebar.getByRole('button', { name: 'Recolher menu' })).toBeFocused();
 
   await sidebar.getByRole('button', { name: 'Recolher menu' }).click();
 
