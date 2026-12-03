@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { type Db } from '@/lib/db';
-import { spYmd } from '@/lib/followups/business-days';
+import { spDateTime, spYmd } from '@/lib/followups/business-days';
 import { dealActiveSql, snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import {
   createDeal,
@@ -17,7 +17,9 @@ import { setDoNotContact } from '@/lib/services/leads';
 
 import { inTx, schema } from './db';
 
-const { leads, niches, regions, dealStages, deals, auditLog } = schema;
+const { leads, niches, regions, dealStages, deals, auditLog, reminders, settings } = schema;
+
+const at = (ymd: string, hhmm: string): Date => spDateTime(ymd, hhmm);
 
 // 10/03/2027 12:00 em São Paulo
 const NOW = new Date('2027-03-10T15:00:00Z');
@@ -74,7 +76,31 @@ async function world(tx: Db) {
         ),
       );
 
-  return { ls, deal, row, audits };
+  const reminder = async (
+    leadId: string,
+    dueAt: Date,
+    opts: { dealId?: string; status?: 'canceled' | 'done' | 'open' } = {},
+  ) =>
+    (
+      await tx
+        .insert(reminders)
+        .values({
+          leadId,
+          dealId: opts.dealId,
+          title: 'R',
+          dueAt,
+          status: opts.status ?? 'open',
+          syncStatus: 'synced',
+          // dirty on purpose, so the tests prove that moving a reminder resets them
+          syncAttempts: 3,
+          syncError: 'boom',
+        })
+        .returning()
+    )[0]!;
+  const reminderRow = async (id: string) =>
+    (await tx.select().from(reminders).where(eq(reminders.id, id)))[0]!;
+
+  return { ls, deal, row, audits, reminder, reminderRow };
 }
 
 describe('snoozeDeal / unsnoozeDeal', () => {
@@ -89,7 +115,12 @@ describe('snoozeDeal / unsnoozeDeal', () => {
         now: NOW,
       });
 
-      expect(a).toMatchObject({ status: 'open', snoozedUntil: '2027-04-01', snoozedAt: NOW });
+      expect(a.deal).toMatchObject({
+        status: 'open',
+        snoozedUntil: '2027-04-01',
+        snoozedAt: NOW,
+      });
+      expect(a.remindersMoved).toBe(0);
 
       const b = await snoozeDeal(tx, {
         dealId: d.id,
@@ -98,13 +129,13 @@ describe('snoozeDeal / unsnoozeDeal', () => {
         now: NOW,
       });
 
-      expect(b.snoozedUntil).toBe('2027-05-01');
+      expect(b.deal.snoozedUntil).toBe('2027-05-01');
 
       const log = await audits(d.id, 'snooze');
 
       expect(log.map((l) => l.diff)).toEqual([
-        { from: null, to: '2027-04-01' },
-        { from: '2027-04-01', to: '2027-05-01' },
+        { from: null, to: '2027-04-01', remindersMoved: 0 },
+        { from: '2027-04-01', to: '2027-05-01', remindersMoved: 0 },
       ]);
     }));
 
@@ -399,5 +430,164 @@ describe('job diário resume-deals', () => {
 
       expect(r.duplicate === false && r.stats.resumed).toBe(0);
       expect((await row(a.id)).status).toBe('won');
+    }));
+});
+
+describe('snoozeDeal recalculates reminders', () => {
+  it('moves the open reminders of the deal and marks them for re-sync', () =>
+    inTx(async (tx) => {
+      const { deal, ls, reminder, reminderRow, audits } = await world(tx);
+      const d = await deal(0);
+      const other = await createDeal(tx, { leadId: ls[1]!.id, source: 'ui' });
+      const overdue = await reminder(ls[0]!.id, at('2027-03-08', '16:00'), { dealId: d.id });
+      const same = await reminder(ls[0]!.id, at('2027-03-10', '08:00'), { dealId: d.id });
+      const future = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), { dealId: d.id });
+      const done = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), {
+        dealId: d.id,
+        status: 'done',
+      });
+      const canceled = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), {
+        dealId: d.id,
+        status: 'canceled',
+      });
+      const noDeal = await reminder(ls[0]!.id, at('2027-03-12', '09:30'));
+      const otherDeal = await reminder(ls[1]!.id, at('2027-03-12', '09:30'), {
+        dealId: other.id,
+      });
+
+      const r = await snoozeDeal(tx, {
+        dealId: d.id,
+        until: '2027-03-25',
+        actor: 'user',
+        now: NOW,
+      });
+
+      expect(r.remindersMoved).toBe(3);
+
+      for (const [row, due] of [
+        [overdue, at('2027-03-25', '16:00')],
+        [same, at('2027-03-25', '08:00')],
+        [future, at('2027-03-30', '09:30')],
+      ] as const)
+        expect(await reminderRow(row.id)).toMatchObject({
+          dueAt: due,
+          syncStatus: 'pending',
+          syncAttempts: 0,
+          syncError: null,
+        });
+
+      for (const row of [done, canceled, noDeal, otherDeal])
+        expect(await reminderRow(row.id)).toMatchObject({
+          dueAt: row.dueAt,
+          syncStatus: 'synced',
+          syncAttempts: 3,
+          syncError: 'boom',
+        });
+
+      expect((await audits(d.id, 'snooze')).map((l) => l.diff)).toEqual([
+        { from: null, to: '2027-03-25', remindersMoved: 3 },
+      ]);
+    }));
+
+  it('counts from the previous resume date when snoozed twice', () =>
+    inTx(async (tx) => {
+      const { deal, ls, reminder, reminderRow } = await world(tx);
+      const d = await deal();
+      const r = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), { dealId: d.id });
+
+      await snoozeDeal(tx, { dealId: d.id, until: '2027-03-25', actor: 'user', now: NOW });
+      expect((await reminderRow(r.id)).dueAt).toEqual(at('2027-03-30', '09:30'));
+
+      await snoozeDeal(tx, { dealId: d.id, until: '2027-04-08', actor: 'user', now: NOW });
+      expect((await reminderRow(r.id)).dueAt).toEqual(at('2027-04-12', '09:30'));
+    }));
+
+  it('does not move reminders when unsnoozing or resuming', () =>
+    inTx(async (tx) => {
+      const { deal, ls, reminder, reminderRow } = await world(tx);
+      const a = await deal(0);
+      const b = await createDeal(tx, { leadId: ls[1]!.id, source: 'ui' });
+      const ra = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), { dealId: a.id });
+      const rb = await reminder(ls[1]!.id, at('2027-03-12', '09:30'), { dealId: b.id });
+
+      await snoozeDeal(tx, { dealId: a.id, until: '2027-03-25', actor: 'user', now: NOW });
+      await snoozeDeal(tx, { dealId: b.id, until: '2027-03-12', actor: 'user', now: NOW });
+
+      const movedA = (await reminderRow(ra.id)).dueAt;
+      const movedB = (await reminderRow(rb.id)).dueAt;
+
+      await unsnoozeDeal(tx, { dealId: a.id, actor: 'user' });
+      await runResumeDealsJob(tx, { now: new Date('2027-03-12T06:00:00Z') });
+
+      expect((await reminderRow(ra.id)).dueAt).toEqual(movedA);
+      expect((await reminderRow(rb.id)).dueAt).toEqual(movedB);
+    }));
+
+  it('counts from today when the resume date has passed but was not cleared yet', () =>
+    inTx(async (tx) => {
+      const { deal, ls, reminder, reminderRow } = await world(tx);
+      const d = await deal();
+      const r = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), { dealId: d.id });
+
+      await snoozeDeal(tx, { dealId: d.id, until: '2027-03-15', actor: 'user', now: NOW });
+      // offset 2 from 03-10 -> 03-17
+      expect((await reminderRow(r.id)).dueAt).toEqual(at('2027-03-17', '09:30'));
+
+      // on 03-16 the old date has passed: base is today (03-16), offset 1
+      await snoozeDeal(tx, {
+        dealId: d.id,
+        until: '2027-03-22',
+        actor: 'user',
+        now: new Date('2027-03-16T15:00:00Z'),
+      });
+      expect((await reminderRow(r.id)).dueAt).toEqual(at('2027-03-23', '09:30'));
+    }));
+
+  it('skips extra holidays from the business calendar settings', () =>
+    inTx(async (tx) => {
+      const { deal, ls, reminder, reminderRow } = await world(tx);
+      const d = await deal();
+      const r = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), { dealId: d.id });
+      const value = { extraHolidays: [{ date: '2027-03-30', name: 'Extra' }] };
+
+      await tx
+        .insert(settings)
+        .values({ key: 'business_calendar', value })
+        .onConflictDoUpdate({ target: settings.key, set: { value } });
+      await snoozeDeal(tx, { dealId: d.id, until: '2027-03-25', actor: 'user', now: NOW });
+
+      // offset 2 from 03-10: 03-26 is Good Friday and 03-30 is the extra holiday -> 03-31
+      expect((await reminderRow(r.id)).dueAt).toEqual(at('2027-03-31', '09:30'));
+    }));
+
+  it('does not count or re-sync reminders whose date does not change', () =>
+    inTx(async (tx) => {
+      const { deal, ls, reminder, reminderRow, audits } = await world(tx);
+      const d = await deal();
+      const r = await reminder(ls[0]!.id, at('2027-03-12', '09:30'), { dealId: d.id });
+
+      await snoozeDeal(tx, { dealId: d.id, until: '2027-03-25', actor: 'user', now: NOW });
+
+      const first = await reminderRow(r.id);
+
+      // simulates a finished sync, so a wrongly re-marked row would show up
+      await tx
+        .update(reminders)
+        .set({ syncStatus: 'synced', syncAttempts: 0, syncError: null })
+        .where(eq(reminders.id, r.id));
+
+      const again = await snoozeDeal(tx, {
+        dealId: d.id,
+        until: '2027-03-25',
+        actor: 'user',
+        now: NOW,
+      });
+
+      expect(again.remindersMoved).toBe(0);
+      expect(await reminderRow(r.id)).toMatchObject({ dueAt: first.dueAt, syncStatus: 'synced' });
+      expect((await audits(d.id, 'snooze')).map((l) => l.diff)).toEqual([
+        { from: null, to: '2027-03-25', remindersMoved: 1 },
+        { from: '2027-03-25', to: '2027-03-25', remindersMoved: 0 },
+      ]);
     }));
 });
