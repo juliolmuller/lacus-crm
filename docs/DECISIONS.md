@@ -230,7 +230,7 @@ Owner request: bring the structure of [`juliolmuller/portfolio#124`](https://git
    - only the plan: "Run workflow" with `phase: plan`;
    - the code, from the plan already on the issue: "Run workflow" with `phase: implement`;
    - a failed push or PR: **Re-run failed jobs** on the run (within 7 days). Only `publish` runs again, from the artifact. If the branch changed since or the artifact expired, it fails and `phase: implement` is the way forward.
-8. **Language**: questions, plans, status comments, PR titles and bodies and the commit subjects written by the implementer are in English, as in the portfolio. For the commit subject the implementer prompt says this overrides the Brazilian Portuguese rule in `AGENTS.md`; code, UI strings and the other docs keep their own language. `claude-review.yml` is unchanged and still writes its review comments in Portuguese.
+8. **Language**: questions, plans, status comments, PR titles and bodies and the commit subjects written by the implementer are in English, as in the portfolio. For the commit subject the implementer prompt says this overrides the Brazilian Portuguese rule in `AGENTS.md`; code, UI strings and the other docs keep their own language. `claude-review.yml` is unchanged and still writes its review comments in Portuguese. _(Superseded on 03/12/2026 by "Language: English outside the UI": the review now writes in English too, and the override is gone because `AGENTS.md` itself says English.)_
 9. **Consequences**: `publish` gains `actions: read` (the only permission change) and runs no `bun install`, so Husky's hooks are not installed there and the `pre-push` typecheck does not run (the gates already ran it in `implement`). A push that edits `.github/workflows` needs the Claude App to have the Workflows permission; the PR check reports a rejected push. A single workflow file was kept: two workflows triggered by labels would add a second trigger and the race the gate's idempotency already fixed. The `issues` and `issue_comment` events use the workflow on the default branch, so none of this applies until it reaches `main`. Not exercised in a real run: only the scripts' syntax and the `plan-meta`, `questions-meta` and `publish.sh` logic were checked with simulated data.
 
 ## Seletor de tema fora da barra lateral (25/11/2026)
@@ -565,3 +565,24 @@ Alternativas rejeitadas: React Query (nova dependência para um caso só), polli
 Consequências:
 
 - Sem migration nem dependência nova; só `FunnelBoard` usa o hook, outras telas podem adotá-lo depois.
+
+## Language: English outside the UI (03/12/2026)
+
+Context: issues, PRs, commits and code kept coming out in Brazilian Portuguese even though the owner wants everything except UI text in English (issue #8). A scan found the causes in the harness, not in the agents:
+
+1. `AGENTS.md`, the only rulebook that interactive sessions have, said "pt-BR only", "Docs are written in Brazilian Portuguese" and "subject in Brazilian Portuguese" for commits, and said nothing about issues, PRs, comments, identifiers or test names.
+2. `claude-issue.yml` translated only the questions, plan, PR title and body and the commit subject, and said in its own prompt that this "overrides" `AGENTS.md`. Docs, comments, tests and identifiers still followed the Portuguese rule.
+3. `claude-review.yml` told the reviewer to write inline comments and the summary in Portuguese, and review-fix commits then came out in Portuguese too.
+4. Interactive (cloud and local) sessions had no override at all.
+5. The existing corpus (docs, about 300 comment lines, most test titles, routes) is Portuguese, and agents imitate their surroundings.
+6. Issue #8, which carries the translation and the `AGENTS.md` rewrite, was closed as completed after the partial PR #10 (enums and CSV headers), although most of its plan had not landed. That also satisfied the `blocked_by` of #9 (i18n).
+
+Decision:
+
+1. **One rule, in `AGENTS.md` ("Language")**: English for issues, PRs, review comments, commits, comments, identifiers, routes, file names, test names, logs, config and docs. Portuguese stays only for UI strings (until #9), user-facing messages, lead-facing templates, seeded business data and fixtures' business content.
+2. **Legacy Portuguese is not a style to copy.** New and changed text is English even next to Portuguese neighbors; unrelated text is translated by #8, not in passing; UI strings are never translated outside #9.
+3. **The workflows follow the rule instead of overriding it**: the planner, the implementer and the reviewer all write in English, and the reviewer treats Portuguese outside the exemptions as a finding. `.github/pull_request_template.md` gives PRs the same English headings.
+4. **New entries in this file are English.** The existing Portuguese sections stay as they are until #8 translates them; superseded ones are marked, never deleted.
+5. **#8 was reopened** (its remaining steps are the routes, comments, tests, scripts and docs) so that #9 stays blocked until the codebase is actually in English.
+
+Consequence: the issue workflow changes reach `claude-issue.yml` runs only when this lands on `main`, because its `issues` and `issue_comment` events use the workflow on the default branch. `claude-review.yml` runs on `pull_request`, which uses the workflow from the PR's merge commit, so its new prompt can be exercised on an eligible PR (with the `@claude` label) before merge. The reviewer reports metadata findings (PR title, body, commit subject), which have no changed line to anchor to, in one PR-level comment. Nothing prevents a Portuguese slip mechanically: commitlint cannot check the language, so the reviewer's finding is the enforcement. Existing Portuguese docs and code keep pulling agents toward Portuguese until #8 is done.

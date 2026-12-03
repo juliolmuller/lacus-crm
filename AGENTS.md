@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Lacus CRM — agent guide
 
-Single-user prospecting CRM for Lacus Solutions (pt-BR only): Next.js 16 App Router on Vercel, Postgres through Drizzle (Neon in production, Docker locally), Better Auth (Sign in with Vercel plus OAuth for MCP), Google Calendar sync, an installable PWA, and MCP + REST access. This file is the single source of project rules for every agent (Claude Code reads it via `CLAUDE.md`).
+Single-user prospecting CRM for Lacus Solutions (UI in pt-BR, everything else in English): Next.js 16 App Router on Vercel, Postgres through Drizzle (Neon in production, Docker locally), Better Auth (Sign in with Vercel plus OAuth for MCP), Google Calendar sync, an installable PWA, and MCP + REST access. This file is the single source of project rules for every agent (Claude Code reads it via `CLAUDE.md`).
 
 ## Read before you change things
 
@@ -39,6 +39,13 @@ Run the relevant gates before saying something works; never claim an unrun check
 
 ## Rules
 
+**Language** (applies to every agent and every channel: cloud sessions, local sessions, the issue and review workflows)
+
+- **English for everything that is not UI text**: issues, pull requests (title, body, review comments, replies), commit messages (Conventional Commit subject included), code comments and JSDoc, identifiers, route segments and file names, test names, script and log output, config comments, and docs (including new `docs/DECISIONS.md` entries).
+- **Stays in Brazilian Portuguese**: user-facing UI strings (until the i18n work in #9 lands), messages and errors shown to the user, lead-facing message templates, seeded niches and regions, and the business content of fixtures.
+- **Legacy Portuguese is not a style to copy.** Much of the existing code, tests and docs is still in Portuguese until #8 finishes the translation. Write everything you add or change in English, even next to Portuguese neighbors: new routes, files and identifiers get English names, and a comment or doc paragraph you touch is rewritten in English. Do not translate unrelated text in passing and never translate a UI string.
+- Never write Portuguese in a commit message, PR or issue to match the surrounding history.
+
 **Code**
 
 - TypeScript only, `strict` + `noUncheckedIndexedAccess`. No `any`, no `@ts-ignore`, no disabled lint rule without a `-- reason` comment.
@@ -56,7 +63,7 @@ Run the relevant gates before saying something works; never claim an unrun check
 
 **UI and accessibility**
 
-- Every user-facing string is Brazilian Portuguese, natural and direct.
+- Every user-facing string is Brazilian Portuguese, natural and direct (until the i18n work in #9 adds English).
 - Tokens from `src/app/globals.css` (Tailwind v4 `@theme`), primitives from `src/components/ui`. Dark is the default; light comes from `data-theme="light"`.
 - WCAG 2.2 AA: 44 px touch targets, visible focus ring, information never conveyed by color alone, `prefers-reduced-motion` honored. Verify with `@axe-core/playwright` (zero violations).
 
@@ -69,7 +76,7 @@ Run the relevant gates before saying something works; never claim an unrun check
 ## Working agreement
 
 - **Decide and document** instead of asking, unless blocked. Record non-obvious decisions in `docs/DECISIONS.md` under the right section (context → decision → consequence); mark replaced ones superseded, never delete them.
-- **Docs ship with the change.** Behavior, env var, script, CI or setup changes update the matching doc in the same commit. Docs are written in Brazilian Portuguese.
+- **Docs ship with the change.** Behavior, env var, script, CI or setup changes update the matching doc in the same commit. Docs are written in English (see **Language**: the older Portuguese docs are translated under #8, not in passing).
 - **Git flow.** `main` is production (every push deploys on Vercel and runs semantic-release); `next` is the integration branch, where Dependabot and `@claude:next` issues land. Branch from the target branch and open the PR against it.
-- Conventional Commits (`feat(scope):`, `fix(scope):`, `docs:`, `ci:`, `test:`…), subject in Brazilian Portuguese, small and focused. Husky runs lint-staged on commit, commitlint on commit-msg and typecheck on push. Never commit secrets or `.env*` (only `.env.example`).
+- Conventional Commits (`feat(scope):`, `fix(scope):`, `docs:`, `ci:`, `test:`…), subject in English, small and focused. Husky runs lint-staged on commit, commitlint on commit-msg and typecheck on push. Never commit secrets or `.env*` (only `.env.example`).
 - Keep the `BEGIN/END:nextjs-agent-rules` block above intact; `next dev` re-adds it.

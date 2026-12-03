@@ -292,7 +292,9 @@ jobs:
                  changes in each, migrations (with their `drizzle/down` rollback),
                  tests to add or update (unit, int, e2e), docs to update,
                  acceptance criteria, and risks. Concrete enough to implement
-                 without further questions.
+                 without further questions. New files, routes and identifiers
+                 are named in English; quote visible UI copy in Brazilian
+                 Portuguese only where the plan has to specify it.
                - `labels`: labels that fit this issue, chosen ONLY from
                  `gh label list --limit 200` (never invent one).
                - `slug`: 2 to 5 word kebab-case summary for the branch name.
@@ -528,6 +530,13 @@ jobs:
                docs it points to. Implement the plan completely, including tests,
                migrations with their `drizzle/down` rollback and the
                docs/DECISIONS.md entries the plan calls for.
+               LANGUAGE (AGENTS.md, "Language"): everything you write is in
+               English: commit messages, code comments, identifiers, route and
+               file names, test names, docs and DECISIONS entries, PR title and
+               body. Only UI strings (and lead-facing templates and business
+               data) stay in Brazilian Portuguese. Much of the existing code and
+               docs is still Portuguese: do not copy that style, and do not
+               translate unrelated text or any UI string.
             3. Loop until all of these pass, fixing what fails:
                bun run lint, bun run typecheck, bun run test, bun run test:int
                (Postgres is running at DATABASE_URL).
@@ -535,8 +544,7 @@ jobs:
                looping and say so in the PR body. Never claim an unrun check passed.
             4. Commit in small Conventional Commits (`feat(scope): …`,
                `fix(scope): …`, `test: …`, `docs: …`) with the subject in
-               English; for the commit subject this overrides the Brazilian
-               Portuguese rule in AGENTS.md. The git hooks run
+               English. The git hooks run
                lint-staged and commitlint: fix the cause if they fail, never
                bypass them with --no-verify.
             5. Return the structured result. `pr_title` is a Conventional Commit

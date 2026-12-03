@@ -64,7 +64,7 @@ Regras de negócio que valem para o app inteiro:
 5. **Não invente credenciais, IDs ou URLs.** Use placeholders no `.env.example`. Nunca faça commit de `.env*`, tokens ou segredos, e nunca imprima segredos em logs.
 6. **Pergunte só quando houver bloqueio real**: uma credencial que falta, uma ação no painel da Vercel ou do Google, ou uma decisão de negócio ambígua. No resto, decida, registre em `docs/DECISIONS.md` e siga.
 7. **Teste cada fase**: `typecheck`, `lint`, testes unitários e os testes e2e da fase precisam passar antes do commit final da fase.
-8. **Idioma**: identificadores de código, banco e API em inglês; textos de interface, mensagens de erro para o usuário e documentação em pt-BR. Fuso fixo `America/Sao_Paulo`, datas exibidas em `dd/mm/aaaa`, moeda `R$ 1.234,56`.
+8. **Idioma**: identificadores de código, banco e API em inglês; textos de interface e mensagens de erro para o usuário em pt-BR. _(A documentação, os commits, as issues e os PRs passaram a ser em inglês em 03/12/2026: ver `docs/DECISIONS.md`, "Language: English outside the UI". Os docs antigos em português serão traduzidos pela issue #8.)_ Fuso fixo `America/Sao_Paulo`, datas exibidas em `dd/mm/aaaa`, moeda `R$ 1.234,56`.
 
 ## 3. Stack e decisões fixas
 

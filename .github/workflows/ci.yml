@@ -10,7 +10,7 @@ concurrency:
 
 env:
   DATABASE_URL: postgres://lacus:lacus@localhost:5432/lacus_crm
-  # Valores descartáveis, só para passar na validação de env.
+  # Throwaway values, only to pass the env validation.
   BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only
   BETTER_AUTH_URL: http://localhost:3000
   NEXT_PUBLIC_APP_URL: http://localhost:3000
