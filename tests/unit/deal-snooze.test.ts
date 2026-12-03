@@ -6,7 +6,6 @@ import {
   dealSnoozePresetDate,
   dealSnoozePresets,
   dealSnoozeUntil,
-  formatResumeDate,
   isDealActive,
   validateSnoozeUntil,
 } from '@/lib/funnel/deal-snooze';
@@ -94,10 +93,5 @@ describe('quick choices', () => {
     for (const today of ['2026-01-31', '2026-11-30', '2028-02-29', '2026-12-31'])
       for (const p of dealSnoozePresets)
         expect(validateSnoozeUntil(dealSnoozePresetDate(p, today), today)).toBeNull();
-  });
-
-  it('formatResumeDate omits the year only in the current year', () => {
-    expect(formatResumeDate('2026-12-20', '2026-12-03')).toBe('20/12');
-    expect(formatResumeDate('2027-01-05', '2026-12-03')).toBe('05/01/2027');
   });
 });

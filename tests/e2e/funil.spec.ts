@@ -261,6 +261,62 @@ test('toque (Pixel 7): long-press de 250 ms reordena e a ordem sobrevive ao relo
   expect(after.map((n) => n!.match(/Toque (\w)/)![1])).toEqual(['C', 'A', 'B']);
 });
 
+test('postponed deals are hidden by default, shown by the switch, and keep the postponement on move', async ({
+  page,
+}) => {
+  const [a] = await seed([`E2E Adiada ${stamp()}`], 'to_diagnose');
+  const sw = page.getByRole('switch', { name: 'Mostrar adiadas' });
+  const snoozedUntil = async (): Promise<string> =>
+    (
+      await query<{ s: string }>('select snoozed_until::text as s from deals where id = $1', [
+        a!.dealId,
+      ])
+    )[0]!.s;
+
+  await query(
+    "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 30, snoozed_at = now() where id = $1",
+    [a!.dealId],
+  );
+  await openFunnel(page);
+
+  // default: hidden
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(card(page, a!.name)).toHaveCount(0);
+
+  // on: in the URL, visible with the marker, survives a reload
+  await sw.click();
+  await expect(page).toHaveURL(/snoozed=true/);
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toContainText('Adiada até');
+  await page.reload();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+
+  // opening keeps the parameter, and so does closing
+  await card(page, a!.name).click();
+  await expect(page).toHaveURL(/deal=/);
+  await expect(page).toHaveURL(/snoozed=true/);
+  await page.keyboard.press('Escape');
+  await expect(page).not.toHaveURL(/deal=/);
+  await expect(page).toHaveURL(/snoozed=true/);
+
+  // moving keeps the postponement
+  const before = await snoozedUntil();
+
+  await moveVia(page, a!.name, 'Abordado');
+  await expect(page.getByText(/movida para Abordado/)).toBeVisible(); // the move is persisted
+  await expect(cardIn(page, 'Abordado', a!.name)).toBeVisible();
+  await page.reload();
+  await expect(cardIn(page, 'Abordado', a!.name)).toContainText('Adiada até');
+  expect(await snoozedUntil()).toBe(before);
+
+  // off: the parameter goes away and the card is hidden
+  await sw.click();
+  await expect(page).not.toHaveURL(/snoozed=/);
+  await expect(card(page, a!.name)).toHaveCount(0);
+});
+
 test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) => {
   const [a] = await seed([`E2E Erro ${stamp()}`], 'to_diagnose');
 
@@ -733,6 +789,27 @@ test.describe('adiar negociação', () => {
       await expect(page.getByText(/Adiada até/)).toHaveCount(0);
     });
   }
+
+  test('a canceled draft does not come back when the dialog reopens', async ({ page }) => {
+    const { dealId } = await seedWithReminder();
+
+    await openDeal(page, dealId);
+
+    const trigger = page.getByRole('button', { name: 'Adiar negociação' });
+
+    await trigger.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Adiar negociação' });
+
+    await dialog.getByRole('button', { name: 'Em 1 semana' }).click();
+    await expect(dialog.getByLabel('Data de retomada')).not.toHaveValue('');
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(dialog.getByLabel('Data de retomada')).toHaveValue('');
+    expect(await snoozedUntil(dealId)).toBeNull();
+  });
 
   test('Esc closes the dialog and focus returns to the trigger', async ({ page }) => {
     const { dealId } = await seedWithReminder();

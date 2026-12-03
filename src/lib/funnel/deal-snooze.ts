@@ -74,15 +74,6 @@ export function dealSnoozePresetDate(preset: DealSnoozePreset, today: string): s
 }
 
 /**
- * "dd/mm" within the current São Paulo year, "dd/mm/aaaa" otherwise.
- */
-export function formatResumeDate(ymd: string, today: string): string {
-  const [y, m, d] = ymd.split('-') as [string, string, string];
-
-  return y === today.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y}`;
-}
-
-/**
  * Mensagem de erro da data de retomada, ou `null` se válida.
  */
 export function validateSnoozeUntil(until: string, today: string): null | string {

@@ -8,31 +8,20 @@ import { snoozeDealAction } from '@/app/(app)/funil/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
+import { formatResumeDate } from '@/lib/format';
 import {
   addDays,
   addOneYear,
   dealSnoozePresetDate,
   dealSnoozePresetLabel,
   dealSnoozePresets,
-  formatResumeDate,
   validateSnoozeUntil,
 } from '@/lib/funnel/deal-snooze';
 
 const movedLabel = (n: number): string =>
   n === 0 ? 'Nenhum lembrete movido.' : n === 1 ? '1 lembrete movido.' : `${n} lembretes movidos.`;
 
-/**
- * Dialog to postpone a deal (or change its resume date when `current` is set).
- */
-export function SnoozeDealDialog({
-  dealId,
-  title,
-  today,
-  current,
-  open,
-  onClose,
-  onDone,
-}: {
+interface Props {
   current: null | string;
   dealId: string;
   onClose: () => void;
@@ -40,19 +29,39 @@ export function SnoozeDealDialog({
    * Runs after a successful postponement, before the refresh.
    */
   onDone?: () => void;
-  open: boolean;
   title: string;
   today: string;
-}): null | React.JSX.Element {
+}
+
+/**
+ * Dialog to postpone a deal (or change its resume date when `current` is set).
+ * The form lives in a child that mounts on each open, so the field and the
+ * error always start fresh (a canceled draft never comes back).
+ */
+export function SnoozeDealDialog({
+  open,
+  ...props
+}: { open: boolean } & Props): null | React.JSX.Element {
+  return open ? <SnoozeDealForm {...props} /> : null;
+}
+
+function SnoozeDealForm({
+  dealId,
+  title,
+  today,
+  current,
+  onClose,
+  onDone,
+}: Props): React.JSX.Element {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [until, setUntil] = useState(current ?? '');
   const [error, setError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  if (!open) return null; // field state is born on each open
-
   const submit = (): void => {
+    if (pending) return; // Enter in the field must not resubmit while a request is running
+
     const msg = validateSnoozeUntil(until, today);
 
     if (msg) {

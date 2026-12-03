@@ -8,8 +8,8 @@ import { dashboardSearchParams, periodLabel, PERIODS } from '@/lib/dashboard/fil
 import { cn } from '@/lib/utils';
 
 /**
- * Período, nicho e região na URL (nuqs): trocar um refaz as agregações no
- * servidor.
+ * Period, niche, region and the "include postponed deals" toggle, all in the
+ * URL (nuqs): changing one recomputes the aggregations on the server.
  */
 export function DashboardFilters({
   niches,
@@ -76,6 +76,15 @@ export function DashboardFilters({
           </option>
         ))}
       </SelectField>
+      <label className="flex min-h-11 items-center gap-2 text-body">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={f.includeSnoozed}
+          onChange={(e) => set({ includeSnoozed: e.target.checked })}
+        />
+        Incluir negociações adiadas
+      </label>
       <p role="status" className="text-label text-text-muted">
         {pending ? 'Atualizando…' : ''}
       </p>

@@ -7,7 +7,8 @@ import { toast } from 'sonner';
 
 import { unsnoozeDealAction } from '@/app/(app)/funil/actions';
 import { Button } from '@/components/ui/button';
-import { formatResumeDate, isDealActive } from '@/lib/funnel/deal-snooze';
+import { formatResumeDate } from '@/lib/format';
+import { isDealActive } from '@/lib/funnel/deal-snooze';
 
 import { SnoozeDealDialog } from './snooze-dialog';
 
@@ -31,6 +32,7 @@ export function DealSnoozeControls({
   const [pending, start] = useTransition();
   const [dialog, setDialog] = useState(false);
   const actedRef = useRef(false); // an action just ran: restore focus once the view swaps
+  const closedRef = useRef(false); // the dialog just closed: give focus back to its trigger
   const postponeBtnRef = useRef<HTMLButtonElement>(null);
   const changeBtnRef = useRef<HTMLButtonElement>(null);
   const active = isDealActive(snoozedUntil, today);
@@ -41,6 +43,13 @@ export function DealSnoozeControls({
     actedRef.current = false;
     (active ? postponeBtnRef : changeBtnRef).current?.focus();
   }, [active, snoozedUntil]);
+
+  useEffect(() => {
+    if (dialog || !closedRef.current) return;
+
+    closedRef.current = false;
+    (active ? postponeBtnRef : changeBtnRef).current?.focus();
+  }, [dialog, active]);
 
   const reactivate = (): void =>
     start(async () => {
@@ -60,8 +69,12 @@ export function DealSnoozeControls({
       router.refresh();
     });
 
-  // Esc/cancel: the native dialog returns focus to the trigger on its own
-  const close = (): void => setDialog(false);
+  // The form unmounts instead of calling `dialog.close()`, so the browser does
+  // not restore focus on Cancel, the ✕ or the backdrop: do it in the effect above
+  const close = (): void => {
+    closedRef.current = true;
+    setDialog(false);
+  };
 
   return (
     <>

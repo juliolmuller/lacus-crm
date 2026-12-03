@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
@@ -12,12 +12,9 @@ import { businessCalendar } from './rules';
 const { deals, reminders } = schema;
 
 /**
- * Único predicado SQL de "negociação ativa" (não adiada ou com a data de
- * retomada já chegada). `today` é "AAAA-MM-DD" em São Paulo, injetado para os
- * testes e o job controlarem o relógio.
+ * Re-exported so existing callers keep importing the predicate from here.
  */
-export const dealActiveSql = (today: string) =>
-  sql`(${deals.snoozedUntil} is null or ${deals.snoozedUntil} <= ${today}::date)`;
+export { dealActiveSql } from './deal-active';
 
 /**
  * Postpones an open deal until `until` (replaces the date if already postponed)

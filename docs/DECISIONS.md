@@ -647,6 +647,8 @@ Consequências:
 - `BoardCard.snoozedUntil` e `getDealDetail().deal.snoozedUntil` já são expostos, mas o quadro ainda não filtra; linhas de negociação em MCP e REST ganham dois campos anuláveis (aditivo).
 - Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o `stalled` das 07:00 cria "Destravar negociação" na hora. O lembrete "Retomar negociação" é do #61 e nasce na própria rotina diária, antes do primeiro `followups` do dia, o que o impede (há um lembrete aberto). Até o #61 entrar, o efeito é aceito.
 - ~~Lembretes existentes não são recalculados ao adiar.~~ Superseded by "Postponing a deal moves its open reminders" (#56) below: postponing now moves them.
+- O painel (#57) aplica o predicado: ver "Postponed deals in the dashboard".
+- The board filtering landed in #58 (see "Funnel board: hiding and showing postponed deals (#58)").
 
 ## Postponing a deal moves its open reminders (03/12/2026)
 
@@ -667,6 +669,38 @@ Decision (`snoozeDeal`, one transaction, no schema change):
 
 Consequences: one extra `UPDATE` per moved reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.
 
+## Postponed deals in the dashboard (03/12/2026)
+
+Context: a postponed deal (#55) stays `open`, so the dashboard kept counting it in "Valor em aberto", in the funnel bars and, through reminders linked to it, in the follow-up bands (#57, part of #54). Only `kpis`, `funnel` and `followups` read open deals; `distributions`, `bestNext`, `alerts` and `recentActivity` work from leads, the queue, Places usage and Google sync.
+
+Decision:
+
+1. **Off by default.** `DashboardFilters.includeSnoozed?: boolean`. Unset or `false`, the "open now" deal metrics count only active open deals, using the single predicate `dealActiveSql(today)` with `today = spYmd(now)` (a deal whose resume date is today or earlier counts again, even if `resume-deals` has not run). Won and lost deals are never affected.
+2. **Funnel conversion is unchanged.** `reached` and `toNext` are a cohort of deals created in the period and measure how far each deal progressed; postponing does not undo that. Only the per-stage bars (count and R$ of open deals) skip postponed deals.
+3. **Follow-ups.** With the filter off, a reminder is left out of the counts and lists when its `deal_id` points to an open deal that is not active (`not exists`). Reminders without a deal, or linked to won, lost or active deals, still show. `/lembretes` is not changed.
+4. **Surfaces.** A URL-backed checkbox "Incluir negociações adiadas" (`includeSnoozed=true`, dropped from the URL when off) and `include_snoozed` (boolean, default `false`) in `crm_dashboard_summary`. There is no REST dashboard route. `crm_dashboard_summary` still ignores niche and region (pre-existing, out of scope).
+5. `hasOpenDeal`, the unique-open-deal rule and the stage-archiving checks are untouched: a postponed deal is still an open deal.
+
+Consequences: the default numbers of the dashboard and of `crm_dashboard_summary` drop when deals are postponed; `include_snoozed: true` restores the previous behavior.
+
+## Funnel board: hiding and showing postponed deals (#58)
+
+Context: after #55 the board still showed every open deal, postponed or not. #58 hides the postponed ones by default and styles them when shown.
+
+Decision:
+
+1. **Service option.** `listBoard(db, { includeSnoozed?, today? })`; `includeSnoozed` defaults to `false` and `today` to `spYmd(new Date())` (tests inject it). Without it, `dealActiveSql(today)` is applied to the open-cards query and to the per-stage totals, so counts and sums follow the toggle. `BoardCard` gains `snoozed` (`!isDealActive`), and `listBoard` returns `snoozedCount` (open postponed deals in non-archived stages, whatever the toggle). A deal whose resume date is today is active and never hidden, even if the daily job has not cleared it.
+2. **URL parameter `?snoozed=true`.** English, like the existing `deal` parameter (the issue suggested `?adiadas=1`). Parsed with nuqs `parseAsBoolean.withDefault(false)` on the client and `createLoader` on the server (`src/lib/funnel/board-filters.ts`); invalid values fall back to `false` and turning the switch off removes the parameter. Opening a deal builds the URL from the current search params, so the toggle survives opening and closing the drawer.
+3. **Switch.** A `role="switch"` button with `aria-checked`, the visible label "Mostrar adiadas" and a 44 px target, always rendered next to the page title so the layout does not shift.
+4. **Card marker.** Dashed `--snoozed` border, `CalendarClock` icon and "Adiada até dd/mm" (`dd/mm/aaaa` when the year differs from today's), formatted from the `YYYY-MM-DD` string without `Date`. Two new tokens, `--snoozed` and `--snoozed-text`, in both themes with a unit contrast test.
+5. **Empty state.** The full-board empty state shows only when there are no cards, no counts and `snoozedCount === 0`; if every deal is postponed and the toggle is off, the columns show their own "Nenhuma negociação".
+6. **Moving.** Moving a postponed deal between open stages keeps the postponement (`moveTx` never touches the snooze fields). Positions computed from visible neighbors stay valid with fractional keys.
+
+Consequences:
+
+- Hidden cards may reappear between visible ones when the switch is turned on.
+- `today` is computed on the server and passed down, so the client never uses its own timezone.
+
 ## Deal postpone UI (03/12/2026)
 
 Context: #59 (part of #54) adds the UI over `snoozeDeal`/`unsnoozeDeal`. The issue asked for pt-BR SPEC text; AGENTS.md requires English for docs, so the SPEC bullet is in English with the UI labels quoted in pt-BR (as in #56).
@@ -679,8 +713,8 @@ Decision:
 4. **Quick choices.** "Em 1 semana" (+7 calendar days), "Em 1 mês" and "Em 3 meses" (same day, clamped to the month's last day). They fill the field and do not submit. Calendar days, since the service already handles non-business resume dates (#56, item 3).
 5. **Actor `user`** for both actions.
 6. **Toasts.** Snooze: `Negociação adiada até {date}. {n}` with "Nenhum lembrete movido." / "1 lembrete movido." / "{n} lembretes movidos."; reactivate: "Negociação reativada."; errors show the action's message. "Alterar data" uses the snooze toast.
-7. **Date display.** `dd/mm` in the current São Paulo year, `dd/mm/aaaa` otherwise (`formatResumeDate`), since the date can be a year ahead.
+7. **Date display.** `dd/mm` in the current São Paulo year, `dd/mm/aaaa` otherwise (`formatResumeDate` in `src/lib/format.ts`, shared with the board cards of #58), since the date can be a year ahead.
 8. **Reactivate asks nothing**: no dialog, reminders stay (#56, item 10).
-9. **Focus.** After a successful action the view swaps, so a "just acted" ref restores focus: to "Alterar data" after postponing, to "Adiar negociação" after reactivating. Esc/cancel relies on the native `<dialog>` returning focus to its trigger.
+9. **Focus.** After a successful action the view swaps, so a "just acted" ref restores focus: to "Alterar data" after postponing, to "Adiar negociação" after reactivating. Closing the dialog (Esc, Cancel, ✕ or the backdrop) gives focus back to its trigger: the form unmounts instead of calling `dialog.close()`, so an effect does it. The form is a child that mounts on each open, so a canceled draft never comes back.
 
 Consequences: no schema change. `Field` now accepts a `ref` (typed with `ComponentProps<'input'>`) so the dialog can focus the date input.
