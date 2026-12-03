@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, like } from 'drizzle-orm';
+import { and, eq, inArray, like } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { type FollowupEvent, planFollowups, type RuleRow } from '@/lib/followups/engine';
@@ -65,9 +65,11 @@ export async function businessCalendar(
 
 /**
  * Motor de follow-ups (SPEC 11): na mesma transação do evento, cancela
- * lembretes (cancel_on e cadência substituída) e cria os novos, com
- * `dedupe_key` (reaplicar não duplica). Devolve os ids criados. Eventos da
- * importação e leads "Não contatar" não geram nada. `replay` (job) só cria.
+ * lembretes (cancel_on e, em eventos de negociação, cadência substituída) e
+ * cria os novos, com `dedupe_key` (reaplicar não duplica). Em interações, se
+ * sobrar lembrete aberto de qualquer origem, não cria nada. Devolve os ids
+ * criados. Eventos da importação e leads "Não contatar" não geram nada.
+ * `replay` (job) só cria.
  */
 export async function applyRules(
   tx: Db,
@@ -119,9 +121,7 @@ export async function applyRules(
   const open = await tx
     .select({ id: reminders.id, ruleId: reminders.ruleId, dealId: reminders.dealId })
     .from(reminders)
-    .where(
-      and(eq(reminders.leadId, lead.id), eq(reminders.status, 'open'), isNotNull(reminders.ruleId)),
-    );
+    .where(and(eq(reminders.leadId, lead.id), eq(reminders.status, 'open')));
   const keys = await tx
     .select({ k: reminders.dedupeKey })
     .from(reminders)
