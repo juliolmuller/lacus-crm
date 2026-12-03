@@ -19,6 +19,7 @@ import { logUsage, usageToday } from '@/lib/services/api-usage';
 import { audit } from '@/lib/services/audit';
 import { getCatalog } from '@/lib/services/catalog';
 import { getDashboard } from '@/lib/services/dashboard';
+import { snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import {
   createDeal,
   lockDeal,
@@ -829,6 +830,29 @@ export const apiUsageLog = op({
   run: (a, { db }) => logUsage(db, a),
 });
 
+export const snoozeDealOp = op({
+  name: 'crm_snooze_deal',
+  description:
+    'Adia uma negociação aberta até `resume_on` (AAAA-MM-DD, depois de hoje e no máximo daqui a um ano). Até essa data a negociação sai das métricas e da visão padrão do funil, mas continua aberta na mesma etapa. Os lembretes abertos dela são remarcados mantendo a distância em dias úteis; a resposta traz a negociação (snoozedUntil) e remindersMoved. Se já estiver adiada, troca a data. Negociação ganha ou perdida devolve conflict. Não move a negociação nem muda o status do lead.',
+  scopes: ['write'],
+  input: z.object({
+    dealId: id,
+    resume_on: z.iso
+      .date()
+      .describe('Data de retomada, AAAA-MM-DD (São Paulo), depois de hoje e até um ano à frente'),
+  }),
+  run: (a, { db, actor }) => snoozeDeal(db, { actor, dealId: a.dealId, until: a.resume_on }),
+});
+
+export const unsnoozeDealOp = op({
+  name: 'crm_unsnooze_deal',
+  description:
+    'Reativa agora uma negociação adiada: ela volta às métricas e à visão padrão do funil. Os lembretes não são remarcados. Se a negociação não está adiada, devolve-a sem mudanças.',
+  scopes: ['write'],
+  input: z.object({ dealId: id }),
+  run: (a, { db, actor }) => unsnoozeDeal(db, { actor, dealId: a.dealId }),
+});
+
 export const ALL_OPS = [
   searchLeads,
   getLeadFull,
@@ -840,6 +864,8 @@ export const ALL_OPS = [
   createDealOp,
   updateDealOp,
   moveDealOp,
+  snoozeDealOp,
+  unsnoozeDealOp,
   listRemindersOp,
   createReminderOp,
   completeReminderOp,

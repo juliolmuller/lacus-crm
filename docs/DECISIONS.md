@@ -734,3 +734,17 @@ Decision:
 7. **Stats and audit.** `resumeDueDeals` returns `{ deals, reminders }`, so `stats.resumed` in the job response becomes that object. The `unsnooze` audit diff gains `reminderCreated`: `{ until, reason: 'due', reminderCreated }`.
 
 Consequences: no schema change. On the resume day, reminders moved there by #56 show next to the resume item until the job clears `snoozed_until`. The item has its own style (dashed `--snoozed` border, `CalendarClock`, text "Retomar negociação" and the date) with the actions "Abrir negociação" and "Reativar agora".
+
+## Deal postponement over MCP (03/12/2026)
+
+Context: #60 (part of #54) exposes `snoozeDeal`/`unsnoozeDeal` as MCP tools. The issue asked for pt-BR docs; AGENTS.md requires English for docs and wins.
+
+Decision:
+
+1. **Tools.** `crm_snooze_deal` (`dealId`, `resume_on`) and `crm_unsnooze_deal` (`dealId`), both `write`, not exposed on `/api/mcp/prospecting`. They are thin adapters: the services already run their own transaction and audit with the caller as actor, so the ops add neither. There are still no REST routes for deals.
+2. **Validation split.** `resume_on` is `z.iso.date()` (malformed → `validation_error` with path `resume_on`); the relative rules (after today, at most one year ahead) stay in the service, the single source of truth with the same pt-BR messages the UI uses.
+3. **`INVALID_DATE` → `validation_error`** in `toApiError` (422) instead of the `conflict` fallthrough: a bad date is bad input, not a state conflict. Only `snoozeDeal` throws it. `NOT_OPEN` stays `conflict`, `NOT_FOUND` stays `not_found`.
+4. **Shapes.** Snooze returns `{ deal, remindersMoved }`; unsnooze returns the deal row and, on a deal that is not postponed, returns it unchanged without an audit entry (idempotent, not an error).
+5. **Visibility.** `crm_get_lead`, `crm_create_deal` and `crm_move_deal` already return the full deal row, so `snoozedUntil`/`snoozedAt` show up with no payload change; tests cover it.
+
+Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Google Calendar through the existing `syncAfterWrite` for `write` ops.
