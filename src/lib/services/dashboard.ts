@@ -97,11 +97,11 @@ const includedInPeriod = (w: ReturnType<typeof windowOf>): SQL<unknown> | undefi
 const CONTACT = sql`${interactions.type} not in ('note', 'system')`;
 
 /**
- * KPIs. Fluxo (novos, abordados, respostas, ganho) respeita o período; estado
- * (valor em aberto, score médio) é o retrato de agora. Taxa de resposta = leads
- * abordados que também responderam ÷ leads abordados, contando só interações do
- * período. "Valor em aberto" counts only active open deals unless
- * `includeSnoozed` is set.
+ * KPIs. Flow metrics (new, approached, replies, won) respect the period; state
+ * metrics (open value, average score) are a snapshot of now. Response rate =
+ * approached leads that also replied ÷ approached leads, counting only
+ * interactions in the period. "Valor em aberto" counts only active open deals
+ * unless `includeSnoozed` is set.
  */
 export async function kpis(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);
@@ -164,9 +164,9 @@ export async function kpis(db: Db, f: DashboardFilters, now = new Date()) {
 }
 
 /**
- * Lembretes abertos em 3 faixas (atrasados, resto de hoje, próximos 7 dias),
- * até 8 por faixa. Unless `includeSnoozed` is set, reminders linked to a
- * postponed open deal are left out.
+ * Open reminders in 3 bands (overdue, rest of today, next 7 days), up to 8 per
+ * band. Unless `includeSnoozed` is set, reminders linked to a postponed open
+ * deal are left out.
  */
 export async function followups(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);
@@ -226,13 +226,14 @@ export async function followups(db: Db, f: DashboardFilters, now = new Date()) {
 }
 
 /**
- * Barras por etapa (deals abertos agora; ganho e perdido só do período) e
- * conversão entre etapas consecutivas do caminho (abertas + ganho). "Chegou à
- * etapa N" = o deal passou por N ou por qualquer etapa seguinte (o histórico ou
- * a etapa atual), então pular etapa não infla a taxa e ela nunca passa de 100%.
- * Perdido não é etapa do caminho: o deal conta até onde chegou. Coorte = deals
- * criados no período. The per-stage bars skip postponed open deals unless
- * `includeSnoozed` is set; conversion (`reached`/`toNext`) is unaffected.
+ * Per-stage bars (deals open now; won and lost only within the period) and
+ * conversion between consecutive stages of the path (open stages + won).
+ * "Reached stage N" = the deal went through N or any later stage (history or
+ * current stage), so skipping a stage does not inflate the rate and it never
+ * exceeds 100%. Lost is not a stage of the path: the deal counts up to where it
+ * got. Cohort = deals created in the period. The per-stage bars skip postponed
+ * open deals unless `includeSnoozed` is set; conversion (`reached`/`toNext`) is
+ * unaffected.
  */
 export async function funnel(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);

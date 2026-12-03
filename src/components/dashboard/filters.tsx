@@ -8,8 +8,8 @@ import { dashboardSearchParams, periodLabel, PERIODS } from '@/lib/dashboard/fil
 import { cn } from '@/lib/utils';
 
 /**
- * Período, nicho e região na URL (nuqs): trocar um refaz as agregações no
- * servidor.
+ * Period, niche, region and the "include postponed deals" toggle, all in the
+ * URL (nuqs): changing one recomputes the aggregations on the server.
  */
 export function DashboardFilters({
   niches,

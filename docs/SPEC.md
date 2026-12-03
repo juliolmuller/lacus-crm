@@ -258,7 +258,7 @@ Confirme o caminho exato da callback na doc do Better Auth.
 
 ### 6.1 Dashboard (`/`)
 
-Filtro de período (7/30/90 dias/tudo) e filtros por nicho e região, mais o seletor "Incluir negociações adiadas" (desligado por padrão, na URL como `includeSnoozed=true`). Negociações adiadas (and the reminders linked to them) are left out of "Valor em aberto", of the funnel bars and of the follow-up bands unless that toggle is on; funnel conversion is unchanged. Agregações em poucas queries SQL no servidor, sem N+1.
+Period filter (7/30/90 days/all) and niche and region filters, plus the "Incluir negociações adiadas" toggle (off by default, in the URL as `includeSnoozed=true`). Postponed deals (and the reminders linked to them) are left out of "Valor em aberto", of the funnel bars and of the follow-up bands unless that toggle is on; funnel conversion is unchanged. Aggregations run in a few SQL queries on the server, no N+1.
 
 | Bloco             | Definição                                                                                                                                                                                                                                                                                                                             |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
