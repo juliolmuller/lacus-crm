@@ -189,7 +189,7 @@ Pedido do Júlio: usar Bun, como no repo `lacus.solutions`. Sem mudança de comp
 5. **Scripts de ciclo de vida**: o Bun não roda postinstall de dependências fora de `trustedDependencies`. Só `@swc/core` foi bloqueado, igual ao antigo `allowBuilds: false`; `esbuild` e `sharp` funcionam.
 6. **Perdido na troca**: o `minimumReleaseAge` do pnpm 12 (atraso para pacotes recém-publicados). O Bun tem equivalente em `bunfig.toml`, mas não foi configurado; avaliar se quiser a proteção de volta.
 7. **Husky e CI**: hooks usam `bunx lint-staged`, `bunx commitlint` e `bun run check`; o CI usa `oven-sh/setup-bun` (1.4.4) mais `setup-node` 24 e `bun install --frozen-lockfile`.
-8. **Vercel**: detecta o `bun.lock` e instala com `bun install`; o build do Next continua em Node 24.
+8. **Vercel**: detecta o `bun.lock` e instala com `bun install`; o build do Next continua em Node 24 (superseded 03/12/2026: Node 26, see "Node 26 and semantic-release 26").
 
 ## Configurações espelhadas do juliolmuller.com (23/11/2026)
 
@@ -200,7 +200,7 @@ Pedido do Júlio: usar no CRM as mesmas configurações de repositório, Git flo
 3. **Commits e hooks**: commitlint só com `@commitlint/config-conventional` (sai o tipo `ai` do D6), lint-staged no `package.json` só para JS/TS (`eslint --max-warnings=0 --fix`), `pre-push` roda `bun run typecheck`.
 4. **Git flow**: `main` é produção e `next` é a branch de integração. CI (`ci.yml`) roda em push para `main` e `next`, mais um job de `bun audit`. Dependabot abre PRs semanais agrupados contra `next`. `release.yml` roda o semantic-release em `main` (`.releaserc`): tag e release no GitHub. Como no `podcastr`, o `package.json` fica com `"version": "auto"` e o release não commita nada; a versão vive só nas tags.
 5. **Claude no GitHub**: `claude-issue.yml` (label `@claude` ou `@claude:next` numa issue: planeja, pergunta se precisar, implementa e abre o PR), `claude-review.yml` (revisa PRs do dono ou do `claude[bot]` com a label `@claude`), `claude-unblock.yml` (libera issues bloqueadas por dependências) e `pr-author-assign.yml`. Textos para o dono em português (amended 25/11/2026: the issue and implementation agents now write in English, and the flow gained phases and a separate publish job; see "Claude issue: phases and split publishing"). As verificações do implementer são `lint`, `typecheck`, `test` e `test:int`, com Postgres no job. Precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN` e do app Claude no repositório.
-6. **Repositório**: `CODEOWNERS`, `.gitattributes` (LF, com `*.csv -text` para os fixtures com CRLF ficarem byte a byte), `.nvmrc` (24), `AGENTS.md` como guia dos agentes e `CLAUDE.md` apontando para ele.
+6. **Repositório**: `CODEOWNERS`, `.gitattributes` (LF, com `*.csv -text` para os fixtures com CRLF ficarem byte a byte), `.nvmrc` (24) (superseded 03/12/2026: 26, see "Node 26 and semantic-release 26"), `AGENTS.md` como guia dos agentes e `CLAUDE.md` apontando para ele.
 
 ## Diagnóstico de leads pelo MCP (23/11/2026)
 
@@ -732,3 +732,16 @@ Decision:
 5. **Visibility.** `crm_get_lead`, `crm_create_deal` and `crm_move_deal` already return the full deal row, so `snoozedUntil`/`snoozedAt` show up with no payload change; tests cover it.
 
 Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Google Calendar through the existing `syncAfterWrite` for `write` ops.
+
+## Node 26 and semantic-release 26 (03/12/2026)
+
+**Context.** Issue #77. Node 26 is the current LTS and `semantic-release@26` requires Node `>=26.13` (latest 26.x at the time: 26.14.0). Until now nothing in the repo pinned Vercel's Node version; it was a dashboard setting only.
+
+**Decision.**
+
+1. `.nvmrc` is `26` and stays the single CI source: `ci.yml`, `release.yml` and `claude-issue.yml` read it through `node-version-file`, so no workflow was edited.
+2. `package.json` gets `engines.node: "26.x"`. It pins Vercel (which only reads the major and runs the latest patch) and makes local installs warn on older Node. `26.x` rather than `>=26.13`: it pins the major without an open upper bound, and `semantic-release` checks its own `>=26.13` at runtime.
+3. `semantic-release` goes to `^26.0.1`; the `@semantic-release/*` plugins and `.releaserc` are unchanged (all accept Node 26).
+4. The release job needs no change. The v26 breaking changes are Node `>=26.13`, the bundled npm CLI v12 (only used by `@semantic-release/npm`, which is not used here) and a new check that the local branch matches the remote. The job runs on `push` to `main`, and `actions/checkout` checks out `main` at the pushed SHA, so they match; if another push lands during the run, the release is skipped, which is the desired behavior. semantic-release already unshallows the default shallow clone.
+
+**Consequences.** Vercel builds and functions move to Node 26 on the next deploy; the owner confirms the Node.js Version shown in the Vercel project after that deployment. The `@types/node ^26` typings now match the runtime.

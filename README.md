@@ -8,7 +8,7 @@ Especificação em `docs/SPEC.md`; decisões e desvios por fase em `docs/DECISIO
 
 ## Requisitos
 
-Node 24, Bun 1.4 e Docker (Postgres 17 local).
+Node 26, Bun 1.4 e Docker (Postgres 17 local).
 
 ## Rodando localmente
 
