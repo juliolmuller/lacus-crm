@@ -19,7 +19,14 @@ import { logUsage, usageToday } from '@/lib/services/api-usage';
 import { audit } from '@/lib/services/audit';
 import { getCatalog } from '@/lib/services/catalog';
 import { getDashboard } from '@/lib/services/dashboard';
-import { createDeal, loseDeal, moveDeal, winDeal } from '@/lib/services/deals';
+import {
+  createDeal,
+  DealError,
+  loseDeal,
+  moveDeal,
+  updateDeal,
+  winDeal,
+} from '@/lib/services/deals';
 import { saveDiagnosis } from '@/lib/services/diagnosis';
 import { getSetting } from '@/lib/services/followup-settings';
 import { logInteraction } from '@/lib/services/interactions';
@@ -33,6 +40,7 @@ import {
   snoozeReminder,
 } from '@/lib/services/reminders';
 import { upsertLeads } from '@/lib/services/upsert-leads';
+import { dealValueInput, toDealValue } from '@/lib/validation/deal-value';
 import { upsertInput } from '@/lib/validation/upsert';
 
 import { ApiError } from './errors';
@@ -577,12 +585,16 @@ export const createDealOp = op({
   input: z.object({
     leadId: id,
     title: z.string().optional(),
-    value: z.string().nullable().optional(),
+    value: dealValueInput.optional(),
     stageKey: z.string().optional(),
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
-      const d = await createDeal(tx, { ...a, source: 'mcp' });
+      const d = await createDeal(tx, {
+        ...a,
+        value: a.value === undefined ? undefined : toDealValue(a.value),
+        source: 'mcp',
+      });
 
       await audit(tx, {
         entity: 'deal',
@@ -590,6 +602,38 @@ export const createDealOp = op({
         action: 'create',
         actor,
         diff: { leadId: a.leadId },
+      });
+
+      return d;
+    });
+  },
+});
+
+export const updateDealOp = op({
+  name: 'crm_update_deal',
+  description:
+    'Altera o valor (R$) de uma negociação em qualquer situação (aberta, ganha ou perdida). value em reais, com ponto como separador decimal e sem separador de milhar (ex.: 1500 ou "1500.50"); null limpa o valor. Não move a negociação nem muda o status do lead.',
+  scopes: ['write'],
+  input: z.object({ dealId: id, value: dealValueInput }),
+  async run(a, { db, actor }) {
+    return db.transaction(async (tx) => {
+      const [prev] = await tx
+        .select({ value: deals.value })
+        .from(deals)
+        .where(eq(deals.id, a.dealId))
+        .for('update');
+
+      if (!prev) throw new DealError('NOT_FOUND', 'Negociação não encontrada.');
+
+      const value = toDealValue(a.value);
+      const d = await updateDeal(tx, a.dealId, { value });
+
+      await audit(tx, {
+        entity: 'deal',
+        entityId: a.dealId,
+        action: 'update',
+        actor,
+        diff: { value: { from: prev.value, to: value } },
       });
 
       return d;
@@ -795,6 +839,7 @@ export const ALL_OPS = [
   setDnc,
   logInteractionOp,
   createDealOp,
+  updateDealOp,
   moveDealOp,
   listRemindersOp,
   createReminderOp,
