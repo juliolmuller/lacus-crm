@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { applyStageLeadStatusAction, moveDealAction } from '@/app/(app)/funil/actions';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney } from '@/lib/format';
+import { useRefreshOnFocus } from '@/lib/hooks/use-refresh-on-focus';
 import { type BoardCard, type BoardStage } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
 
@@ -211,12 +212,14 @@ function Column({
 export function FunnelBoard({
   stages,
   cards,
+  drawerOpen = false,
 }: {
   cards: BoardCard[];
+  drawerOpen?: boolean;
   stages: Stage[];
 }): React.JSX.Element {
   const router = useRouter();
-  const { ask, dialog: statusDialog } = useStageLeadStatusConfirm();
+  const { ask, dialog: statusDialog, open: statusOpen } = useStageLeadStatusConfirm();
   const byId = new Map(cards.map((c) => [c.id, c]));
   const stageById = new Map(stages.map((s) => [colId(s.id), s]));
   const [cols, setCols] = useState<Cols>(() => group(stages, cards));
@@ -235,6 +238,11 @@ export function FunnelBoard({
   const [active, setActive] = useState<null | string>(null);
   const [closing, setClosing] = useState<Closing | null>(null);
   const [current, setCurrent] = useState(0);
+
+  useRefreshOnFocus({
+    busy: active !== null || saving > 0 || closing !== null || statusOpen || drawerOpen,
+  });
+
   const snapshotRef = useRef<Cols>(cols);
   const lastDragRef = useRef(0);
   const scrollerRef = useRef<HTMLDivElement>(null);

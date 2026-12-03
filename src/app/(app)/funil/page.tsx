@@ -32,7 +32,7 @@ export default async function Page({
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h1 className="text-page">Funil</h1>
-      <FunnelBoard stages={stages} cards={cards} />
+      <FunnelBoard stages={stages} cards={cards} drawerOpen={typeof deal === 'string'} />
       {typeof deal === 'string' && (
         <Suspense>
           <Drawer id={deal} />
