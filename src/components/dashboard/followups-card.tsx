@@ -7,7 +7,7 @@ import { type FollowupItem } from '@/lib/dashboard/followup-items';
 import { Empty, Panel } from './panel';
 import { ResumeDealItem } from './resume-deal-item';
 
-interface Band {
+export interface Band {
   /**
    * Reminders plus resume items.
    */

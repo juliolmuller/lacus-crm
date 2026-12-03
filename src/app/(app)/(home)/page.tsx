@@ -7,7 +7,7 @@ import { DashboardAlerts } from '@/components/dashboard/alerts';
 import { BestNextCard } from '@/components/dashboard/best-next';
 import { DistributionsCard } from '@/components/dashboard/distributions-card';
 import { DashboardFilters } from '@/components/dashboard/filters';
-import { FollowupsCard } from '@/components/dashboard/followups-card';
+import { type Band, FollowupsCard } from '@/components/dashboard/followups-card';
 import { FunnelCard } from '@/components/dashboard/funnel-card';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { Empty, Panel } from '@/components/dashboard/panel';
@@ -17,7 +17,7 @@ import { rowToView } from '@/components/reminders/view';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { parseDashboardFilters, periodLabel } from '@/lib/dashboard/filters';
-import { type FollowupItem, mergeFollowupItems } from '@/lib/dashboard/followup-items';
+import { mergeFollowupItems } from '@/lib/dashboard/followup-items';
 import { getDb, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { formatMoney, formatPercent } from '@/lib/format';
@@ -71,18 +71,7 @@ export default async function Page({
   const links = await whatsappLinks(db, allRows, now);
   const view = (rows: typeof allRows): ReminderView[] =>
     rows.map((r) => rowToView(r, now, links.get(r.id) ?? null));
-  const band = (
-    id: 'next7' | 'overdue' | 'today',
-    title: string,
-    tab: string,
-  ): {
-    count: number;
-    id: string;
-    items: FollowupItem[];
-    reminderCount: number;
-    tab: string;
-    title: string;
-  } => ({
+  const band = (id: 'next7' | 'overdue' | 'today', title: string, tab: string): Band => ({
     id,
     title,
     tab,

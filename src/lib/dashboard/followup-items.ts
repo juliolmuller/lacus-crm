@@ -1,16 +1,12 @@
 import { type ReminderView } from '@/components/reminders/reminder-item';
 import { spDateTime } from '@/lib/followups/business-days';
+import { type ResumingDeal } from '@/lib/services/dashboard';
 
-export interface ResumeDealView {
-  dealId: string;
-  dealTitle: string;
-  leadId: string;
-  leadName: string;
-  /**
-   * Resume date, "YYYY-MM-DD" (São Paulo).
-   */
-  resumeOn: string;
-}
+/**
+ * A resuming deal as the home card shows it (`resumeOn` is "YYYY-MM-DD", São
+ * Paulo).
+ */
+export type ResumeDealView = ResumingDeal;
 
 export type FollowupItem =
   { deal: ResumeDealView; kind: 'resume' } | { kind: 'reminder'; reminder: ReminderView };
@@ -27,12 +23,12 @@ export function mergeFollowupItems(
 ): FollowupItem[] {
   const keyed: Array<{ item: FollowupItem; order: number; t: number }> = [
     ...resumes.map((deal, i) => ({
-      item: { kind: 'resume', deal } as FollowupItem,
+      item: { kind: 'resume' as const, deal },
       t: spDateTime(deal.resumeOn, '00:00').getTime(),
       order: i,
     })),
     ...reminders.map((reminder, i) => ({
-      item: { kind: 'reminder', reminder } as FollowupItem,
+      item: { kind: 'reminder' as const, reminder },
       t: Date.parse(reminder.dueAt),
       order: resumes.length + i,
     })),

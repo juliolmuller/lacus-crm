@@ -101,7 +101,7 @@ Passo a passo completo em `docs/GOOGLE.md`. Resumo do que fazer para produção:
 
 ## 6. Schedule dos follow-ups
 
-O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`), o cron diário de reserva do mesmo job (`0 10 * * *`, UTC) e o cron diário `resume-deals` (`0 6 * * *`, UTC, `GET /api/jobs/resume-deals`). The `resume-deals` job resumes the postponed deals whose date has arrived and creates one "Retomar negociação" reminder (09:00 that day) for each resumed deal without an open reminder; the date has day granularity, and Hobby runs the cron up to ~59 min late, still before 07:00 in São Paulo. Depois do primeiro deploy:
+`vercel.json` already declares the `followups-hourly` Schedule (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`), the daily fallback cron of the same job (`0 10 * * *`, UTC) and the daily `resume-deals` cron (`0 6 * * *`, UTC, `GET /api/jobs/resume-deals`). The `resume-deals` job resumes the postponed deals whose date has arrived and creates one "Retomar negociação" reminder (09:00 that day) for each resumed deal without an open reminder; the date has day granularity, and Hobby runs the cron up to ~59 min late, still before 07:00 in São Paulo. After the first deploy:
 
 1. Projeto > **Settings > Cron Jobs / Schedules**: confirme que o Schedule aparece e está **ativo** (conferido em 21/11/2026 com `vercel schedules ls`: `followups-hourly`, estado `active`).
 2. Teste à mão (usa `CRON_SECRET` ou um PAT com `write`):
