@@ -13,7 +13,7 @@ import {
 } from '@/lib/services/calendar-sync';
 import { createDeal, moveDeal, winDeal } from '@/lib/services/deals';
 import { logInteraction } from '@/lib/services/interactions';
-import { runFollowupsJob } from '@/lib/services/jobs';
+import { runFollowupsJob, runResumeDealsJob } from '@/lib/services/jobs';
 import { setDoNotContact } from '@/lib/services/leads';
 import {
   cancelReminder,
@@ -525,6 +525,30 @@ describe('job de follow-ups', () => {
       await tx.delete(reminders).where(eq(reminders.leadId, lead.id));
       await runFollowupsJob(tx, ctx(), { executionId: 'c', now });
       expect(await rems()).toHaveLength(0);
+    }));
+
+  it('does not create "Destravar negociação" for a long-postponed deal after resume-deals', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+
+      await tx
+        .update(deals)
+        .set({
+          stageEnteredAt: new Date('2026-10-30T15:00:00Z'),
+          snoozedUntil: '2026-11-17',
+          snoozedAt: new Date('2026-10-31T15:00:00Z'),
+        })
+        .where(eq(deals.id, deal.id));
+      await runResumeDealsJob(tx, { now: new Date('2026-11-17T06:00:00Z') });
+
+      const r = await runFollowupsJob(tx, ctx(), {
+        executionId: 'rs',
+        now: new Date('2026-11-17T15:00:00Z'),
+      });
+
+      expect(r.duplicate === false && r.stats.stalled).toBe(0);
+      expect((await rems()).map((x) => x.title)).toEqual(['Retomar negociação']);
     }));
 
   it('o job horário não limpa o adiamento (isso é do job diário resume-deals)', () =>

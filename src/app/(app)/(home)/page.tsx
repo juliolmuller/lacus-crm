@@ -17,10 +17,12 @@ import { rowToView } from '@/components/reminders/view';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { parseDashboardFilters, periodLabel } from '@/lib/dashboard/filters';
+import { type FollowupItem, mergeFollowupItems } from '@/lib/dashboard/followup-items';
 import { getDb, schema } from '@/lib/db';
+import { spYmd } from '@/lib/followups/business-days';
 import { formatMoney, formatPercent } from '@/lib/format';
 import { getCatalog } from '@/lib/services/catalog';
-import { getDashboard } from '@/lib/services/dashboard';
+import { getDashboard, resumingDeals } from '@/lib/services/dashboard';
 import { whatsappLinks } from '@/lib/services/reminders';
 
 export const metadata: Metadata = { title: 'Início' };
@@ -35,8 +37,9 @@ export default async function Page({
   const filters = parseDashboardFilters(await searchParams);
   const db = getDb();
   const now = new Date();
-  const [d, cat, anyLead] = await Promise.all([
+  const [d, resume, cat, anyLead] = await Promise.all([
     getDashboard(db, filters, now),
+    resumingDeals(db, filters, now),
     getCatalog(db),
     db.select({ id: schema.leads.id }).from(schema.leads).limit(1),
   ]);
@@ -68,28 +71,29 @@ export default async function Page({
   const links = await whatsappLinks(db, allRows, now);
   const view = (rows: typeof allRows): ReminderView[] =>
     rows.map((r) => rowToView(r, now, links.get(r.id) ?? null));
+  const band = (
+    id: 'next7' | 'overdue' | 'today',
+    title: string,
+    tab: string,
+  ): {
+    count: number;
+    id: string;
+    items: FollowupItem[];
+    reminderCount: number;
+    tab: string;
+    title: string;
+  } => ({
+    id,
+    title,
+    tab,
+    reminderCount: d.followups.counts[id],
+    count: d.followups.counts[id] + resume.counts[id],
+    items: mergeFollowupItems(view(d.followups[id]), resume[id]),
+  });
   const bands = [
-    {
-      id: 'overdue',
-      title: 'Atrasados',
-      count: d.followups.counts.overdue,
-      items: view(d.followups.overdue),
-      tab: 'overdue',
-    },
-    {
-      id: 'today',
-      title: 'Hoje',
-      count: d.followups.counts.today,
-      items: view(d.followups.today),
-      tab: 'today',
-    },
-    {
-      id: 'next7',
-      title: 'Próximos 7 dias',
-      count: d.followups.counts.next7,
-      items: view(d.followups.next7),
-      tab: 'upcoming',
-    },
+    band('overdue', 'Atrasados', 'overdue'),
+    band('today', 'Hoje', 'today'),
+    band('next7', 'Próximos 7 dias', 'upcoming'),
   ];
 
   return (
@@ -129,7 +133,7 @@ export default async function Page({
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <FollowupsCard bands={bands} />
+          <FollowupsCard bands={bands} today={spYmd(now)} />
         </div>
         <div className="min-w-0 lg:col-span-4">
           <BestNextCard leads={d.bestNext} />

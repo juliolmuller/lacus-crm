@@ -130,6 +130,25 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: home with a resume item in the ${theme} theme`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Retomada ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await query(
+        "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 2, snoozed_at = now() where id = $1",
+        [lead!.dealId],
+      );
+      await open(page, theme, '/?period=all', 'Início');
+      await expect(page.getByTestId('resume-deal').first()).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+
   test(`axe: menu "Mover para…" aberto no funil e no design system no tema ${theme}`, async ({
     page,
   }) => {

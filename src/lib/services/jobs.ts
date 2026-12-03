@@ -192,11 +192,12 @@ export function runFollowupsJob(db: Db, ctx: SyncContext, opts: JobOpts = {}) {
 }
 
 /**
- * Job `resume-deals`, uma vez por dia (06:00 UTC, 03:00 em São Paulo): reativa
- * as negociações adiadas cuja data de retomada chegou. A data tem granularidade
- * de dia; a visão "ativa" já vale desde o início do dia (`dealActiveSql`),
- * então este job só limpa o adiamento e audita. Mesma idempotência do
- * `followups`.
+ * Job `resume-deals`, once a day (06:00 UTC, 03:00 in São Paulo): resumes the
+ * postponed deals whose resume date has arrived. The date has day granularity
+ * and the "active" view already holds from the start of the day
+ * (`dealActiveSql`), so the job clears the postponement, audits it and creates
+ * a "Retomar negociação" reminder for each resumed deal without an open one.
+ * `stats.resumed` is `{ deals, reminders }`. Same idempotency as `followups`.
  */
 export function runResumeDealsJob(db: Db, opts: JobOpts = {}) {
   return runJob(db, 'resume-deals', opts, async (step, now) => {

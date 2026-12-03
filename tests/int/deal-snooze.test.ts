@@ -386,16 +386,16 @@ describe('job diário resume-deals', () => {
       const now = new Date('2027-03-11T06:00:00Z');
       const r1 = await runResumeDealsJob(tx, { executionId: 'r1', now });
 
-      expect(r1.duplicate === false && r1.stats.resumed).toBe(1);
+      expect(r1.duplicate === false && r1.stats.resumed).toEqual({ deals: 1, reminders: 1 });
       expect(await row(a.id)).toMatchObject({ snoozedUntil: null, snoozedAt: null });
       expect(await row(b.id)).toMatchObject({ snoozedUntil: '2027-03-12' });
       expect(await audits(a.id, 'unsnooze')).toMatchObject([
-        { actor: 'job', diff: { until: '2027-03-11', reason: 'due' } },
+        { actor: 'job', diff: { until: '2027-03-11', reason: 'due', reminderCreated: true } },
       ]);
 
       const r2 = await runResumeDealsJob(tx, { executionId: 'r2', now });
 
-      expect(r2.duplicate === false && r2.stats.resumed).toBe(0);
+      expect(r2.duplicate === false && r2.stats.resumed).toEqual({ deals: 0, reminders: 0 });
       expect(await audits(a.id, 'unsnooze')).toHaveLength(1);
       expect(await runResumeDealsJob(tx, { executionId: 'r2', now })).toEqual({ duplicate: true });
     }));
@@ -414,7 +414,7 @@ describe('job diário resume-deals', () => {
       // o job de um dia falhou: o do dia 14 ainda retoma
       const r = await runResumeDealsJob(tx, { now: new Date('2027-03-14T06:00:00Z') });
 
-      expect(r.duplicate === false && r.stats.resumed).toBe(1);
+      expect(r.duplicate === false && r.stats.resumed).toEqual({ deals: 1, reminders: 1 });
       expect((await row(a.id)).snoozedUntil).toBeNull();
     }));
 
@@ -428,9 +428,126 @@ describe('job diário resume-deals', () => {
 
       const r = await runResumeDealsJob(tx, { now: new Date('2027-03-11T06:00:00Z') });
 
-      expect(r.duplicate === false && r.stats.resumed).toBe(0);
+      expect(r.duplicate === false && r.stats.resumed).toEqual({ deals: 0, reminders: 0 });
       expect((await row(a.id)).status).toBe('won');
     }));
+
+  describe('"Retomar negociação" reminder', () => {
+    const resumeRems = (tx: Db, dealId: string) =>
+      tx
+        .select()
+        .from(reminders)
+        .where(and(eq(reminders.dealId, dealId), eq(reminders.title, 'Retomar negociação')));
+
+    it('creates one open reminder at 09:00 when the deal has none, and audits it', () =>
+      inTx(async (tx) => {
+        const { deal, audits } = await world(tx);
+        const a = await deal(0);
+
+        await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+        await runResumeDealsJob(tx, { now: new Date('2027-03-11T06:00:00Z') });
+
+        expect(await resumeRems(tx, a.id)).toMatchObject([
+          {
+            status: 'open',
+            source: 'rule',
+            syncStatus: 'pending',
+            dedupeKey: `resume:${a.id}:2027-03-11`,
+            dueAt: spDateTime('2027-03-11', '09:00'),
+          },
+        ]);
+        expect((await audits(a.id, 'unsnooze'))[0]!.diff).toMatchObject({
+          reminderCreated: true,
+        });
+      }));
+
+    it('creates nothing when the deal already has an open reminder', () =>
+      inTx(async (tx) => {
+        const { deal, ls, reminder, audits } = await world(tx);
+        const a = await deal(0);
+
+        await reminder(ls[0]!.id, at('2027-03-20', '10:00'), { dealId: a.id });
+        await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+
+        const r = await runResumeDealsJob(tx, { now: new Date('2027-03-11T06:00:00Z') });
+
+        expect(r.duplicate === false && r.stats.resumed).toEqual({ deals: 1, reminders: 0 });
+        expect(await resumeRems(tx, a.id)).toHaveLength(0);
+        expect((await audits(a.id, 'unsnooze'))[0]!.diff).toMatchObject({
+          reminderCreated: false,
+        });
+      }));
+
+    it('is idempotent, including a restored resume date', () =>
+      inTx(async (tx) => {
+        const { deal, row } = await world(tx);
+        const a = await deal(0);
+        const day = new Date('2027-03-11T06:00:00Z');
+
+        await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+        await runResumeDealsJob(tx, { executionId: 'x1', now: day });
+
+        const r2 = await runResumeDealsJob(tx, { executionId: 'x2', now: day });
+
+        expect(r2.duplicate === false && r2.stats.resumed).toEqual({ deals: 0, reminders: 0 });
+        expect(await resumeRems(tx, a.id)).toHaveLength(1);
+
+        // the reminder is done, the date is restored by hand: the dedupe key blocks a duplicate
+        await tx.update(reminders).set({ status: 'done' }).where(eq(reminders.dealId, a.id));
+        await tx
+          .update(deals)
+          .set({ snoozedUntil: '2027-03-11', snoozedAt: NOW })
+          .where(eq(deals.id, a.id));
+
+        const r3 = await runResumeDealsJob(tx, { executionId: 'x3', now: day });
+
+        expect(r3.duplicate === false && r3.stats.resumed).toEqual({ deals: 1, reminders: 0 });
+        expect(await resumeRems(tx, a.id)).toHaveLength(1);
+        expect((await row(a.id)).snoozedUntil).toBeNull();
+      }));
+
+    it('recovery run: due on the run day, keyed by the cleared date', () =>
+      inTx(async (tx) => {
+        const { deal } = await world(tx);
+        const a = await deal(0);
+
+        await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+        await runResumeDealsJob(tx, { now: new Date('2027-03-14T06:00:00Z') });
+
+        expect(await resumeRems(tx, a.id)).toMatchObject([
+          {
+            dueAt: spDateTime('2027-03-14', '09:00'),
+            dedupeKey: `resume:${a.id}:2027-03-11`,
+          },
+        ]);
+      }));
+
+    it('resumes a deal of a do-not-contact lead without a reminder and without failing', () =>
+      inTx(async (tx) => {
+        const { deal, ls, row } = await world(tx);
+        const a = await deal(0);
+
+        await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+        await tx.update(leads).set({ doNotContact: true }).where(eq(leads.id, ls[0]!.id));
+
+        const r = await runResumeDealsJob(tx, { now: new Date('2027-03-11T06:00:00Z') });
+
+        expect(r.duplicate === false && r.stats.resumed).toEqual({ deals: 1, reminders: 0 });
+        expect((await row(a.id)).snoozedUntil).toBeNull();
+        expect(await resumeRems(tx, a.id)).toHaveLength(0);
+      }));
+
+    it('manual unsnoozeDeal creates no reminder', () =>
+      inTx(async (tx) => {
+        const { deal } = await world(tx);
+        const a = await deal(0);
+
+        await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+        await unsnoozeDeal(tx, { dealId: a.id, actor: 'user' });
+
+        expect(await tx.select().from(reminders).where(eq(reminders.dealId, a.id))).toHaveLength(0);
+      }));
+  });
 });
 
 describe('snoozeDeal recalculates reminders', () => {

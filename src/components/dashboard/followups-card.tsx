@@ -1,23 +1,40 @@
 import { AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 
-import { ReminderItem, type ReminderView } from '@/components/reminders/reminder-item';
+import { ReminderItem } from '@/components/reminders/reminder-item';
+import { type FollowupItem } from '@/lib/dashboard/followup-items';
 
 import { Empty, Panel } from './panel';
+import { ResumeDealItem } from './resume-deal-item';
 
 interface Band {
+  /**
+   * Reminders plus resume items.
+   */
   count: number;
   id: string;
-  items: ReminderView[];
+  items: FollowupItem[];
+  /**
+   * Reminders in the band; `/lembretes` lists only these.
+   */
+  reminderCount: number;
   tab: string;
   title: string;
 }
 
 /**
- * Atrasados (vermelho, com ícone), hoje e próximos 7 dias; Concluir e Adiar são
- * os do `/lembretes`.
+ * Overdue (red, with icon), today and next 7 days. Reminders keep the
+ * `/lembretes` actions; postponed deals about to resume show as computed items.
+ * The "Ver os N" link counts reminders only, as `/lembretes` does not list
+ * resume items.
  */
-export function FollowupsCard({ bands }: { bands: Band[] }): React.JSX.Element {
+export function FollowupsCard({
+  bands,
+  today,
+}: {
+  bands: Band[];
+  today: string;
+}): React.JSX.Element {
   const total = bands.reduce((s, b) => s + b.count, 0);
 
   return (
@@ -51,19 +68,23 @@ export function FollowupsCard({ bands }: { bands: Band[] }): React.JSX.Element {
             </h3>
             {b.items.length ? (
               <ul className="flex flex-col gap-2">
-                {b.items.map((r) => (
-                  <ReminderItem key={r.id} r={r} />
-                ))}
+                {b.items.map((it) =>
+                  it.kind === 'reminder' ? (
+                    <ReminderItem key={`r-${it.reminder.id}`} r={it.reminder} />
+                  ) : (
+                    <ResumeDealItem key={`d-${it.deal.dealId}`} d={it.deal} today={today} />
+                  ),
+                )}
               </ul>
             ) : (
               <Empty>Nada por aqui.</Empty>
             )}
-            {b.count > b.items.length && (
+            {b.reminderCount > b.items.filter((it) => it.kind === 'reminder').length && (
               <Link
                 href={`/lembretes?tab=${b.tab}`}
                 className="text-label text-primary underline-offset-4 hover:underline"
               >
-                Ver os {b.count} desta faixa
+                Ver os {b.reminderCount} desta faixa
               </Link>
             )}
           </div>
