@@ -13,6 +13,10 @@
   --text: #e8ebf0;
   --text-muted: #a3abb8;
   --text-subtle: #7f8896;
+  /* Repeated in both theme blocks: a var() alias resolves where it is declared, so local data-theme subtrees need their own. */
+  --scrollbar-thumb: var(--text-subtle);
+  --scrollbar-thumb-hover: var(--text-muted);
+  --scrollbar-track: transparent;
   --primary: #4c9eeb;
   --primary-fg: #0b0d10;
   --primary-hover: #6ab0f0;
@@ -71,6 +75,10 @@
   --text: #11151b;
   --text-muted: #4a5361;
   --text-subtle: #626c7b;
+  /* See the dark block: the alias must be re-declared per theme. */
+  --scrollbar-thumb: var(--text-subtle);
+  --scrollbar-thumb-hover: var(--text-muted);
+  --scrollbar-track: transparent;
   --primary: #1f6fc5;
   --primary-fg: #ffffff;
   --primary-hover: #185da8;
@@ -191,6 +199,33 @@
 }
 
 @layer base {
+  /* Thin themed scrollbars (#39). Standard properties where supported; WebKit pseudo-elements only as a fallback. */
+  @supports (scrollbar-color: auto) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+  }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+  }
   html {
     background: var(--bg);
     --row-h: 44px; /* Confortável */

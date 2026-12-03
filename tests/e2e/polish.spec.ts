@@ -188,6 +188,56 @@ test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, 
   await sidebar.getByRole('button', { name: 'Expandir menu' }).click();
 });
 
+test('scrollbars: thin and themed in both themes on /design-system', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit takes the ::-webkit-scrollbar fallback path');
+
+  await page.goto('/api/e2e/login?next=/design-system');
+
+  const boxes = page.getByRole('group', { name: 'Área rolável de exemplo' });
+
+  await expect(boxes).toHaveCount(2);
+
+  // the 48rem content stays inside the scroll box instead of widening the page
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+
+  const read = (
+    box: ReturnType<typeof boxes.nth>,
+  ): Promise<{ color: string; theme: string | undefined; width: string }> =>
+    box.evaluate((el) => {
+      const cs = getComputedStyle(el);
+
+      return {
+        theme: el.closest<HTMLElement>('[data-theme]')?.dataset.theme,
+        width: cs.scrollbarWidth,
+        color: cs.scrollbarColor,
+      };
+    });
+
+  const byTheme = new Map(
+    (await Promise.all([read(boxes.nth(0)), read(boxes.nth(1))])).map((r) => [r.theme, r]),
+  );
+  const dark = byTheme.get('dark');
+  const light = byTheme.get('light');
+
+  // thumb = `--text-subtle` of each theme, track = transparent
+  expect(dark).toMatchObject({ width: 'thin', color: 'rgb(127, 136, 150) rgba(0, 0, 0, 0)' });
+  expect(light).toMatchObject({ width: 'thin', color: 'rgb(98, 108, 123) rgba(0, 0, 0, 0)' });
+
+  await page.goto('/funil');
+
+  const column = page.getByRole('list', { name: /^Cartões de/ }).first();
+
+  await expect(column).toBeVisible();
+  expect(await column.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('thin');
+});
+
 test('sidebar: collapse toggle sits in the header next to the logo', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the sidebar is desktop only');
 

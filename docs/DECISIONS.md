@@ -587,6 +587,20 @@ Decision:
 
 Consequence: the issue workflow changes reach `claude-issue.yml` runs only when this lands on `main`, because its `issues` and `issue_comment` events use the workflow on the default branch. `claude-review.yml` runs on `pull_request`, which uses the workflow from the PR's merge commit, so its new prompt can be exercised on an eligible PR (with the `@claude` label) before merge. The reviewer reports metadata findings (PR title, body, commit subject), which have no changed line to anchor to, in one PR-level comment. Nothing prevents a Portuguese slip mechanically: commitlint cannot check the language, so the reviewer's finding is the enforcement. Existing Portuguese docs and code keep pulling agents toward Portuguese until #8 is done.
 
+## Themed scrollbars (03/12/2026)
+
+Context: the default thick, light scrollbars clashed with the dark UI (#39). Nothing in the code styled them.
+
+Decision:
+
+1. **Standard properties first, WebKit pseudo-elements only as a fallback.** `scrollbar-width: thin` and `scrollbar-color` live inside `@supports (scrollbar-color: auto)`; the `::-webkit-scrollbar*` rules live inside `@supports not (scrollbar-color: auto)`. In Chromium 121+ any standard property disables the pseudo-elements, and Safari supports `scrollbar-width` but (until recently) not `scrollbar-color`, so keeping `scrollbar-width` in the same block avoids a thin but uncolored bar there.
+2. **Selector `*`.** `scrollbar-width` is not inherited, so the rule targets every element, `html` included. No `scrollbar-gutter`, never `scrollbar-width: none`. Overlay and touch scrollbars keep the system behavior.
+3. **Tokens.** `--scrollbar-thumb` (= `--text-subtle`), `--scrollbar-thumb-hover` (= `--text-muted`), `--scrollbar-track` (transparent): aliases, so no new hex values. They are declared in both theme blocks because a custom property holding `var()` resolves where it is declared; declaring them once, on `html`, would give the light subtrees in `/design-system` the dark color.
+4. **Contrast.** Dark `#7f8896`: about 5.4:1 on `--bg`, 4.4:1 on `--surface-3`. Light `#626c7b`: about 5.0:1 on `--bg`, 4.7:1 on `--surface-3`. Both are at least 3:1. `--border-strong` was rejected (below 3:1).
+5. **Hover.** The standard properties cannot style hover, so only the WebKit fallback changes the thumb on `:hover`/`:active`. Hover carries no information, so this does not conflict with "never by color alone".
+
+Consequence: Firefox and Chromium show no hover change. Classic (non-overlay) scrollbars take a few pixels less than the default, statically, with no layout shift.
+
 ## Sidebar collapse toggle in the header (03/12/2026)
 
 Context: the "Recolher" button at the bottom of the sidebar was far from the logo and took a full row (#40).

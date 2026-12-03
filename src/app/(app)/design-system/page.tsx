@@ -126,7 +126,7 @@ const BothThemes = ({ children }: { children: ReactNode }): React.JSX.Element =>
       <div
         key={t}
         data-theme={t}
-        className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-4 text-text"
+        className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-bg p-4 text-text"
       >
         <p className="text-label text-text-muted">{t === 'dark' ? 'Escuro' : 'Claro'}</p>
         {children}
@@ -248,6 +248,29 @@ export default function DesignSystemPage(): React.JSX.Element {
             </div>
           ))}
         </div>
+      </Section>
+
+      <Section id="scrollbar" title="Barras de rolagem">
+        <BothThemes>
+          <p className="text-label text-text-muted">
+            Fina, com cores dos tokens --scrollbar-thumb e --scrollbar-track; acompanha o tema.
+          </p>
+          <div
+            // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable region must be keyboard reachable
+            tabIndex={0}
+            role="group"
+            aria-label="Área rolável de exemplo"
+            className="h-40 overflow-auto rounded-md border border-border bg-surface-1 p-3"
+          >
+            <div className="w-[48rem]">
+              {Array.from({ length: 12 }, (_, i) => (
+                <p key={i} className="text-body">
+                  Linha {i + 1}: conteúdo de exemplo para rolar nos dois sentidos.
+                </p>
+              ))}
+            </div>
+          </div>
+        </BothThemes>
       </Section>
 
       <Section id="botoes" title="Botões">
