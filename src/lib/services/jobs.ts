@@ -125,20 +125,28 @@ async function releaseLeases(db: Db, now: Date): Promise<number> {
   return freed.length;
 }
 
+interface JobOpts {
+  executionId?: null | string;
+  now?: Date;
+}
+
 /**
- * Job `followups` (SPEC 11). Idempotente por `executionId` (`ce-id` dos
- * Schedules ou `X-Run-Id`): a segunda chamada com o mesmo id não faz nada. Cada
- * etapa falha isoladamente.
+ * Esqueleto comum dos jobs: registra a execução em `job_runs` (idempotente por
+ * `executionId`), roda cada etapa isoladamente e grava o resultado.
  */
-export async function runFollowupsJob(
+async function runJob(
   db: Db,
-  ctx: SyncContext,
-  opts: { executionId?: null | string; now?: Date } = {},
+  job: string,
+  opts: JobOpts,
+  steps: (
+    step: (name: string, fn: () => Promise<unknown>) => Promise<void>,
+    now: Date,
+  ) => Promise<void>,
 ) {
   const now = opts.now ?? new Date();
   const [run] = await db
     .insert(jobRuns)
-    .values({ job: 'followups', executionId: opts.executionId ?? null })
+    .values({ job, executionId: opts.executionId ?? null })
     .onConflictDoNothing({ target: jobRuns.executionId })
     .returning();
 
@@ -146,19 +154,14 @@ export async function runFollowupsJob(
 
   const stats: Record<string, unknown> = {};
   const errors: string[] = [];
-  const step = async (name: string, fn: () => Promise<unknown>): Promise<void> => {
+
+  await steps(async (name, fn) => {
     try {
       stats[name] = await fn();
     } catch (e) {
       errors.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
     }
-  };
-
-  await step('reapplied', () => reapplyRules(db, now));
-  await step('resumed', () => resumeDueDeals(db, now));
-  await step('stalled', () => createStalled(db, now));
-  await step('sync', () => syncReminders(db, ctx, { mode: 'job', now }));
-  await step('leasesReleased', () => releaseLeases(db, now));
+  }, now);
   await db
     .update(jobRuns)
     .set({
@@ -170,4 +173,31 @@ export async function runFollowupsJob(
     .where(eq(jobRuns.id, run.id));
 
   return { duplicate: false as const, status: errors.length ? 'error' : 'ok', stats, errors };
+}
+
+/**
+ * Job `followups` (SPEC 11), de hora em hora. Idempotente por `executionId`
+ * (`ce-id` dos Schedules ou `X-Run-Id`): a segunda chamada com o mesmo id não
+ * faz nada. Cada etapa falha isoladamente.
+ */
+export function runFollowupsJob(db: Db, ctx: SyncContext, opts: JobOpts = {}) {
+  return runJob(db, 'followups', opts, async (step, now) => {
+    await step('reapplied', () => reapplyRules(db, now));
+    await step('stalled', () => createStalled(db, now));
+    await step('sync', () => syncReminders(db, ctx, { mode: 'job', now }));
+    await step('leasesReleased', () => releaseLeases(db, now));
+  });
+}
+
+/**
+ * Job `resume-deals`, uma vez por dia (06:00 UTC, 03:00 em São Paulo): reativa
+ * as negociações adiadas cuja data de retomada chegou. A data tem granularidade
+ * de dia; a visão "ativa" já vale desde o início do dia (`dealActiveSql`),
+ * então este job só limpa o adiamento e audita. Mesma idempotência do
+ * `followups`.
+ */
+export function runResumeDealsJob(db: Db, opts: JobOpts = {}) {
+  return runJob(db, 'resume-deals', opts, async (step, now) => {
+    await step('resumed', () => resumeDueDeals(db, now));
+  });
 }

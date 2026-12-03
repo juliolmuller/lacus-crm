@@ -469,7 +469,7 @@ Consequências:
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
 
-## Adiar negociações: modelo e retorno automático (01/12/2026)
+## Adiar negociações: modelo e retorno automático (01/12/2026, revisado em 03/12/2026)
 
 Contexto: o dono precisa tirar uma negociação do caminho até uma data de retomada sem perdê-la nem encerrá-la (#54). Esta etapa (#55) entrega só o modelo, os serviços e o retorno automático; filtros do quadro, lembretes, interface e MCP vêm nos #56 a #61.
 
@@ -481,11 +481,11 @@ Decisão:
 4. **Serviços.** `snoozeDeal` só aceita negociação aberta (`NOT_OPEN`) e, se já adiada, troca a data. `unsnoozeDeal` numa negociação sem adiamento (inclusive ganha ou perdida) é no-op: devolve a negociação e não audita. Se a data chegou mas o job ainda não limpou, os campos estão preenchidos e o serviço limpa e audita.
 5. **Auditoria.** `entity 'deal'`: `snooze` com `{ from, to }` e `unsnooze` com `{ until, reason: 'manual' | 'due' }`; o ator manual vem do chamador e o job usa `job`.
 6. **Encerrar limpa.** Ganho, Perda (`closeTx`) e "Não contatar" (`setDoNotContact`) zeram os dois campos. Mover entre etapas abertas e registrar interações não mexem no adiamento.
-7. **Job.** O passo `resumed` roda depois de `reapplied` e antes de `stalled`: numa transação, limpa as negociações abertas com `snoozed_until <= hoje` e grava uma auditoria por negociação (ator `job`, motivo `due`). É idempotente. `createStalled` também filtra pelo predicado de ativa, como defesa se `resumed` falhar.
+7. **Job diário próprio.** A data de retomada é um dia; a hora não importa. Por isso o retorno não entra no job horário `followups`: ele tem a sua rotina, `resume-deals` (`GET`/`POST /api/jobs/resume-deals`), uma vez por dia às 06:00 UTC (03:00 em São Paulo, já no dia novo), por Vercel Cron em `crons` do `vercel.json`. No Hobby o cron roda até ~59 min depois, ainda antes do primeiro `followups` do dia (07:00 em São Paulo). A rotina limpa as negociações abertas com `snoozed_until <= hoje` numa transação e grava uma auditoria por negociação (ator `job`, motivo `due`); é idempotente, grava `job_runs` (`job = 'resume-deals'`, `X-Run-Id`/`ce-id`) e, se um dia falhar, o seguinte recupera. A correção dos números não depende dela: o predicado de ativa já vale desde o início do dia. `createStalled` (job horário) também filtra pelo predicado, como defesa se a rotina atrasar. A autorização das rotas `/api/jobs/*` está em `src/lib/api/job-auth.ts`.
 8. **Migration `0007_deal_snooze`.** Só expande (colunas anuláveis, sem reescrever dados), sem `-- lacus:manual`. O rollback descarta os adiamentos (as negociações voltam a ficar ativas), o que o código anterior já fazia ao ignorá-los.
 
 Consequências:
 
 - `BoardCard.snoozedUntil` e `getDealDetail().deal.snoozedUntil` já são expostos, mas o quadro ainda não filtra; linhas de negociação em MCP e REST ganham dois campos anuláveis (aditivo).
-- Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o próximo `stalled` cria "Destravar negociação" na hora. Aceito até existir o lembrete "Retomar negociação" do #54, que o desmembramento ainda não atribui a nenhuma sub-issue (provavelmente #56 ou #61).
+- Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o `stalled` das 07:00 cria "Destravar negociação" na hora. O lembrete "Retomar negociação" é do #61 e nasce na própria rotina diária, antes do primeiro `followups` do dia, o que o impede (há um lembrete aberto). Até o #61 entrar, o efeito é aceito.
 - Lembretes existentes não são recalculados ao adiar.

@@ -82,8 +82,8 @@ export async function unsnoozeDeal(db: Db, input: { actor: string; dealId: strin
 }
 
 /**
- * Passo do job: limpa o adiamento das negociações cuja data chegou.
- * Idempotente.
+ * Job diário `resume-deals`: limpa o adiamento das negociações cuja data
+ * chegou. Idempotente.
  */
 export async function resumeDueDeals(db: Db, now: Date): Promise<number> {
   const today = spYmd(now);

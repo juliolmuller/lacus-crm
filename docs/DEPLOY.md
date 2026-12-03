@@ -101,7 +101,7 @@ Passo a passo completo em `docs/GOOGLE.md`. Resumo do que fazer para produção:
 
 ## 6. Schedule dos follow-ups
 
-O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`) e o cron diário de reserva (`0 10 * * *`, UTC). Depois do primeiro deploy:
+O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`) o cron diário de reserva do mesmo job (`0 10 * * *`, UTC) e o cron diário `resume-deals` (`0 6 * * *`, UTC, `GET /api/jobs/resume-deals`), que reativa as negociações adiadas cuja data chegou (a data tem granularidade de dia; o Hobby executa o cron até ~59 min depois, ainda antes das 07:00 de São Paulo). Depois do primeiro deploy:
 
 1. Projeto > **Settings > Cron Jobs / Schedules**: confirme que o Schedule aparece e está **ativo** (conferido em 21/11/2026 com `vercel schedules ls`: `followups-hourly`, estado `active`).
 2. Teste à mão (usa `CRON_SECRET` ou um PAT com `write`):
@@ -111,9 +111,9 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
      -H "Authorization: Bearer $CRON_SECRET" -H "X-Run-Id: deploy-smoke-1"
    ```
 
-   Esperado: 200 com o resumo do job; repetir com o mesmo `X-Run-Id` não faz nada.
+   Esperado: 200 com o resumo do job; repetir com o mesmo `X-Run-Id` não faz nada. O mesmo vale para `/api/jobs/resume-deals`.
 
-3. Se os Schedules estiverem confirmados, remova o bloco `crons` do `vercel.json` (ele é só reserva).
+3. Se os Schedules estiverem confirmados, remova do bloco `crons` só a entrada de `/api/jobs/followups` (ela é só reserva). A de `/api/jobs/resume-deals` fica: é a rotina oficial da retomada.
 
 ## 7. Conectores do claude.ai e tokens
 

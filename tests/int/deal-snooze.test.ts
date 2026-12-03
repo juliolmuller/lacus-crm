@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { type Db } from '@/lib/db';
 import { dealActiveSql, snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import { createDeal, getDealDetail, listBoard, loseDeal, winDeal } from '@/lib/services/deals';
+import { runResumeDealsJob } from '@/lib/services/jobs';
 import { setDoNotContact } from '@/lib/services/leads';
 
 import { inTx, schema } from './db';
@@ -247,5 +248,66 @@ describe('regras de leitura e restrições', () => {
       expect(await ids('2027-03-10')).toEqual([]);
       expect(await ids('2027-03-11')).toEqual([a.id]);
       expect(await ids('2027-03-12')).toEqual([a.id, b.id].sort());
+    }));
+});
+
+describe('job diário resume-deals', () => {
+  it('retoma só as negociações cuja data chegou, de forma idempotente e auditada', () =>
+    inTx(async (tx) => {
+      const { deal, ls, row, audits } = await world(tx);
+      const a = await deal(0);
+      const b = await createDeal(tx, { leadId: ls[1]!.id, source: 'ui' });
+
+      await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+      await snoozeDeal(tx, { dealId: b.id, until: '2027-03-12', actor: 'user', now: NOW });
+
+      // 06:00 UTC = 03:00 em São Paulo, já no dia 11
+      const now = new Date('2027-03-11T06:00:00Z');
+      const r1 = await runResumeDealsJob(tx, { executionId: 'r1', now });
+
+      expect(r1.duplicate === false && r1.stats.resumed).toBe(1);
+      expect(await row(a.id)).toMatchObject({ snoozedUntil: null, snoozedAt: null });
+      expect(await row(b.id)).toMatchObject({ snoozedUntil: '2027-03-12' });
+      expect(await audits(a.id, 'unsnooze')).toMatchObject([
+        { actor: 'job', diff: { until: '2027-03-11', reason: 'due' } },
+      ]);
+
+      const r2 = await runResumeDealsJob(tx, { executionId: 'r2', now });
+
+      expect(r2.duplicate === false && r2.stats.resumed).toBe(0);
+      expect(await audits(a.id, 'unsnooze')).toHaveLength(1);
+      expect(await runResumeDealsJob(tx, { executionId: 'r2', now })).toEqual({ duplicate: true });
+    }));
+
+  it('antes da meia-noite de São Paulo ainda não retoma; recupera dias perdidos', () =>
+    inTx(async (tx) => {
+      const { deal, row } = await world(tx);
+      const a = await deal();
+
+      await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+      // 02:59 UTC do dia 11 = 23:59 do dia 10 em São Paulo
+      await runResumeDealsJob(tx, { now: new Date('2027-03-11T02:59:00Z') });
+
+      expect((await row(a.id)).snoozedUntil).toBe('2027-03-11');
+
+      // o job de um dia falhou: o do dia 14 ainda retoma
+      const r = await runResumeDealsJob(tx, { now: new Date('2027-03-14T06:00:00Z') });
+
+      expect(r.duplicate === false && r.stats.resumed).toBe(1);
+      expect((await row(a.id)).snoozedUntil).toBeNull();
+    }));
+
+  it('não toca em negociação ganha ou perdida', () =>
+    inTx(async (tx) => {
+      const { deal, row } = await world(tx);
+      const a = await deal();
+
+      await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
+      await winDeal(tx, { dealId: a.id });
+
+      const r = await runResumeDealsJob(tx, { now: new Date('2027-03-11T06:00:00Z') });
+
+      expect(r.duplicate === false && r.stats.resumed).toBe(0);
+      expect((await row(a.id)).status).toBe('won');
     }));
 });
