@@ -200,20 +200,35 @@ test('scrollbars: thin and themed in both themes on /design-system', async ({
 
   await expect(boxes).toHaveCount(2);
 
-  const read = (box: ReturnType<typeof boxes.nth>): Promise<{ color: string; width: string }> =>
+  // the 48rem content stays inside the scroll box instead of widening the page
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+
+  const read = (
+    box: ReturnType<typeof boxes.nth>,
+  ): Promise<{ color: string; theme: string | undefined; width: string }> =>
     box.evaluate((el) => {
       const cs = getComputedStyle(el);
 
-      return { width: cs.scrollbarWidth, color: cs.scrollbarColor };
+      return {
+        theme: el.closest<HTMLElement>('[data-theme]')?.dataset.theme,
+        width: cs.scrollbarWidth,
+        color: cs.scrollbarColor,
+      };
     });
 
-  const dark = await read(boxes.nth(0));
-  const light = await read(boxes.nth(1));
+  const byTheme = new Map(
+    (await Promise.all([read(boxes.nth(0)), read(boxes.nth(1))])).map((r) => [r.theme, r]),
+  );
+  const dark = byTheme.get('dark');
+  const light = byTheme.get('light');
 
-  expect(dark.width).toBe('thin');
-  expect(dark.color).toContain('rgb(127, 136, 150)');
-  expect(light.width).toBe('thin');
-  expect(light.color).toContain('rgb(98, 108, 123)');
+  // thumb = `--text-subtle` of each theme, track = transparent
+  expect(dark).toMatchObject({ width: 'thin', color: 'rgb(127, 136, 150) rgba(0, 0, 0, 0)' });
+  expect(light).toMatchObject({ width: 'thin', color: 'rgb(98, 108, 123) rgba(0, 0, 0, 0)' });
 
   await page.goto('/funil');
 

@@ -126,7 +126,7 @@ const BothThemes = ({ children }: { children: ReactNode }): React.JSX.Element =>
       <div
         key={t}
         data-theme={t}
-        className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-4 text-text"
+        className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-bg p-4 text-text"
       >
         <p className="text-label text-text-muted">{t === 'dark' ? 'Escuro' : 'Claro'}</p>
         {children}
