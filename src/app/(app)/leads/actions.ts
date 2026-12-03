@@ -24,6 +24,8 @@ import {
   setDoNotContact,
   updateLead,
 } from '@/lib/services/leads';
+import { interactionEffectsFor, rememberInteractionMode } from '@/lib/services/status-automation';
+import { interactionDecision } from '@/lib/validation/settings';
 
 const toFilters = (qs: string): LeadFilters =>
   parseFilters(Object.fromEntries(new URLSearchParams(qs)));
@@ -215,19 +217,36 @@ export async function deleteLeadAction(id: string, typedName: string): Promise<R
 export async function registerApproachAction(
   id: string,
   sent?: { body: string; name: string; templateId: number },
+  decisionInput?: unknown,
 ): Promise<Result<{ reminders: number }>> {
   await requireOwner();
 
+  const d = interactionDecision.optional().safeParse(decisionInput);
+
+  if (!d.success) return { ok: false, error: 'Dados inválidos' };
+
+  const decision = d.data;
+
   try {
-    const r = await logInteraction(getDb(), {
-      leadId: id,
-      type: 'whatsapp',
-      direction: 'outbound',
-      summary: sent
-        ? `Mensagem enviada por WhatsApp: ${sent.name}`
-        : 'Mensagem enviada por WhatsApp',
-      body: sent?.body ?? null,
-      templateId: sent?.templateId ?? null,
+    const r = await getDb().transaction(async (tx) => {
+      const out = await logInteraction(
+        tx,
+        {
+          leadId: id,
+          type: 'whatsapp',
+          direction: 'outbound',
+          summary: sent
+            ? `Mensagem enviada por WhatsApp: ${sent.name}`
+            : 'Mensagem enviada por WhatsApp',
+          body: sent?.body ?? null,
+          templateId: sent?.templateId ?? null,
+        },
+        { effects: await interactionEffectsFor(tx, 'outbound', decision) },
+      );
+
+      if (decision?.remember) await rememberInteractionMode(tx, 'outbound', decision.apply);
+
+      return out;
     });
 
     syncAfterResponse();

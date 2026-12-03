@@ -153,6 +153,12 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page);
   });
 
+  test(`axe: seção Automação de status no tema ${theme}`, async ({ page }) => {
+    await open(page, theme, '/configuracoes', 'Configurações');
+    await page.locator('#automacao').scrollIntoViewIfNeeded();
+    await scan(page, 'div:has(> #automacao)');
+  });
+
   test(`axe: editores de regra e de modelo no tema ${theme}`, async ({ page }) => {
     await open(page, theme, '/configuracoes', 'Configurações');
     for (const [id, dialog] of [

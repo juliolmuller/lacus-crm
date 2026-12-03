@@ -163,6 +163,10 @@ Notas do fluxo:
 - Se a execução morrer no meio, o lease de 30 minutos solta o item; uma nova execução (outro `runId` base) pega o próximo pendente. Para refazer um item concluído com erro, use **Marcar como pendente** na tela Fila.
 - Itens suprimidos ou marcados "Não contatar" voltam em `skipped` e nunca são recriados; campos escritos por você (status, notas, próxima ação etc.) nunca são sobrescritos.
 
+### Mudança de contrato (#35)
+
+`crm_log_interaction`, `crm_save_diagnosis` e `crm_move_deal` deixaram de mover a negociação e de mudar o status do lead por padrão (detalhes em [OPERATIONS.md](OPERATIONS.md#efeitos-explícitos-mudança-incompatível-35)). A rotina de prospecção usa só o conector de prospecção e **não é afetada**, mas qualquer rotina, skill ou instrução mantida no claude.ai que chame essas três ferramentas precisa ser atualizada à mão: passar `advance_deal`/`sync_lead_status` (ou `advance`/`sync_lead_status` no diagnóstico), ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`. A referência atualizada para colar no claude.ai é `docs/skills/diagnosticar-lead.md`.
+
 ## 3. O que só você pode testar (⏳)
 
 1. Adicionar os dois conectores (passo 1) e ver o fluxo OAuth fechar: login Vercel, **Autorizar acesso**, conector ativo. Requer a URL pública HTTPS.

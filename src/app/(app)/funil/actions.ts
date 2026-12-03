@@ -5,11 +5,28 @@ import { z } from 'zod';
 import { fail, type Result } from '@/lib/action-result';
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
-import { lossReasons } from '@/lib/funnel/status-sync';
+import { lossReasons, type StatusChange } from '@/lib/funnel/status-sync';
 import { syncAfterResponse } from '@/lib/google/context';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
-import { createDeal, loseDeal, moveDeal, updateDeal, winDeal } from '@/lib/services/deals';
+import {
+  applyStageLeadStatus,
+  createDeal,
+  loseDeal,
+  moveDeal,
+  updateDeal,
+  winDeal,
+} from '@/lib/services/deals';
 import { logInteraction } from '@/lib/services/interactions';
+import {
+  applies,
+  getStatusAutomation,
+  interactionEffectsFor,
+  type InteractionPrompt,
+  interactionPrompt,
+  rememberInteractionMode,
+  rememberStageLeadStatusMode,
+} from '@/lib/services/status-automation';
+import { interactionDecision } from '@/lib/validation/settings';
 
 /**
  * "1.500,00" → "1500.00"; vazio → null.
@@ -33,7 +50,9 @@ const moveSchema = z.object({
   nextId: uuid.nullable(),
 });
 
-export async function moveDealAction(input: unknown): Promise<Result<{ reminders: number }>> {
+export async function moveDealAction(
+  input: unknown,
+): Promise<Result<{ leadStatus: null | StatusChange; reminders: number }>> {
   await requireOwner();
 
   const p = moveSchema.safeParse(input);
@@ -41,11 +60,57 @@ export async function moveDealAction(input: unknown): Promise<Result<{ reminders
   if (!p.success) return { ok: false, error: 'Movimento inválido' };
 
   try {
-    const r = await moveDeal(getDb(), p.data);
+    const db = getDb();
+    const mode = (await getStatusAutomation(db)).stageLeadStatus;
+    const r = await moveDeal(db, { ...p.data, syncLeadStatus: applies(mode) });
 
     syncAfterResponse();
 
-    return { ok: true, reminders: r.reminderIds.length };
+    return {
+      ok: true,
+      reminders: r.reminderIds.length,
+      leadStatus:
+        mode === 'ask' && r.leadStatus.proposed && !r.leadStatus.applied
+          ? r.leadStatus.proposed
+          : null,
+    };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const stageStatusSchema = z.object({
+  dealId: uuid,
+  stageId: z.number().int(),
+  decision: interactionDecision,
+});
+
+/**
+ * Resposta do diálogo do modo `ask` ao mover uma negociação: aplica (ou não) o
+ * status da etapa ao lead e, com "não mostrar novamente", grava o modo, tudo na
+ * mesma transação.
+ */
+export async function applyStageLeadStatusAction(
+  input: unknown,
+): Promise<Result<{ changed: boolean }>> {
+  await requireOwner();
+
+  const p = stageStatusSchema.safeParse(input);
+
+  if (!p.success) return { ok: false, error: 'Dados inválidos' };
+
+  const { dealId, stageId, decision } = p.data;
+
+  try {
+    const change = await getDb().transaction(async (tx) => {
+      const c = decision.apply ? await applyStageLeadStatus(tx, { dealId, stageId }) : null;
+
+      if (decision.remember) await rememberStageLeadStatusMode(tx, decision.apply);
+
+      return c;
+    });
+
+    return { ok: true, changed: change !== null };
   } catch (e) {
     return fail(e);
   }
@@ -162,7 +227,30 @@ const interactionSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   resumeInDays: z.number().int().min(1).max(250).optional(),
+  decision: interactionDecision.optional(),
 });
+
+const previewSchema = interactionSchema.pick({ leadId: true, type: true, direction: true });
+
+/**
+ * Mudanças que o modo `ask` pede para confirmar antes de registrar (null = sem
+ * diálogo). Só lê.
+ */
+export async function previewInteractionAction(
+  input: unknown,
+): Promise<Result<{ prompt: InteractionPrompt | null }>> {
+  await requireOwner();
+
+  const p = previewSchema.safeParse(input);
+
+  if (!p.success) return { ok: false, error: 'Dados inválidos' };
+
+  try {
+    return { ok: true, prompt: await interactionPrompt(getDb(), p.data) };
+  } catch (e) {
+    return fail(e);
+  }
+}
 
 /**
  * Criação rápida de interação (drawer do lead e da negociação).
@@ -175,7 +263,19 @@ export async function logInteractionAction(input: unknown): Promise<Result<{ rem
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
 
   try {
-    const r = await logInteraction(getDb(), { ...p.data, createdBy: 'user' });
+    const { decision, ...data } = p.data;
+    const r = await getDb().transaction(async (tx) => {
+      const out = await logInteraction(
+        tx,
+        { ...data, createdBy: 'user' },
+        { effects: await interactionEffectsFor(tx, data.direction, decision) },
+      );
+
+      if (decision?.remember && data.direction !== 'internal')
+        await rememberInteractionMode(tx, data.direction, decision.apply);
+
+      return out;
+    });
 
     syncAfterResponse();
 

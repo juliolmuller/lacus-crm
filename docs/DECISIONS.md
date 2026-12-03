@@ -6,7 +6,7 @@ Registro das decisões da fase 0 (`docs/PLAN.md`) e de tudo que foi verificado o
 
 - **D1. MCP com OAuth entra no v1.** Conectores do claude.ai não mandam header Bearer fixo. `@better-auth/mcp` faz do app um servidor de autorização OAuth 2.1. `/api/mcp` aceita PAT e token OAuth; `/api/mcp/prospecting` expõe só as ferramentas da rotina (menor privilégio). Transporte (mcp-handler 2.4 ou `@modelcontextprotocol/server` v2) a confirmar na fase 7.
 - **D2. Funil novo** (`deal_stages`): `to_diagnose` A diagnosticar 5%, `to_contact` A abordar 10%, `contacted` Abordado 20%, `talking` Em conversa 35%, `negotiating` Em negociação 60%, `won` Ganho 100%, `lost` Perdido 0%. Coluna ➕ `deal_stages.lead_status`. Sem etapa "Proposta enviada": a cadência de proposta dispara por interação `proposal`, com a coluna ➕ `followup_rules.interaction_type`.
-- **D3. Sincronia etapa e status só para frente** (`new < to_contact < contacted < no_response < replied < negotiating < client`; `lost`, `client` e `discarded` sempre aplicados). Substitui "deal criado vira `negotiating`" da seção 11.
+- **D3. Sincronia etapa e status só para frente** (`new < to_contact < contacted < no_response < replied < negotiating < client`; `lost`, `client` e `discarded` sempre aplicados). Substitui "deal criado vira `negotiating`" da seção 11. (alterado em 30/11/2026, ver "Automação de status por efeito")
 - **D4. Top leads** sem deal aberto ganham um deal na etapa equivalente ao status.
 - **D5. DnD**: `@dnd-kit/core` + `@dnd-kit/sortable` (`@dnd-kit/react` está < 1.0).
 - **D6. Convenções do repo `lacus.solutions`** (commitlint e lint-staged substituídos em 23/11/2026, ver "Configurações espelhadas do juliolmuller.com"): commitlint com a mesma `type-enum` (inclui `ai`), husky e lint-staged; começou com pnpm no lugar do bun, **trocado para Bun em 21/11/2026** (ver "Migração para Bun" no fim deste arquivo).
@@ -89,7 +89,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O foco depois de mover um cartão está em "Foco depois de mover um cartão no funil" (fim do arquivo). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
 3. **Mover = vizinhos, não índice.** A Server Action recebe a etapa e os ids do cartão de cima e de baixo; o servidor lê as chaves desses vizinhos e gera `generateKeyBetween`. Vizinhos fora de ordem (ou iguais) ou chave > 50 caracteres rebalanceiam a coluna (`generateNKeysBetween`) na mesma transação. Sem vizinhos, vai para o fim.
 4. **Entrar numa etapa muda a probabilidade** do deal para a da etapa (`default_probability`). Editar a probabilidade no drawer vale até a próxima mudança de etapa.
-5. **D3 na criação e nas interações.** `createDeal` (origem ≠ importação) sincroniza o status do lead com a etapa (A diagnosticar → "A abordar"). A importação não mexe no status vindo da planilha. `logInteraction`: outbound de contato → `contacted` + `last_contact_at` (o maior) + deal de A diagnosticar/A abordar para Abordado; inbound → `replied` + deal para Em conversa, só se ainda estiver antes; resultado `opt_out` → fluxo "Não contatar". `note` e `system` não mexem em nada. Sem `deal_id` informado, a interação fica na negociação aberta do lead. `registerApproach` foi removido: o WhatsApp usa `logInteraction`.
+5. **D3 na criação e nas interações.** `createDeal` (origem ≠ importação) sincroniza o status do lead com a etapa (A diagnosticar → "A abordar"). A importação não mexe no status vindo da planilha. `logInteraction`: outbound de contato → `contacted` + `last_contact_at` (o maior) + deal de A diagnosticar/A abordar para Abordado; inbound → `replied` + deal para Em conversa, só se ainda estiver antes; resultado `opt_out` → fluxo "Não contatar". `note` e `system` não mexem em nada. Sem `deal_id` informado, a interação fica na negociação aberta do lead. `registerApproach` foi removido: o WhatsApp usa `logInteraction`. (alterado em 30/11/2026, ver "Automação de status por efeito")
 6. **Reabrir.** Mover uma negociação encerrada para uma etapa aberta a reabre (status `open`, motivo limpo) e o status do lead acompanha a etapa mesmo retrocedendo; se o lead já tem outra aberta, o índice único vira "já tem uma negociação aberta".
 7. **Ganho/Perdido** nunca passam por `moveDeal` (erro `USE_CLOSE`): só `winDeal`/`loseDeal`, pelo diálogo. Perda grava `lost_reason` = "Motivo" ou "Motivo: texto livre". Perda com "Não contatar" roda o fluxo 4.4 com opt-out (entra na lista de supressão). Colunas encerradas mostram as 30 mais recentes (contagem e soma consideram todas).
 8. **Desfazer (8 s)** é um novo `moveDeal` para a etapa e os vizinhos de origem. Não desfaz a sincronia de status do lead (que só avança, D3). O toast de lembretes criados entra com a fase 4: `applyRules` (`src/lib/services/rules.ts`) é o ponto de encaixe e hoje devolve `[]`.
@@ -206,7 +206,7 @@ Pedido do Júlio: usar no CRM as mesmas configurações de repositório, Git flo
 
 Contexto: o Júlio diagnostica os leads de maior prioridade numa skill do claude.ai que lia a planilha Top leads e guardava os resultados em arquivos do projeto. Com o CRM, a fonte e o destino passam a ser o próprio CRM.
 
-1. **`crm_save_diagnosis`** (nova ferramenta, 21 no total em `/api/mcp`): numa transação, grava os campos do diagnóstico, registra o texto como nota interna ("Diagnóstico do lead") e, com `advance` (padrão `true`), move a negociação aberta de "A diagnosticar" para "A abordar". A sincronia D3 leva o status do lead para `to_contact`. Se não há negociação aberta ou ela já passou dessa etapa, só grava e devolve o motivo em `dealMoved`.
+1. **`crm_save_diagnosis`** (nova ferramenta, 21 no total em `/api/mcp`): numa transação, grava os campos do diagnóstico, registra o texto como nota interna ("Diagnóstico do lead") e, com `advance` (padrão `true`), move a negociação aberta de "A diagnosticar" para "A abordar". A sincronia D3 leva o status do lead para `to_contact`. Se não há negociação aberta ou ela já passou dessa etapa, só grava e devolve o motivo em `dealMoved`. _(Substituído em 30/11/2026 por "Contrato explícito de efeitos no MCP e na REST": `advance` e `sync_lead_status` agora valem `false` por padrão.)_
 2. **`crm_update_lead`** passou a aceitar os campos do diagnóstico (site, redes, e-mail, decisor, WhatsApp, anúncios, resposta do dono, queixas, concorrência).
 3. **Busca**: `crm_search_leads` ganhou `hasPriority`, `hasSessionUrl` e `sort: "priority"`, e devolve `sessionUrl`. "O próximo lead" é `status: ["new"]` + `hasPriority` + `sort: "priority"`: quem já foi diagnosticado sai sozinho porque o status avança.
 4. **Link da sessão** editável no painel da negociação.
@@ -372,6 +372,102 @@ Decisão:
 4. Aparece em todo cartão com link válido, inclusive Ganho e Perdido, fora do corpo arrastável.
 
 Consequências: clicar no atalho não abre o drawer nem inicia arraste; sem link http(s) o rodapé não muda.
+
+## Automação de status por efeito (30/11/2026)
+
+Contexto: o dono relatou que as mudanças automáticas de etapa e de status atrapalham (#30). Esta mudança entrega só o backend (#31); o diálogo "perguntar" vem no #33 e o contrato de MCP/REST no #35.
+
+Decisão:
+
+1. **Configuração `status_automation`** (chave em `settings`, sem migration): `interactionOutbound`, `interactionInbound` e `stageLeadStatus`, cada um `ask | auto | off`. Padrão: `ask`, `ask`, `auto`.
+2. **Só `auto` aplica.** `ask` equivale a `off` até o diálogo (#33) existir. (alterado em 30/11/2026, ver "Confirmação dos efeitos das interações")
+3. **Um modo por direção cobre os dois efeitos.** `interactionOutbound` controla o avanço para Abordado e o status `contacted`; `interactionInbound`, Em conversa e `replied`. O serviço recebe dois booleanos (`advanceDeal`, `syncStatus`) para o #33 aplicá-los separadamente. Quando a interação move a negociação, o status da etapa de destino segue `syncStatus`, não `stageLeadStatus`.
+4. **Sempre aplicados:** a interação, `last_contact_at` e canal, o fluxo "Não contatar" (`opt_out`) e as regras (`applyRules`). Ganho, Perdido e reabertura continuam forçando o status.
+5. **`moveDeal({ syncLeadStatus })`** só afeta mover entre etapas abertas; reabrir, Ganho e Perdido seguem forçando o status.
+6. **Sem a opção, os serviços mantêm o D3** (MCP, REST e `saveDiagnosis` não mudam; a saída deles continua a mesma até o #35). _(Substituído em 30/11/2026 pelo #35: MCP e REST exigem as flags explícitas e ignoram `status_automation`.)_ As Server Actions da interface, inclusive concluir um lembrete com interação, leem a configuração.
+7. **Prévia pura** em `previewInteractionEffects` (`src/lib/funnel/status-sync.ts`); `logInteraction` e `moveDeal` devolvem os efeitos propostos e os aplicados.
+
+Consequências:
+
+- Com os padrões, registrar uma interação no app não move mais a negociação nem o status.
+- Regras `interaction_logged` continuam rodando; `deal_stage_entered` não dispara quando a negociação não se move.
+- A sugestão "Sem resposta" (`no_response`) só aparece com o lead em `contacted`, o que agora depende de o dono aplicar o status.
+
+## Tela da automação de status (30/11/2026)
+
+Contexto: o #32 expõe em Configurações a configuração `status_automation` do #31.
+
+Decisão:
+
+1. **Seção "Automação de status"** logo depois de "Funil" (`#automacao`), com um grupo de opções por efeito e um único botão "Salvar automação" (sem autosave, para não gerar um toast por clique nem gravações parciais).
+2. **Radios nativos em cartões de 44 px**, em vez do controle segmentado de tema e densidade (36 px). O selecionado não depende só de cor: ponto nativo marcado, texto em negrito e borda mais grossa (anel de 1 px sobre a borda, sem deslocar o conteúdo).
+3. **Validação** na Server Action `saveStatusAutomationAction` (`requireOwner` e o schema zod do #31, via `saveSetting`). Valores inválidos não gravam nada.
+4. **Frase temporária** no texto da seção: "Perguntar não aplica nada", porque `ask` equivale a `off` até o #33. O #33 deve removê-la (há um `TODO(#33)` em `page.tsx`).
+
+Consequências:
+
+- Sem migration: a configuração fica em `settings` com padrões no código.
+- O texto da seção avisa que MCP e REST não seguem a configuração (o contrato explícito chegou no #35, que trocou a frase).
+- O e2e da seção muda uma configuração global e roda num projeto próprio do Playwright (`settings`), só em desktop e depois dos demais, para não competir com os testes que dependem dos padrões.
+
+## Confirmação dos efeitos das interações (30/11/2026)
+
+Contexto: com o modo `ask` (o padrão), a interface tratava a interação como `off` e o dono não tinha como aplicar a mudança de etapa e de status (#33).
+
+Decisão:
+
+1. **Duas idas ao servidor: prévia e depois gravação com decisão explícita.** `previewInteractionAction` só lê e devolve as mudanças (ou `null`, sem diálogo). As ações de salvar aceitam `decision: { apply, remember }`. Com `decision`, ela vale mais que o modo configurado (é a escolha do dono, mesmo que a configuração tenha mudado no meio); sem ela, vale o comportamento anterior (`ask` não aplica). Aplicar ou só registrar vale para os dois efeitos juntos (`advanceDeal` e `syncStatus`), porque o modo é por direção.
+2. **O diálogo só aparece** em interação outbound ou inbound, com o modo da direção em `ask` e com mudança de etapa e/ou de status a propor. Nota, sistema, internas, negociação já na etapa-alvo ou além e status inalterado nunca perguntam.
+3. **"Não mostrar esta mensagem novamente"** só vale com "Aplicar mudanças" (grava `auto`) ou "Só registrar a interação" (grava `off`), só para a direção da interação, e na mesma transação que a interação. Cancelar ignora a caixa.
+4. **Concluir lembrete com interação também confirma** (mesmos campos e mesma leitura da configuração). Concluir sem interação (inclusive por swipe) nunca pergunta.
+5. **Falha na prévia aborta o salvamento**, com toast, em vez de adivinhar.
+6. **`Dialog` ganhou `initialFocus` e `describedBy`** (opcionais): o foco inicial vai para "Aplicar mudanças" (não para o ✕) e a lista de mudanças é lida como descrição.
+
+Consequências:
+
+- No modo `ask` cada registro faz duas requisições (prévia e gravação); nos modos `auto` e `off` a prévia não abre diálogo.
+- Entre a prévia e a gravação os dados podem mudar: o serviço recalcula ao gravar e só aplica o que ainda vale.
+- A caixa do diálogo é um atalho para mudar a configuração `status_automation` por direção.
+- MCP e REST ficam fora (#35). Mover uma negociação com `stageLeadStatus` em `ask` segue sem alterar o status do lead (alterado em 30/11/2026, ver "Confirmação do status do lead ao mover negociações"); a frase da tela de configurações (`TODO(#33)`) foi reescrita para dizer isso, em vez de removida.
+- O e2e muda a automação global e roda no projeto `effects` do Playwright, só em desktop e depois do projeto `settings`.
+
+## Contrato explícito de efeitos no MCP e na REST (30/11/2026)
+
+Contexto: com a automação por efeito (#31), a interface passou a perguntar ou a não mover nada, mas `crm_log_interaction`, `crm_save_diagnosis` e `crm_move_deal` ainda moviam negociações e mudavam o status do lead por conta própria (#35, parte do #30).
+
+Decisão:
+
+1. **`crm_log_interaction`** (e `POST /api/v1/leads/:id/interactions`) ganhou `advance_deal` e `sync_lead_status`, ambos `boolean` com padrão `false`, ligados direto a `logInteraction(..., { effects })`. MCP e REST **não leem `status_automation`**: só as flags contam. A interação, `last_contact_at`, o canal, o fluxo "Não contatar" (`opt_out`) e as regras `interaction_logged` valem sempre.
+2. **Resposta** `{ interaction, reminderIds, effects: { proposed, applied } }`. Em `deal`, cada efeito traz `dealId`, `fromStageId`, `toStageId` e as chaves `fromStageKey`/`toStageKey`, para o assistente chamar `crm_move_deal` com `stageKey`; `leadStatus` é `{ from, to }` ou `null`.
+3. **`crm_save_diagnosis`**: `advance` passa a valer `false` por padrão e há `sync_lead_status` (`false`), que decide se a mudança de etapa leva o status do lead (sem ele, `advance: true` ainda mudaria o status implicitamente; vai além do texto da issue). A resposta traz `dealMoved: { dealId, moved, suggested, reason? }` (`suggested: true` quando a negociação estava em "A diagnosticar" e só não foi movida) e `leadStatus: { proposed, applied }`.
+4. **`crm_move_deal`**: `sync_lead_status` (`false`) vale entre etapas abertas e a resposta dessas movimentações traz `leadStatus: { proposed, applied }`. **Ganho e Perdido sempre atualizam o status** (a resposta é só a negociação, sem `leadStatus`), e **reabrir** uma negociação encerrada continua forçando o status (item 5 de "Automação de status por efeito"), senão o lead ficaria em Cliente/Perdido com negociação aberta.
+5. **A skill de diagnóstico mantém o comportamento** pedindo explicitamente: `docs/skills/diagnosticar-lead.md` passa `advance: true` e `sync_lead_status: true`, pois o dono já confirmou o resumo antes da chamada e "o próximo lead" (`status: ["new"]` + `hasPriority`) depende de o status avançar.
+
+Consequências:
+
+- **Mudança incompatível** para quem chama de fora (rotinas e skills mantidas no claude.ai): chamadas com os padrões deixam de mover a negociação e o status; as instruções precisam passar as flags ou propor os efeitos ao dono.
+- Com os padrões, a sugestão "Sem resposta" (`no_response`) só aparece depois de o dono aplicar `contacted`; regras `deal_stage_entered` não disparam quando nada se move.
+- `crm_create_deal` continua sincronizando o status do lead com a etapa de criação (fora do escopo do #35; possível follow-up).
+
+## Confirmação do status do lead ao mover negociações (30/11/2026)
+
+Contexto: com `stageLeadStatus` em `ask`, mover uma negociação entre etapas abertas não mudava o status do lead e o dono não tinha como aplicá-lo (#34).
+
+Decisão:
+
+1. **Mover primeiro, perguntar só sobre o status.** O cartão se move de forma otimista e `moveDealAction` grava o movimento como antes (em `ask`, sem aplicar o status). Quando há status a propor, a ação devolve `leadStatus: { from, to }` e a interface abre o diálogo. "Atualizar status do lead" chama `applyStageLeadStatusAction`. Arrastar nunca é bloqueado, não há ida extra ao servidor e a atualização otimista, o rollback e o refresh seguem iguais. Alternativa rejeitada: prévia antes do movimento, com o movimento esperando a resposta (duas idas por movimento e o quadro preso em "salvando" com o diálogo aberto).
+2. **Sem "Cancelar".** O movimento já está salvo. Esc, fundo e ✕ valem como "Só mover a negociação" sem gravar a caixa; desfazer o movimento continua pelo toast "Desfazer".
+3. **O toast "Desfazer" aparece depois da resposta.** O `<dialog>` modal deixa a página inerte, então a ação do toast não poderia ser clicada e ele poderia expirar. Movimentos sem diálogo mostram o toast na hora.
+4. **A ação recalcula no servidor.** Só aplica se a negociação ainda está aberta na `stageId` do diálogo, com o mesmo `syncLeadStatus` só para frente; senão não faz nada e continua com sucesso (a caixa ainda é gravada). Status e configuração mudam na mesma transação.
+5. **Desfazer o movimento depois de atualizar o status não reverte o status**, como no modo `auto` (PLAN D3).
+6. **Condição do diálogo (no servidor):** modo `ask` e `proposed !== null && applied === null`. Reabrir (arrastar para fora de Ganho/Perdido) força o status, então não pergunta.
+7. **Diálogo substituído:** se chega um novo enquanto outro está pendente, o pendente resolve como "Só mover" sem gravar a caixa (um diálogo pendente nunca fica sem resposta).
+
+Consequências:
+
+- Sem migration: a configuração fica em `settings`.
+- Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
+- O e2e roda no projeto `effects` (configuração global), em série.
 
 ## Foco depois de mover um cartão no funil (30/11/2026)
 

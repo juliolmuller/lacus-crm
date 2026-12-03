@@ -21,7 +21,10 @@ export const buttonVariants = cva(
   },
 );
 
-type Props = { loading?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>
+type Props = {
+  loading?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
+} & ButtonHTMLAttributes<HTMLButtonElement>
   & VariantProps<typeof buttonVariants>;
 
 /**

@@ -48,3 +48,23 @@ describe('settings', () => {
     expect(cadence.parse([{ offsetBusinessDays: -1, time: '09:30', title: 'x' }])).toHaveLength(1);
   });
 });
+
+describe('status_automation', () => {
+  it('tem o padrão: perguntar nas interações, aplicar na etapa', () => {
+    expect(settingDefaults.status_automation).toEqual({
+      interactionOutbound: 'ask',
+      interactionInbound: 'ask',
+      stageLeadStatus: 'auto',
+    });
+  });
+
+  it('rejeita modo desconhecido e campo ausente', () => {
+    const d = settingDefaults.status_automation;
+
+    expect(() =>
+      parseSetting('status_automation', { ...d, interactionInbound: 'sometimes' }),
+    ).toThrow();
+    expect(() => parseSetting('status_automation', { interactionOutbound: 'auto' })).toThrow();
+    expect(() => parseSetting('status_automation', { ...d, stageLeadStatus: 'x' })).toThrow();
+  });
+});

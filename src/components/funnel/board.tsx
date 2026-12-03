@@ -30,7 +30,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { moveDealAction } from '@/app/(app)/funil/actions';
+import { applyStageLeadStatusAction, moveDealAction } from '@/app/(app)/funil/actions';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney } from '@/lib/format';
 import { type BoardCard, type BoardStage } from '@/lib/services/deals';
@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 
 import { CloseDialogs, type Closing } from './close-dialogs';
 import { CardBody, DealCard } from './deal-card';
+import { useStageLeadStatusConfirm } from './stage-status-dialog';
 
 type Stage = Pick<BoardStage, 'color' | 'count' | 'id' | 'isLost' | 'isWon' | 'name' | 'total'>;
 type Cols = Record<string, string[]>;
@@ -210,6 +211,7 @@ export function FunnelBoard({
   stages: Stage[];
 }): React.JSX.Element {
   const router = useRouter();
+  const { ask, dialog: statusDialog } = useStageLeadStatusConfirm();
   const byId = new Map(cards.map((c) => [c.id, c]));
   const stageById = new Map(stages.map((s) => [colId(s.id), s]));
   const [cols, setCols] = useState<Cols>(() => group(stages, cards));
@@ -370,6 +372,24 @@ export function FunnelBoard({
       toast.error(r.error);
 
       return;
+    }
+
+    if (r.leadStatus) {
+      // o diálogo é modal e deixa a página inerte: o "Desfazer" só aparece depois da resposta
+      const decision = await ask({
+        change: r.leadStatus,
+        stageName: stageById.get(to)?.name ?? '',
+      });
+
+      if (decision.apply || decision.remember) {
+        const s = await applyStageLeadStatusAction({
+          dealId: id,
+          stageId: stageOf(to),
+          decision,
+        }).catch(() => ({ ok: false as const, error: 'Sem conexão. O status do lead não mudou.' }));
+
+        if (!s.ok) toast.error(s.error);
+      }
     }
 
     if (undo)
@@ -602,6 +622,7 @@ export function FunnelBoard({
           )}
         </DragOverlay>
       </DndContext>
+      {statusDialog}
       <CloseDialogs
         key={closing ? `${closing.dealId}-${closing.kind}` : 'none'}
         closing={closing}

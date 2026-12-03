@@ -99,7 +99,8 @@ export const routes: Route[] = [
   {
     method: 'POST',
     path: '/leads/:id/interactions',
-    summary: 'Registra uma interação',
+    summary:
+      'Registra uma interação (sem mover negociação nem status, salvo advance_deal/sync_lead_status)',
     scopes: ['write'],
     op: logInteractionOp,
     input: ({ params, body }) => ({ ...obj(body), leadId: params.id }),

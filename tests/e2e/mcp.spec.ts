@@ -3,6 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 
+import { query, removeLeads, seedDeals } from './db';
 import { pointToE2eDatabase } from './env';
 
 pointToE2eDatabase();
@@ -236,9 +237,14 @@ test('REST com PAT: lista leads, openapi público e job de follow-ups com escopo
 
   expect(Object.keys(doc.paths)).toContain('/queue/{position}/complete');
 
-  const bodySchema =
+  const interactionProps =
     doc.paths['/leads/{id}/interactions'].post.requestBody.content['application/json'].schema
-      .properties.body;
+      .properties;
+  const bodySchema = interactionProps.body;
+
+  expect(Object.keys(interactionProps)).toEqual(
+    expect.arrayContaining(['advance_deal', 'sync_lead_status']),
+  );
 
   // nullable vira anyOf: [string com maxLength, null]
   expect(JSON.stringify(bodySchema)).toContain('"maxLength":5000');
@@ -334,6 +340,56 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
 
     expect(diag.result.isError).toBeFalsy();
     expect(diag.result.structuredContent?.interactionId).not.toBeNull();
+    expect(diag.result.structuredContent?.dealMoved).toMatchObject({ moved: false });
+  });
+
+  test('diagnóstico só sugere por padrão e move com advance e sync_lead_status', async ({
+    request,
+  }) => {
+    const token = await pat(['read', 'write']);
+    const [lead] = await seedDeals([`E2E Diagnóstico ${randomUUID()}`], 'to_diagnose');
+    const id = lead!.id;
+    const state = async (): Promise<{ stage: string; status: string }> =>
+      (
+        await query<{ stage: string; status: string }>(
+          `select s.key as stage, l.contact_status as status
+             from deals d join deal_stages s on s.id = d.stage_id join leads l on l.id = d.lead_id
+            where l.id = $1`,
+          [id],
+        )
+      )[0]!;
+
+    try {
+      await query("update leads set contact_status = 'new' where id = $1", [id]);
+
+      const padrao = await callTool(request, token, 'crm_save_diagnosis', { id, patch: {} });
+
+      expect(padrao.result.isError).toBeFalsy();
+      expect(padrao.result.structuredContent?.dealMoved).toMatchObject({
+        moved: false,
+        suggested: true,
+      });
+      expect(padrao.result.structuredContent?.leadStatus).toMatchObject({
+        applied: null,
+        proposed: { from: 'new', to: 'to_contact' },
+      });
+      expect(await state()).toEqual({ stage: 'to_diagnose', status: 'new' });
+
+      const explicito = await callTool(request, token, 'crm_save_diagnosis', {
+        id,
+        patch: {},
+        advance: true,
+        sync_lead_status: true,
+      });
+
+      expect(explicito.result.structuredContent?.dealMoved).toMatchObject({ moved: true });
+      expect(explicito.result.structuredContent?.leadStatus).toMatchObject({
+        applied: { from: 'new', to: 'to_contact' },
+      });
+      expect(await state()).toEqual({ stage: 'to_contact', status: 'to_contact' });
+    } finally {
+      await removeLeads([id]);
+    }
   });
 
   test('patch inválido é erro e o caminho do campo aparece', async ({ request }, info) => {

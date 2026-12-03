@@ -19,6 +19,9 @@ export const scoreThresholds = z.object({
   ticketPoints: z.object({ high: points, medium: points, low: points }),
 });
 
+export const automationMode = z.enum(['ask', 'auto', 'off']);
+export type AutomationMode = z.infer<typeof automationMode>;
+
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'use AAAA-MM-DD');
 
 export const settingSchemas = {
@@ -29,12 +32,25 @@ export const settingSchemas = {
   business_calendar: z.object({
     extraHolidays: z.array(z.object({ date: isoDate, name: z.string() })),
   }),
+  status_automation: z.object({
+    interactionOutbound: automationMode,
+    interactionInbound: automationMode,
+    stageLeadStatus: automationMode,
+  }),
   owner_profile: z.object({
     name: z.string().optional(),
     signature: z.string().optional(),
     portfolioUrl: z.union([z.url(), z.literal('')]).optional(),
   }),
 } as const;
+
+/**
+ * Escolha do dono no diálogo de confirmação dos efeitos de uma interação.
+ */
+export const interactionDecision = z.object({ apply: z.boolean(), remember: z.boolean() });
+export type InteractionDecision = z.infer<typeof interactionDecision>;
+
+export type StatusAutomation = z.infer<(typeof settingSchemas)['status_automation']>;
 
 export type SettingKey = keyof typeof settingSchemas;
 
@@ -58,6 +74,11 @@ export const settingDefaults: { [K in SettingKey]: z.infer<(typeof settingSchema
   calendar_defaults: { popupReminderMinutes: [10, 0] },
   business_calendar: { extraHolidays: [] },
   owner_profile: {},
+  status_automation: {
+    interactionOutbound: 'ask',
+    interactionInbound: 'ask',
+    stageLeadStatus: 'auto',
+  },
 };
 
 /**

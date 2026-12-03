@@ -6,6 +6,7 @@ import { toPeriod } from '@/lib/dashboard/filters';
 import { type Db, schema } from '@/lib/db';
 import { snoozePresets } from '@/lib/followups/snooze';
 import { renderTemplate, templateValues } from '@/lib/followups/templates';
+import { type InteractionEffects } from '@/lib/funnel/status-sync';
 import { parseFilters } from '@/lib/leads/filters-server';
 import {
   contactStatuses,
@@ -401,16 +402,65 @@ export const updateLeadOp = op({
   },
 });
 
+interface EffectsWithKeys {
+  deal:
+    | ({
+        fromStageKey: null | string;
+        toStageKey: null | string;
+      } & NonNullable<InteractionEffects['deal']>)
+    | null;
+  leadStatus: InteractionEffects['leadStatus'];
+}
+
+/**
+ * Acrescenta as chaves das etapas (`fromStageKey`/`toStageKey`) aos efeitos
+ * propostos e aplicados, para o assistente chamar `crm_move_deal` com
+ * `stageKey`. Uma consulta só para os dois.
+ */
+async function withStageKeys(
+  db: Db,
+  proposed: InteractionEffects,
+  applied: InteractionEffects,
+): Promise<{ applied: EffectsWithKeys; proposed: EffectsWithKeys }> {
+  const ids = [
+    ...new Set(
+      [proposed.deal, applied.deal].flatMap((d) => (d ? [d.fromStageId, d.toStageId] : [])),
+    ),
+  ];
+  const rows = ids.length
+    ? await db
+        .select({ id: dealStages.id, key: dealStages.key })
+        .from(dealStages)
+        .where(inArray(dealStages.id, ids))
+    : [];
+  const key = (stageId: number): null | string => rows.find((r) => r.id === stageId)?.key ?? null;
+  const add = ({ deal, leadStatus }: InteractionEffects): EffectsWithKeys => ({
+    deal: deal
+      ? { ...deal, fromStageKey: key(deal.fromStageId), toStageKey: key(deal.toStageId) }
+      : null,
+    leadStatus,
+  });
+
+  return { proposed: add(proposed), applied: add(applied) };
+}
+
 export const saveDiagnosisOp = op({
   name: 'crm_save_diagnosis',
   description:
-    'Salva o diagnóstico de um lead de uma vez: grava os campos confirmados em `patch` (mesmos de crm_update_lead, incluindo session_url, pitch e next_action), registra `diagnosis` como nota interna na linha do tempo e, com advance (padrão true), move a negociação aberta de "A diagnosticar" para "A abordar". Se o lead não tem negociação aberta ou ela já passou dessa etapa, só grava e informa o motivo em dealMoved.',
+    'Salva o diagnóstico de um lead de uma vez: grava os campos confirmados em `patch` (mesmos de crm_update_lead, incluindo session_url, pitch e next_action), registra `diagnosis` como nota interna na linha do tempo e, por padrão NÃO move a negociação nem muda o status do lead. Com advance: true, move a negociação aberta de "A diagnosticar" para "A abordar"; com sync_lead_status: true, o status do lead acompanha a etapa. dealMoved.suggested indica que a negociação estava elegível e leadStatus.proposed traz a mudança de status que ocorreria; ofereça ao Júlio. Se o lead não tem negociação aberta ou ela já passou dessa etapa, só grava e informa o motivo em dealMoved.',
   scopes: ['write'],
   input: z.object({
     id,
     patch,
     diagnosis: z.string().min(1).optional(),
-    advance: z.boolean().default(true),
+    advance: z
+      .boolean()
+      .default(false)
+      .describe('true: move a negociação de "A diagnosticar" para "A abordar"'),
+    sync_lead_status: z
+      .boolean()
+      .default(false)
+      .describe('true: o status do lead acompanha a etapa de destino (só vale com advance)'),
   }),
   run: (a, { db, actor }) =>
     saveDiagnosis(db, {
@@ -418,6 +468,7 @@ export const saveDiagnosisOp = op({
       advance: a.advance,
       diagnosis: a.diagnosis,
       leadId: a.id,
+      syncLeadStatus: a.sync_lead_status,
       values: leadValues(a.patch),
     }),
 });
@@ -447,7 +498,7 @@ export const setDnc = op({
 export const logInteractionOp = op({
   name: 'crm_log_interaction',
   description:
-    'Registra uma interação (aplica as regras de follow-up e a sincronia de status). `summary` é o título curto que aparece na linha do tempo (até ~120 caracteres); o detalhe (texto completo, links, diagnóstico) vai em `body`, até 5000 caracteres.',
+    'Registra uma interação e aplica as regras de follow-up. Por padrão NÃO move a negociação nem muda o status do lead: a resposta traz em effects.proposed o que mudaria (etapa e status) e em effects.applied o que foi feito. Ofereça as mudanças ao Júlio e aplique com crm_move_deal / crm_update_lead (contact_status), ou peça já com advance_deal e sync_lead_status. `summary` é o título curto que aparece na linha do tempo (até ~120 caracteres); o detalhe (texto completo, links, diagnóstico) vai em `body`, até 5000 caracteres.',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -478,26 +529,43 @@ export const logInteractionOp = op({
       .optional()
       .describe('Detalhe da interação (até 5000 caracteres); vazio vira null'),
     occurredAt: when.optional(),
+    advance_deal: z
+      .boolean()
+      .default(false)
+      .describe('true: leva a negociação aberta para a etapa da interação (Abordado/Em conversa)'),
+    sync_lead_status: z
+      .boolean()
+      .default(false)
+      .describe('true: muda o status do lead (Abordado/Respondeu e o da etapa de destino)'),
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
-      const r = await logInteraction(tx, {
-        ...a,
-        body: a.body || null,
-        occurredAt: a.occurredAt ? new Date(a.occurredAt) : undefined,
-        type: a.type as Parameters<typeof logInteraction>[1]['type'],
-        createdBy: 'mcp',
-      });
+      const { advance_deal, sync_lead_status, ...rest } = a;
+      const r = await logInteraction(
+        tx,
+        {
+          ...rest,
+          body: a.body || null,
+          occurredAt: a.occurredAt ? new Date(a.occurredAt) : undefined,
+          type: a.type as Parameters<typeof logInteraction>[1]['type'],
+          createdBy: 'mcp',
+        },
+        { effects: { advanceDeal: advance_deal, syncStatus: sync_lead_status } },
+      );
 
       await audit(tx, {
         entity: 'interaction',
         entityId: String(r.interaction.id),
         action: 'create',
         actor,
-        diff: { leadId: a.leadId },
+        diff: { leadId: a.leadId, advanceDeal: advance_deal, syncLeadStatus: sync_lead_status },
       });
 
-      return r;
+      return {
+        interaction: r.interaction,
+        reminderIds: r.reminderIds,
+        effects: await withStageKeys(tx, r.effects.proposed, r.effects.applied),
+      };
     });
   },
 });
@@ -532,13 +600,17 @@ export const createDealOp = op({
 export const moveDealOp = op({
   name: 'crm_move_deal',
   description:
-    'Move a negociação para outra etapa (topo ou fim da coluna). Ganho/Perdido usam `lostReason`.',
+    'Move a negociação para outra etapa (topo ou fim da coluna). Entre etapas abertas, só muda o status do lead com sync_lead_status: true (a resposta dessas movimentações traz leadStatus.proposed e leadStatus.applied). Ganho/Perdido e reabrir uma negociação encerrada sempre atualizam o status. Perdido exige lostReason.',
   scopes: ['write'],
   input: z.object({
     dealId: id,
     stageKey: z.string(),
     placement: z.enum(['top', 'bottom']).default('bottom'),
     lostReason: z.string().optional(),
+    sync_lead_status: z
+      .boolean()
+      .default(false)
+      .describe('true: o status do lead acompanha a etapa de destino (etapas abertas)'),
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
@@ -576,6 +648,7 @@ export const moveDealOp = op({
           stageId: stage!.id,
           source: 'mcp',
           nextId: first?.id ?? null,
+          syncLeadStatus: a.sync_lead_status,
         });
       }
 
@@ -584,7 +657,7 @@ export const moveDealOp = op({
         entityId: a.dealId,
         action: 'move',
         actor,
-        diff: { stageKey: a.stageKey },
+        diff: { stageKey: a.stageKey, syncLeadStatus: a.sync_lead_status },
       });
 
       return out;

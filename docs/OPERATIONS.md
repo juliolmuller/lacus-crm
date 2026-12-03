@@ -62,7 +62,17 @@ Para versionar a configuração num projeto, use um `.mcp.json` (o token fica no
 }
 ```
 
-`/api/mcp` expõe as 20 ferramentas da SPEC 9.1 mais `crm_save_diagnosis` (as que o escopo do token não cobre ficam fora da lista). `crm_save_diagnosis` grava os campos do diagnóstico, registra o texto como nota interna e move a negociação aberta de "A diagnosticar" para "A abordar" numa transação só; `crm_update_lead` aceita os mesmos campos, e `crm_search_leads` filtra por `origin`, `hasPriority`/`hasSessionUrl` e ordena por `priority`. A skill de diagnóstico que usa essas ferramentas está em `docs/skills/diagnosticar-lead.md`. `/api/mcp/prospecting` expõe só `queue_claim_next`, `queue_complete`, `api_usage_today`, `api_usage_log`, `crm_upsert_leads`, `niches_list` e `regions_list`. Sem token ou com token revogado/expirado a resposta é 401 (com `WWW-Authenticate` apontando o resource metadata); com escopo insuficiente, 403.
+`/api/mcp` expõe as 20 ferramentas da SPEC 9.1 mais `crm_save_diagnosis` (as que o escopo do token não cobre ficam fora da lista). `crm_save_diagnosis` grava os campos do diagnóstico, registra o texto como nota interna numa transação só e, apenas com `advance: true`, move a negociação aberta de "A diagnosticar" para "A abordar" (o status do lead só acompanha com `sync_lead_status: true`); `crm_update_lead` aceita os mesmos campos, e `crm_search_leads` filtra por `origin`, `hasPriority`/`hasSessionUrl` e ordena por `priority`. A skill de diagnóstico que usa essas ferramentas está em `docs/skills/diagnosticar-lead.md`. `/api/mcp/prospecting` expõe só `queue_claim_next`, `queue_complete`, `api_usage_today`, `api_usage_log`, `crm_upsert_leads`, `niches_list` e `regions_list`. Sem token ou com token revogado/expirado a resposta é 401 (com `WWW-Authenticate` apontando o resource metadata); com escopo insuficiente, 403.
+
+### Efeitos explícitos (mudança incompatível, #35)
+
+MCP e REST **não movem negociação nem mudam o status do lead por conta própria**, e **ignoram a configuração `status_automation`** (ela vale só para a interface). Só as flags contam, todas `false` por padrão:
+
+- `crm_log_interaction` (e `POST /leads/:id/interactions`): `advance_deal` leva a negociação aberta para a etapa da interação; `sync_lead_status` muda o status (Abordado/Respondeu e o da etapa de destino). A resposta traz `effects.proposed` e `effects.applied`, com `deal` (`fromStageKey`/`toStageKey`, para usar em `crm_move_deal`) e `leadStatus`. Interação, último contato, canal, "Não contatar" (`opt_out`) e regras valem sempre.
+- `crm_save_diagnosis`: `advance` (mover de "A diagnosticar" para "A abordar") e `sync_lead_status` (o status acompanha a etapa). `dealMoved.suggested` indica que a negociação estava elegível e `leadStatus.proposed` mostra o que mudaria.
+- `crm_move_deal`: `sync_lead_status` vale entre etapas abertas, e nesse caso (e ao reabrir) a resposta traz `leadStatus.proposed`/`applied`. Ganho e Perdido devolvem só a negociação e sempre atualizam o status; reabrir uma negociação encerrada também.
+
+Quem chama de fora (skills e rotinas do claude.ai) precisa passar as flags ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`.
 
 A **origem do lead** (`origin`) é o enum `lead_origin` (`prospecting_automatic`, `prospecting_manual`, `referral`, `getninjas`, `website`, `instagram`, `other`, `unknown`), documentado como enum no OpenAPI e no JSON Schema do MCP. Aparece nos payloads de lead (`crm_get_lead`, `crm_search_leads`). `crm_upsert_leads` aceita `origin` opcional (padrão `prospecting_automatic`), **só na criação**: um lead que já existe mantém a origem. `crm_update_lead` e `crm_save_diagnosis` aceitam `origin` no `patch`, e `crm_search_leads` filtra por ele. Um valor fora do enum devolve `validation_error` com o caminho do campo (ex.: `leads.0.origin`).
 
@@ -95,7 +105,9 @@ curl -H "$H" -X PATCH "$B/leads/<uuid>" -H 'content-type: application/json' \
   -d '{"next_action":"Ligar na segunda","priority":1}'
 curl -H "$H" "$B/reminders?range=today"
 curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: application/json' \
-  -d '{"type":"whatsapp","direction":"outbound","summary":"Enviei a mensagem 1"}'
+  -d '{"type":"whatsapp","direction":"outbound","summary":"Enviei a mensagem 1"}'   # só registra; a resposta propõe os efeitos
+curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: application/json' \
+  -d '{"type":"whatsapp","direction":"outbound","summary":"Enviei a mensagem 1","advance_deal":true,"sync_lead_status":true}'
 curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: application/json' \
   -d '{"type":"note","direction":"internal","summary":"Diagnóstico com Claude","body":"Sessão: https://claude.ai/…"}'
 curl -H "$H" -X POST "$B/queue/claim" -H 'content-type: application/json' -d '{"runId":"2026-11-20T09-pos12"}'

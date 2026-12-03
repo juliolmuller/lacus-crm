@@ -8,7 +8,7 @@ import { whatsappUrl } from '@/lib/leads/links';
 import { cadence } from '@/lib/validation/followups';
 
 import { getSetting } from './followup-settings';
-import { type InteractionInput, logInteraction } from './interactions';
+import { type InteractionApply, type InteractionInput, logInteraction } from './interactions';
 import { businessCalendar } from './rules';
 
 const { reminders, leads, followupRules, messageTemplates, niches, regions } = schema;
@@ -143,7 +143,10 @@ export const stepOf = (dedupeKey: null | string): { index: number; ruleId: numbe
 export async function completeReminder(
   db: Db,
   id: string,
-  opts: { interaction?: Omit<InteractionInput, 'dealId' | 'leadId'> } = {},
+  opts: {
+    effects?: InteractionApply;
+    interaction?: Omit<InteractionInput, 'dealId' | 'leadId'>;
+  } = {},
 ) {
   return db.transaction(async (tx) => {
     const r = await lockOpen(tx, id);
@@ -165,7 +168,7 @@ export async function completeReminder(
       ? await logInteraction(
           tx,
           { ...opts.interaction, leadId: r.leadId, dealId: r.dealId },
-          { skipRuleIds: step ? [step.ruleId] : [] },
+          { skipRuleIds: step ? [step.ruleId] : [], effects: opts.effects },
         )
       : null;
     let suggestion: { leadId: string; status: 'no_response' } | null = null;

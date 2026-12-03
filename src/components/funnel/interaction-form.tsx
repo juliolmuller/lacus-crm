@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { logInteractionAction } from '@/app/(app)/funil/actions';
+import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
 import {
@@ -116,41 +117,57 @@ export function InteractionForm({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [key, setKey] = useState(0); // zera o formulário depois de salvar
+  const { confirm, dialog } = useInteractionEffectsConfirm();
 
   return (
-    <form
-      key={key}
-      className="grid gap-3 rounded-md border border-border bg-surface-1 p-3 sm:grid-cols-2"
-      onSubmit={(e) => {
-        e.preventDefault();
+    <>
+      <form
+        key={key}
+        className="grid gap-3 rounded-md border border-border bg-surface-1 p-3 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
 
-        const f = new FormData(e.currentTarget);
+          const f = new FormData(e.currentTarget);
 
-        start(async () => {
-          const r = await logInteractionAction({ leadId, ...readInteraction(f) });
+          start(async () => {
+            const c = await confirm({
+              leadId,
+              type: String(f.get('type')),
+              direction: String(f.get('direction')),
+            });
 
-          if (!r.ok) {
-            toast.error(r.error);
+            if (c.kind === 'cancel') return;
 
-            return;
-          }
+            const r = await logInteractionAction({
+              leadId,
+              ...readInteraction(f),
+              decision: c.decision,
+            });
 
-          toast.success(
-            r.reminders
-              ? `Interação registrada. ${r.reminders} ${r.reminders === 1 ? 'lembrete criado' : 'lembretes criados'}.`
-              : 'Interação registrada',
-          );
-          setKey((k) => k + 1);
-          router.refresh();
-        });
-      }}
-    >
-      <InteractionFields />
-      <div className="flex justify-end sm:col-span-2">
-        <Button type="submit" loading={pending} disabled={disabled}>
-          Registrar interação
-        </Button>
-      </div>
-    </form>
+            if (!r.ok) {
+              toast.error(r.error);
+
+              return;
+            }
+
+            toast.success(
+              r.reminders
+                ? `Interação registrada. ${r.reminders} ${r.reminders === 1 ? 'lembrete criado' : 'lembretes criados'}.`
+                : 'Interação registrada',
+            );
+            setKey((k) => k + 1);
+            router.refresh();
+          });
+        }}
+      >
+        <InteractionFields />
+        <div className="flex justify-end sm:col-span-2">
+          <Button type="submit" loading={pending} disabled={disabled}>
+            Registrar interação
+          </Button>
+        </div>
+      </form>
+      {dialog}
+    </>
   );
 }
