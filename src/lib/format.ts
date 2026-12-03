@@ -29,3 +29,13 @@ export const formatMoney = (v: null | number | string | undefined): string =>
  */
 export const formatPercent = (rate: null | number): string =>
   rate === null ? '—' : `${Math.round(rate * 100)}%`;
+
+/**
+ * Resume date "YYYY-MM-DD" as "dd/mm" (same year as `today`) or "dd/mm/yyyy".
+ * Splits the string instead of going through `Date`, to avoid timezone drift.
+ */
+export const formatResumeDate = (ymd: string, today: string): string => {
+  const [y, m, d] = ymd.split('-');
+
+  return y === today.slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y}`;
+};

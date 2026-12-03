@@ -286,15 +286,20 @@ export const renderMessage = op({
 export const dashboardSummary = op({
   name: 'crm_dashboard_summary',
   description:
-    'KPIs, follow-ups, funil, distribuições, prospecção e alertas do painel. Período: 7, 30 ou 90 dias, ou "all" (padrão 30).',
+    'KPIs, follow-ups, funil, distribuições, prospecção e alertas do painel. Período: 7, 30 ou 90 dias, ou "all" (padrão 30). Negociações adiadas ficam de fora dos números de negociações abertas (KPIs, funil e follow-ups ligados a elas), a menos que include_snoozed seja true.',
   scopes: ['read'],
   input: z.object({
     period: z
       .union([z.literal(7), z.literal(30), z.literal(90), z.enum(['7', '30', '90', 'all'])])
       .default(30)
       .describe('Dias (7, 30 ou 90) ou "all"; padrão 30'),
+    include_snoozed: z
+      .boolean()
+      .default(false)
+      .describe('true: conta também as negociações adiadas (padrão false)'),
   }),
-  run: (a, { db }) => getDashboard(db, { period: toPeriod(a.period) }),
+  run: (a, { db }) =>
+    getDashboard(db, { period: toPeriod(a.period), includeSnoozed: a.include_snoozed }),
 });
 
 export const nichesList = op({

@@ -75,7 +75,10 @@ describe('toolError', () => {
 
 describe('crm_dashboard_summary: entrada', () => {
   it('padrão 30 e aceita 7, 30, 90, "all" e números em texto', () => {
-    expect(dashboardSummary.input.parse({})).toEqual({ period: 30 });
+    expect(dashboardSummary.input.parse({})).toEqual({
+      period: 30,
+      include_snoozed: false,
+    });
 
     for (const period of [7, 30, 90, 'all', '7', '30', '90']) {
       expect(() => dashboardSummary.input.parse({ period })).not.toThrow();
