@@ -1,5 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
+import { Palette } from 'lucide-react';
 import { type Metadata } from 'next';
+import Link from 'next/link';
 
 import { Copyright } from '@/components/brand/copyright';
 import { StageSettings } from '@/components/funnel/stage-settings';
@@ -12,6 +14,7 @@ import { ScoreSettingsForm } from '@/components/settings/score-settings';
 import { StatusAutomationSettings } from '@/components/settings/status-automation-settings';
 import { TemplateSettings } from '@/components/settings/template-settings';
 import { TokenSettings } from '@/components/settings/token-settings';
+import { buttonVariants } from '@/components/ui/button';
 import { getDb, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { googleAvailable, googleConfigured } from '@/lib/google/oauth';
@@ -242,6 +245,18 @@ export default async function Page({
           Tema e densidade das tabelas. O padrão é confortável no celular e compacto no desktop.
         </p>
         <AppearanceSettings />
+        <div className="flex flex-col items-start gap-2">
+          <p className={lede}>
+            Guia de design: cores, tipografia, componentes e estados, nos dois temas.
+          </p>
+          <Link
+            href="/design-system"
+            className={buttonVariants({ variant: 'secondary', size: 'lg' })}
+          >
+            <Palette className="size-5" aria-hidden />
+            Abrir o Design System
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
