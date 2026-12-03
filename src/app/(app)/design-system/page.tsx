@@ -250,6 +250,29 @@ export default function DesignSystemPage(): React.JSX.Element {
         </div>
       </Section>
 
+      <Section id="scrollbar" title="Barras de rolagem">
+        <BothThemes>
+          <p className="text-label text-text-muted">
+            Fina, com cores dos tokens --scrollbar-thumb e --scrollbar-track; acompanha o tema.
+          </p>
+          <div
+            // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable region must be keyboard reachable
+            tabIndex={0}
+            role="group"
+            aria-label="Área rolável de exemplo"
+            className="h-40 overflow-auto rounded-md border border-border bg-surface-1 p-3"
+          >
+            <div className="w-[48rem]">
+              {Array.from({ length: 12 }, (_, i) => (
+                <p key={i} className="text-body">
+                  Linha {i + 1}: conteúdo de exemplo para rolar nos dois sentidos.
+                </p>
+              ))}
+            </div>
+          </div>
+        </BothThemes>
+      </Section>
+
       <Section id="botoes" title="Botões">
         <div className="flex flex-col gap-4 overflow-x-auto rounded-lg border border-border bg-surface-1 p-4">
           {variants.map((v) => (

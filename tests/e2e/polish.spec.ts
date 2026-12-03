@@ -189,3 +189,38 @@ test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, 
   await expect(collapsedLink).toHaveAttribute('aria-current', 'page');
   await sidebar.getByRole('button', { name: 'Expandir menu' }).click();
 });
+
+test('scrollbars: thin and themed in both themes on /design-system', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit takes the ::-webkit-scrollbar fallback path');
+
+  await page.goto('/api/e2e/login?next=/design-system');
+
+  const boxes = page.getByRole('group', { name: 'Área rolável de exemplo' });
+
+  await expect(boxes).toHaveCount(2);
+
+  const read = (box: ReturnType<typeof boxes.nth>): Promise<{ color: string; width: string }> =>
+    box.evaluate((el) => {
+      const cs = getComputedStyle(el);
+
+      return { width: cs.scrollbarWidth, color: cs.scrollbarColor };
+    });
+
+  const dark = await read(boxes.nth(0));
+  const light = await read(boxes.nth(1));
+
+  expect(dark.width).toBe('thin');
+  expect(dark.color).toContain('rgb(127, 136, 150)');
+  expect(light.width).toBe('thin');
+  expect(light.color).toContain('rgb(98, 108, 123)');
+
+  await page.goto('/funil');
+
+  const column = page.getByRole('list', { name: /^Cartões de/ }).first();
+
+  await expect(column).toBeVisible();
+  expect(await column.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('thin');
+});

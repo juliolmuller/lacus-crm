@@ -16,6 +16,7 @@ Guia vivo em `/design-system` (atrás do login; fora da navegação, abre pelo l
 - Score: `--score-{high,mid,low}-{bg,fg}`. Etapas do funil: `--stage-1..6`, `--stage-won`, `--stage-lost`. Gráficos: `--chart-1..6`.
 - Tipografia: Geist (UI) e Geist Mono (IDs, telefones, valores) via `next/font`. Escala em utilitários `text-label|table|body|lead|section|page|kpi`. Números em tabelas e KPIs com `.tabular`.
 - Raios `sm 6 · md 8 · lg 12 · xl 16`. Elevação `shadow-e1|e2|e3|drag`. Movimento `fast 120 · base 180 · slow 260 ms`.
+- Scrollbars: `--scrollbar-thumb` (= `--text-subtle`), `--scrollbar-thumb-hover` (= `--text-muted`), `--scrollbar-track` (transparent), declared in both themes. A global rule in `globals.css` (`@layer base`) makes every scrollbar thin (`scrollbar-width`/`scrollbar-color`, with a `::-webkit-scrollbar` fallback where `scrollbar-color` is unsupported). Never hide scrollbars or reserve a gutter. Shown in `/design-system` under "Barras de rolagem".
 - Z-index: sticky 10, nav 20, menu 30, drawer 40, dialog 50, toast 60, drag 70.
 
 ## Componentes (fase 1)
