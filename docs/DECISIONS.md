@@ -481,3 +481,7 @@ Consequências:
 - Um lembrete criado na mesma transação por regra de etapa disparada pela própria interação também bloqueia.
 - No replay, uma interação bloqueada antes pode ganhar a cadência depois se, em até 48 h, o lead ficar sem lembrete aberto.
 - Concluir um lembrete com interação segue igual: o concluído já está `done` antes da interação e `skipRuleIds` evita reiniciar a cadência no último passo.
+- O bloqueio dura enquanto o lembrete estiver aberto, mesmo com vencimento distante: um "Retomar contato" (20 dias úteis) ou um "Preparar diagnóstico" futuro impede novas cadências de interação até ser concluído ou cancelado (ou cancelado por inbound, quando a regra tem `cancel_on.inboundInteraction`).
+- Uma proposta enviada (outbound) com follow-ups de "Sem resposta" ainda abertos não cria "Proposta enviada", pelo mesmo motivo; o dono conclui ou cancela os abertos antes, ou cria os lembretes à mão.
+- O descarte é silencioso: `meetingOn` e `resumeInDays` informados no formulário são ignorados quando há lembrete aberto, e a resposta só traz zero lembretes criados. Avisar na interface fica como melhoria futura.
+- O replay do job não recebe `skipRuleIds`; já era assim antes desta decisão e continua igual.
