@@ -496,8 +496,12 @@ test.describe('atualização ao voltar para a aba', () => {
       `update deals set stage_id = (select id from deal_stages where key = 'to_contact') where id = $1`,
       [b!.dealId],
     );
-    await refocus(page);
-    await expect(card(page, `E2E Foco Novo ${s}`)).toBeVisible();
+    // o SSR já mostra os cartões antes da hidratação: um sinal que sai cedo demais se perde
+    // (ninguém escutava ainda), então repete até o hook responder
+    await expect(async () => {
+      await refocus(page);
+      await expect(card(page, `E2E Foco Novo ${s}`)).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
     await expect(cardIn(page, 'A abordar', b!.name)).toBeVisible();
   });
 
