@@ -495,7 +495,7 @@ Decisão: no desktop ela vai para o bloco do rodapé, dentro de um `nav` chamado
 Consequências:
 
 - A sidebar passa a ter dois landmarks de navegação; Sair fica fora do `nav` por ser uma ação.
-- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé.
+- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé. _(superseded by "Sidebar collapse toggle in the header (03/12/2026)")_
 - No celular nada muda: "Mais" continua listando Configurações e fica ativo em `/configuracoes` (`moreRoutes` do `bottom-nav`, que não foi tocado).
 - Como `desktopNav` filtra `settingsNav` por `href`, remover Design System (#43) ou mover o botão de recolher (#40) não exige mexer na posição de Configurações.
 
@@ -600,3 +600,16 @@ Decision:
 5. **Hover.** The standard properties cannot style hover, so only the WebKit fallback changes the thumb on `:hover`/`:active`. Hover carries no information, so this does not conflict with "never by color alone".
 
 Consequence: Firefox and Chromium show no hover change. Classic (non-overlay) scrollbars take a few pixels less than the default, statically, with no layout shift.
+
+## Sidebar collapse toggle in the header (03/12/2026)
+
+Context: the "Recolher" button at the bottom of the sidebar was far from the logo and took a full row (#40).
+
+Decision: the collapse control is an icon-only 44 px button in the sidebar header, on the same row as the logo when expanded (right-aligned) and stacked under the logo mark when collapsed (a 24 px mark plus a 44 px button do not fit side by side in 64 px). It has `title` plus `aria-label` ("Recolher menu" / "Expandir menu"), `aria-expanded`, and the same icons, persistence (`localStorage` `sidebar`) and width transition as before.
+
+Consequences:
+
+- New tab order: logo, toggle, Buscar, main list, Configurações, Sair, footer.
+- The collapsed header is 88 px against 56 px expanded, so the nav shifts down 32 px on every toggle, and the toggle itself changes position between the two states (top right when expanded, under the mark when collapsed).
+- The header row has `overflow-hidden`: its layout switches at once while the width still animates (260 ms), and without it the toggle is drawn outside the aside for a few frames while expanding. The row keeps at least 6 px of room around the 44 px button and the logo, so their focus rings (4 px) are not clipped.
+- The mobile layout is unchanged.
