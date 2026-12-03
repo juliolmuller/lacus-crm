@@ -24,7 +24,7 @@ Single-user prospecting CRM for Lacus Solutions (UI in pt-BR, everything else in
 | Google Calendar                              | [docs/GOOGLE.md](docs/GOOGLE.md)                                                      |
 | The claude.ai prospecting routine, the queue | [docs/ROTINA.md](docs/ROTINA.md)                                                      |
 
-## Commands (Bun 1.4 installs and orchestrates; Node 24 runs Next, Vitest, Playwright and Drizzle Kit)
+## Commands (Bun 1.4 installs and orchestrates; Node 26 runs Next, Vitest, Playwright and Drizzle Kit)
 
 ```sh
 bun install && docker compose up -d && cp .env.example .env.local
