@@ -27,8 +27,18 @@ test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMob
   await expect(nav).toBeVisible();
   for (const label of isMobile
     ? ['Início', 'Leads', 'Funil', 'Lembretes', 'Mais']
-    : ['Início', 'Leads', 'Funil', 'Lembretes', 'Fila', 'Configurações', 'Design System']) {
+    : ['Início', 'Leads', 'Funil', 'Lembretes', 'Fila', 'Design System']) {
     await expect(nav.getByRole('link', { name: label })).toBeVisible();
+  }
+
+  if (!isMobile) {
+    await expect(nav.getByRole('link', { name: 'Configurações' })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Secundária' })
+        .getByRole('link', { name: 'Configurações' }),
+    ).toBeVisible();
+    await expect(page.locator('aside').getByRole('button', { name: 'Sair' })).toBeVisible();
   }
 
   if (isMobile) {
@@ -36,6 +46,7 @@ test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMob
       await nav.getByRole('link', { name: 'Mais' }).click(); // antes da hidratação o clique pode se perder
       await expect(page).toHaveURL(/\/mais$/, { timeout: 3000 });
     }).toPass();
+    await expect(page.getByRole('link', { name: 'Configurações' })).toBeVisible();
   }
 
   await expect(page.getByText(copyright).locator('visible=true')).toBeVisible();
