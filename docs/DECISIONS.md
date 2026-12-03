@@ -648,6 +648,7 @@ Consequências:
 - Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o `stalled` das 07:00 cria "Destravar negociação" na hora. O lembrete "Retomar negociação" é do #61 e nasce na própria rotina diária, antes do primeiro `followups` do dia, o que o impede (há um lembrete aberto). Até o #61 entrar, o efeito é aceito.
 - ~~Lembretes existentes não são recalculados ao adiar.~~ Superseded by "Postponing a deal moves its open reminders" (#56) below: postponing now moves them.
 - O painel (#57) aplica o predicado: ver "Postponed deals in the dashboard".
+- The board filtering landed in #58 (see "Funnel board: hiding and showing postponed deals (#58)").
 
 ## Postponing a deal moves its open reminders (03/12/2026)
 
@@ -681,3 +682,21 @@ Decision:
 5. `hasOpenDeal`, the unique-open-deal rule and the stage-archiving checks are untouched: a postponed deal is still an open deal.
 
 Consequences: the default numbers of the dashboard and of `crm_dashboard_summary` drop when deals are postponed; `include_snoozed: true` restores the previous behavior.
+
+## Funnel board: hiding and showing postponed deals (#58)
+
+Context: after #55 the board still showed every open deal, postponed or not. #58 hides the postponed ones by default and styles them when shown.
+
+Decision:
+
+1. **Service option.** `listBoard(db, { includeSnoozed?, today? })`; `includeSnoozed` defaults to `false` and `today` to `spYmd(new Date())` (tests inject it). Without it, `dealActiveSql(today)` is applied to the open-cards query and to the per-stage totals, so counts and sums follow the toggle. `BoardCard` gains `snoozed` (`!isDealActive`), and `listBoard` returns `snoozedCount` (open postponed deals in non-archived stages, whatever the toggle). A deal whose resume date is today is active and never hidden, even if the daily job has not cleared it.
+2. **URL parameter `?snoozed=true`.** English, like the existing `deal` parameter (the issue suggested `?adiadas=1`). Parsed with nuqs `parseAsBoolean.withDefault(false)` on the client and `createLoader` on the server (`src/lib/funnel/board-filters.ts`); invalid values fall back to `false` and turning the switch off removes the parameter. Opening a deal builds the URL from the current search params, so the toggle survives opening and closing the drawer.
+3. **Switch.** A `role="switch"` button with `aria-checked`, the visible label "Mostrar adiadas" and a 44 px target, always rendered next to the page title so the layout does not shift.
+4. **Card marker.** Dashed `--snoozed` border, `CalendarClock` icon and "Adiada até dd/mm" (`dd/mm/aaaa` when the year differs from today's), formatted from the `YYYY-MM-DD` string without `Date`. Two new tokens, `--snoozed` and `--snoozed-text`, in both themes with a unit contrast test.
+5. **Empty state.** The full-board empty state shows only when there are no cards, no counts and `snoozedCount === 0`; if every deal is postponed and the toggle is off, the columns show their own "Nenhuma negociação".
+6. **Moving.** Moving a postponed deal between open stages keeps the postponement (`moveTx` never touches the snooze fields). Positions computed from visible neighbors stay valid with fractional keys.
+
+Consequences:
+
+- Hidden cards may reappear between visible ones when the switch is turned on.
+- `today` is computed on the server and passed down, so the client never uses its own timezone.

@@ -26,7 +26,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Handshake } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -139,6 +139,7 @@ function Column({
   dragging,
   onOpen,
   onMoveTo,
+  today,
 }: {
   cards: Map<string, BoardCard>;
   dragging: boolean;
@@ -147,6 +148,7 @@ function Column({
   onOpen: (id: string) => void;
   stage: Stage;
   stages: Array<{ id: number; name: string }>;
+  today: string;
 }): React.JSX.Element {
   const { setNodeRef, isOver } = useDroppable({ id: colId(stage.id) });
   const closed = stage.isWon || stage.isLost;
@@ -191,6 +193,7 @@ function Column({
                 dragging={dragging}
                 onOpen={onOpen}
                 onMoveTo={onMoveTo}
+                today={today}
               />
             ))}
           {!ids.length && (
@@ -212,13 +215,18 @@ function Column({
 export function FunnelBoard({
   stages,
   cards,
+  snoozedCount,
+  today,
   drawerOpen = false,
 }: {
   cards: BoardCard[];
   drawerOpen?: boolean;
+  snoozedCount: number;
   stages: Stage[];
+  today: string;
 }): React.JSX.Element {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { ask, dialog: statusDialog, open: statusOpen } = useStageLeadStatusConfirm();
   const byId = new Map(cards.map((c) => [c.id, c]));
   const stageById = new Map(stages.map((s) => [colId(s.id), s]));
@@ -342,7 +350,12 @@ export function FunnelBoard({
   };
 
   const open = (id: string): void => {
-    if (Date.now() - lastDragRef.current > 250) router.push(`/funil?deal=${id}`);
+    if (Date.now() - lastDragRef.current > 250) {
+      const q = new URLSearchParams(searchParams);
+
+      q.set('deal', id);
+      router.push(`/funil?${q}`);
+    }
   };
 
   /**
@@ -556,7 +569,7 @@ export function FunnelBoard({
   const activeCard = active ? byId.get(active) : null;
   const total = cards.length;
 
-  if (!stages.length || (!total && stages.every((s) => !s.count)))
+  if (!stages.length || (!total && !snoozedCount && stages.every((s) => !s.count)))
     return (
       <EmptyState icon={Handshake} title="Nenhuma negociação ainda">
         Abra um lead em Leads e use “Criar negociação” para começar o funil.
@@ -622,13 +635,19 @@ export function FunnelBoard({
               dragging={active !== null}
               onOpen={open}
               onMoveTo={moveTo}
+              today={today}
             />
           ))}
         </div>
         <DragOverlay>
           {activeCard && (
-            <div className="flex cursor-grabbing flex-col gap-1.5 rounded-md border border-primary bg-surface-2 p-3 shadow-e3">
-              <CardBody card={activeCard} />
+            <div
+              className={cn(
+                'flex cursor-grabbing flex-col gap-1.5 rounded-md border bg-surface-2 p-3 shadow-e3',
+                activeCard.snoozed ? 'border-dashed border-snoozed' : 'border-primary',
+              )}
+            >
+              <CardBody card={activeCard} today={today} />
             </div>
           )}
         </DragOverlay>

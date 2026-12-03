@@ -2,12 +2,12 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRightLeft, MessageCircle } from 'lucide-react';
+import { ArrowRightLeft, CalendarClock, MessageCircle } from 'lucide-react';
 
 import { ScoreBadge } from '@/components/ui/badge';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { MenuButton } from '@/components/ui/menu';
-import { formatMoney, formatWhen } from '@/lib/format';
+import { formatMoney, formatResumeDate, formatWhen } from '@/lib/format';
 import { safeUrl, whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
@@ -24,13 +24,19 @@ export interface StageOption {
 /**
  * Só o visual: serve ao cartão da coluna e ao DragOverlay.
  */
-export function CardBody({ card }: { card: BoardCard }): React.JSX.Element {
+export function CardBody({ card, today }: { card: BoardCard; today: string }): React.JSX.Element {
   return (
     <>
       <p className="truncate text-body font-medium">{card.leadName}</p>
       <p className="truncate text-label text-text-muted">
         {card.niche} · {card.place}
       </p>
+      {card.snoozed && card.snoozedUntil && (
+        <p className="flex items-center gap-1 text-label font-medium text-snoozed-text">
+          <CalendarClock className="size-3.5 shrink-0 text-snoozed" aria-hidden />
+          Adiada até {formatResumeDate(card.snoozedUntil, today)}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-2">
         <span className="tabular text-body">{formatMoney(card.value)}</span>
         <ScoreBadge score={card.score} />
@@ -56,6 +62,7 @@ interface Props {
   onOpen: (id: string) => void;
   stageId: number; // a coluna em que o cartão está agora (o dado do servidor pode estar atrasado)
   stages: StageOption[];
+  today: string; // São Paulo date (YYYY-MM-DD) from the server
 }
 
 export function DealCard({
@@ -65,6 +72,7 @@ export function DealCard({
   dragging,
   onOpen,
   onMoveTo,
+  today,
 }: Props): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
@@ -79,7 +87,8 @@ export function DealCard({
       data-deal-id={card.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'rounded-md border border-border bg-surface-2 shadow-e1',
+        'rounded-md border bg-surface-2 shadow-e1',
+        card.snoozed ? 'border-dashed border-snoozed' : 'border-border',
         isDragging && 'opacity-40',
       )}
     >
@@ -97,7 +106,7 @@ export function DealCard({
           if (e.key === 'Enter' && !dragging) onOpen(card.id);
         }}
       >
-        <CardBody card={card} />
+        <CardBody card={card} today={today} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-1.5">
         {/* Grupo dos atalhos do cartão (WhatsApp e o link da sessão do Claude). */}
