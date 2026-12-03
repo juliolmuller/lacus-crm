@@ -26,6 +26,8 @@ const card = (page: Page, name: string): Locator =>
   page.getByRole('button', { name: new RegExp(`^${name}`) });
 const cardIn = (page: Page, stage: string, name: string): Locator =>
   column(page, stage).getByRole('button', { name: new RegExp(`^${name}`) });
+const moveBtn = (page: Page, stage: string, name: string): Locator =>
+  column(page, stage).getByRole('button', { name: `Mover ${name} para…` });
 const names = (list: Locator): Promise<string[]> =>
   list
     .locator('[aria-roledescription="cartão do funil"]')
@@ -192,6 +194,7 @@ test('teclado: Espaço pega, setas movem, Espaço solta (com anúncio em pt-BR)'
   await page.waitForTimeout(500);
   await page.keyboard.press('Space');
   await expect(page.getByText(/movida para/)).toBeVisible();
+  await expect(card(page, a!.name)).toBeFocused();
   await page.reload();
 
   const [d] = await query<{ key: string }>(
@@ -268,6 +271,7 @@ test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) =>
   await moveVia(page, a!.name, 'Abordado');
   await expect(page.getByText(/Sem conexão/)).toBeVisible();
   await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+  await expect(moveBtn(page, 'A diagnosticar', a!.name)).toBeFocused();
   await expect(cardIn(page, 'Abordado', a!.name)).toHaveCount(0);
   await page.unroute('**/funil');
   await page.reload();
@@ -299,12 +303,71 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
         )[0]!.do_not_contact,
     )
     .toBe(true);
+  // espera o refresh do Perdido: ele chegando com o menu do outro cartão aberto o fecha
+  await expect(cardIn(page, 'Perdido', a!.name)).toBeVisible();
 
   await moveVia(page, b!.name, 'A abordar');
   await expect(cardIn(page, 'A abordar', b!.name)).toBeVisible();
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
   await expect(cardIn(page, 'A diagnosticar', b!.name)).toBeVisible();
   await expect(cardIn(page, 'A abordar', b!.name)).toHaveCount(0);
+  // o Desfazer foi clicado com o mouse: o foco estava no toast e não é puxado para o cartão
+  await page.waitForLoadState('networkidle'); // o refresh do persist já terminou: uma asserção negativa não pode passar cedo demais
+  await expect(moveBtn(page, 'A diagnosticar', b!.name)).not.toBeFocused();
+  await expect(card(page, b!.name)).not.toBeFocused();
+});
+
+test('teclado: mover pelo menu deixa o foco no cartão na coluna nova', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'atalho de teclado do desktop');
+
+  const [a] = await seed([`E2E Foco ${stamp()}`], 'to_diagnose');
+
+  await openFunnel(page);
+
+  const trigger = moveBtn(page, 'A diagnosticar', a!.name);
+  const menu = page.getByRole('menu');
+
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await menu.getByRole('menuitem', { name: 'Abordado', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(cardIn(page, 'Abordado', a!.name)).toBeVisible();
+  await expect(moveBtn(page, 'Abordado', a!.name)).toBeFocused();
+  await expect(page.locator('body')).not.toBeFocused();
+
+  // o menu segue a coluna em que o cartão está, mesmo antes de o servidor responder
+  await page.keyboard.press('Enter');
+
+  const labels = await menu.getByRole('menuitem').allTextContents();
+
+  expect(labels).toContain('A diagnosticar');
+  expect(labels).not.toContain('Abordado');
+});
+
+test('Ganho/Perdido pelo menu: cancelar e confirmar devolvem o foco ao cartão', async ({
+  page,
+}) => {
+  const [a] = await seed([`E2E FocoGanho ${stamp()}`], 'to_diagnose');
+
+  await openFunnel(page);
+  await moveVia(page, a!.name, 'Perdido');
+  await page
+    .getByRole('dialog', { name: 'Negociação perdida' })
+    .getByRole('button', { name: 'Cancelar' })
+    .click();
+  await expect(moveBtn(page, 'A diagnosticar', a!.name)).toBeFocused();
+
+  await moveVia(page, a!.name, 'Ganho');
+
+  const dialog = page.getByRole('dialog', { name: 'Negociação ganha' });
+
+  await dialog.getByLabel('Valor final (R$)').fill('1500');
+  await dialog.getByRole('button', { name: 'Confirmar ganho' }).click();
+  await expect(page.getByText(/virou cliente/)).toBeVisible();
+  await expect(moveBtn(page, 'Ganho', a!.name)).toBeFocused();
 });
 
 test('teclado: o menu "Mover para…" abre, navega e fecha devolvendo o foco', async ({
