@@ -401,3 +401,39 @@ test('ask: Ganho segue com o diálogo de ganho, não com o do status', async ({ 
   await expect(cardIn(page, 'Ganho', name)).toBeVisible();
   await expect.poll(async () => (await state(id)).status).toBe('client');
 });
+
+// #36: depois de mover pelo menu, o foco volta ao cartão mesmo com o diálogo do status no meio
+// (um teste por resposta: duas movimentações seguidas se pisam com o refresh da primeira)
+for (const [title, answer] of [
+  ['"Atualizar status do lead"', 'Atualizar status do lead'],
+  ['"Só mover a negociação"', 'Só mover a negociação'],
+  ['Esc', null],
+] as const) {
+  test(`ask: mover pelo teclado e responder ${title} deixa o foco no cartão`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'atalho de teclado do desktop');
+
+    const name = `E2E Mover Foco ${stamp()}`;
+
+    await seedLead(name, 'to_contact');
+    await setModes('ask', 'ask', 'ask');
+    await openFunnel(page);
+    await page.getByRole('button', { name: `Mover ${name} para…` }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Abordado', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(statusDialog(page)).toBeVisible();
+
+    if (answer) await statusDialog(page).getByRole('button', { name: answer }).press('Enter');
+    else await page.keyboard.press('Escape');
+
+    await expect(statusDialog(page)).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('list', { name: 'Cartões de Abordado' })
+        .getByRole('button', { name: `Mover ${name} para…` }),
+    ).toBeFocused();
+  });
+}

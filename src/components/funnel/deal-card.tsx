@@ -54,10 +54,18 @@ interface Props {
   dragging: boolean; // algum cartão está sendo arrastado
   onMoveTo: (id: string, stageId: number) => void;
   onOpen: (id: string) => void;
+  stageId: number; // a coluna em que o cartão está agora (o dado do servidor pode estar atrasado)
   stages: StageOption[];
 }
 
-export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): React.JSX.Element {
+export function DealCard({
+  card,
+  stageId,
+  stages,
+  dragging,
+  onOpen,
+  onMoveTo,
+}: Props): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
     attributes: { roleDescription: 'cartão do funil' },
@@ -68,6 +76,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
   return (
     <li
       ref={setNodeRef}
+      data-deal-id={card.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         'rounded-md border border-border bg-surface-2 shadow-e1',
@@ -79,6 +88,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
       <div
         {...attributes}
         {...listeners}
+        data-card-body
         className="flex cursor-grab flex-col gap-1.5 rounded-t-md p-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
         onClick={() => onOpen(card.id)}
         onKeyDown={(e) => {
@@ -123,7 +133,7 @@ export function DealCard({ card, stages, dragging, onOpen, onMoveTo }: Props): R
           icon={<ArrowRightLeft className="size-4" aria-hidden />}
           className={ICON_CONTROL}
           items={stages
-            .filter((s) => s.id !== card.stageId)
+            .filter((s) => s.id !== stageId)
             .map((s) => ({
               id: String(s.id),
               label: s.name,

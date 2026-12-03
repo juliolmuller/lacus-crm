@@ -86,7 +86,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 ## Fase 3: Funil e interações
 
 1. **`places_daily_budget` = 30** (era 150). É o limite que a planilha do Júlio já usa; o PLAN chutava 150. Mudou só o default do seed (`src/lib/validation/settings.ts`); o seed nunca sobrescreve, então a base de desenvolvimento foi ajustada à mão (`30` no lugar de `150`, valor que ninguém havia editado). Continua editável em Configurações (fase 8).
-2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
+2. **`@dnd-kit/core` 6.3.1 + `sortable` 10.0.0 + `utilities` 3.2.2** (D5; `@dnd-kit/react` segue < 1.0). Sensores: `MouseSensor` (distância 5 px), `TouchSensor` (250 ms, tolerância 5 px) e `KeyboardSensor` (Espaço pega e solta, Enter também solta, Esc cancela; Enter fora de um arraste abre o drawer). O foco depois de mover um cartão está em "Foco depois de mover um cartão no funil" (fim do arquivo). O corpo do cartão é o arrastável; WhatsApp e "Mover para…" ficam fora dele ("Mover para…" é um botão de ícone cujo menu é renderizado em portal no `document.body`, também fora do corpo arrastável e sem ser cortado pela rolagem da coluna), para não aninhar controles focáveis (axe `nested-interactive`). Anúncios e instruções em pt-BR via `accessibility` do `DndContext`; `id` fixo para não quebrar a hidratação.
 3. **Mover = vizinhos, não índice.** A Server Action recebe a etapa e os ids do cartão de cima e de baixo; o servidor lê as chaves desses vizinhos e gera `generateKeyBetween`. Vizinhos fora de ordem (ou iguais) ou chave > 50 caracteres rebalanceiam a coluna (`generateNKeysBetween`) na mesma transação. Sem vizinhos, vai para o fim.
 4. **Entrar numa etapa muda a probabilidade** do deal para a da etapa (`default_probability`). Editar a probabilidade no drawer vale até a próxima mudança de etapa.
 5. **D3 na criação e nas interações.** `createDeal` (origem ≠ importação) sincroniza o status do lead com a etapa (A diagnosticar → "A abordar"). A importação não mexe no status vindo da planilha. `logInteraction`: outbound de contato → `contacted` + `last_contact_at` (o maior) + deal de A diagnosticar/A abordar para Abordado; inbound → `replied` + deal para Em conversa, só se ainda estiver antes; resultado `opt_out` → fluxo "Não contatar". `note` e `system` não mexem em nada. Sem `deal_id` informado, a interação fica na negociação aberta do lead. `registerApproach` foi removido: o WhatsApp usa `logInteraction`. (alterado em 30/11/2026, ver "Automação de status por efeito")
@@ -105,7 +105,7 @@ Os Termos de Serviço da Vercel (seção 4, "Hobby Plan") dizem: "You shall only
 3. **Dias úteis.** Além dos feriados da SPEC (fixos, Carnaval seg/ter, Sexta-feira Santa, Corpus Christi, Curitiba 8/set e extras de `settings.business_calendar`), entra o **20/11 (Consciência Negra)**, feriado nacional desde a Lei 14.759/2023. Carnaval é ponto facultativo, mas a SPEC o lista. Datas e horas dos lembretes usam o fuso America/Sao_Paulo (a conversão usa `Intl`, sem assumir −03:00 fixo).
 4. **Motor de regras puro (`src/lib/followups/engine.ts`) + `applyRules` (`src/lib/services/rules.ts`).** O motor recebe evento, regras, lembretes abertos e `dedupe_key` já gravadas e devolve criar/cancelar. `applyRules` roda na transação do evento (D2/D3). Regras:
    - a regra genérica de 1º contato (outbound, sem tipo nem resultado) só vale para tipos de contato que não têm cadência própria (fora `proposal` e `meeting`), resultado vazio ou `no_answer`, e lead em Abordado ou Sem resposta depois dos efeitos da interação. Assim uma proposta dispara só a cadência de proposta (3 lembretes, não 6);
-   - uma nova âncora da mesma regra **substitui** a cadência anterior (cancela os abertos), exceto no replay;
+   - uma nova âncora da mesma regra **substitui** a cadência anterior (cancela os abertos), exceto no replay _(substituído para interações em "Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)"; vale só para eventos de negociação)_;
    - `cancel_on.inboundInteraction`: interação recebida de tipo de contato; `stageLeft`: o deal do lembrete mudou de etapa (inclui Ganho/Perdido);
    - eventos da importação (`source`/`created_by = import`) e leads "Não contatar" nunca geram lembretes;
    - "Reunião marcada" usa a data informada no formulário da interação (`meetingOn`) menos 1 dia útil; "Pediu para retomar" aceita "dias úteis" editável no momento (`resumeInDays`, padrão 20). Offset negativo que cairia no passado vence agora; offsets positivos de interação retroativa podem nascer já atrasados, de propósito.
@@ -468,6 +468,69 @@ Consequências:
 - Sem migration: a configuração fica em `settings`.
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
+
+## Foco depois de mover um cartão no funil (30/11/2026)
+
+Contexto: a issue [#36](https://github.com/juliolmuller/lacus-crm/issues/36) (WCAG 2.4.3). Quando o cartão muda de coluna, o React desmonta o `<li>` antigo e monta outro na coluna nova, e o foco do teclado cai no `body`. Isso vale para o menu "Mover para…", para o diálogo de Ganho/Perdido (que não chama `close()`, então o navegador não restaura o foco) e para o rollback de erro do servidor.
+
+Decisão:
+
+1. **Foco pendente no `FunnelBoard`.** Um ref guarda `{ id, part, col, since }`; um `useEffect` sem dependências o resolve depois de cada commit. Se o cartão já está em `col`, recebe o foco; se ainda não está e `cards` (dados do servidor) mudou desde `since`, o foco vai para a `<section>` da coluna (`tabIndex={-1}`, o "lugar mais próximo"); senão espera.
+2. **A parte que tinha o foco o recebe de volta**: o botão "Mover para…" (menu) ou o corpo do cartão (arraste).
+3. **Nunca rouba o foco**: o efeito só age se o foco está no `body` ou no próprio cartão; em qualquer outro lugar o pendente é descartado.
+4. **Ganho/Perdido** guarda a origem ao abrir o diálogo: Cancelar devolve o foco ao cartão na coluna original; confirmar espera o `router.refresh()` colocá-lo em Ganho/Perdido (ou cai na coluna, se ele não estiver entre os 30 mais recentes).
+5. **Desfazer** só refoca o cartão se o foco estava nele; clicado no toast, nada se move. **Erro do servidor** devolve o foco ao cartão na coluna original.
+6. **O arraste por teclado** usa o `restoreFocus` do dnd-kit, que já foca o corpo do cartão.
+7. **O menu filtra pela coluna visível** (`stageId` da coluna, não `card.stageId`), para não oferecer a etapa em que o cartão acabou de entrar antes do refresh.
+8. **O diálogo do status do lead** ("Confirmação do status do lead ao mover negociações") não precisa de tratamento próprio: o foco já voltou ao botão do cartão na coluna nova antes de a resposta do servidor abri-lo, e o `<dialog>` nativo o devolve a esse botão ao fechar (Atualizar, Só mover ou Esc). Um e2e cobre as três respostas (`confirmar-efeitos.spec.ts`).
+
+Consequências: no celular o quadro rola até a coluna de destino depois de mover pelo menu, porque `focus()` rola o elemento para a vista. Uma `<section>` de coluna pode receber foco programático (não entra na ordem do Tab). `MenuButton` e `Dialog` não mudaram.
+
+## Configurações no rodapé da barra lateral (03/12/2026)
+
+Contexto: Configurações aparecia misturada aos itens de trabalho na lista principal da sidebar (#45).
+
+Decisão: no desktop ela vai para o bloco do rodapé, dentro de um `nav` chamado "Secundária", acima de Sair. `settingsNav` é a definição única; `desktopNav` a filtra e `moreNav` a mantém para o celular.
+
+Consequências:
+
+- A sidebar passa a ter dois landmarks de navegação; Sair fica fora do `nav` por ser uma ação.
+- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé.
+- No celular nada muda: "Mais" continua listando Configurações e fica ativo em `/configuracoes` (`moreRoutes` do `bottom-nav`, que não foi tocado).
+- Como `desktopNav` filtra `settingsNav` por `href`, remover Design System (#43) ou mover o botão de recolher (#40) não exige mexer na posição de Configurações.
+
+## Lembrete aberto bloqueia follow-ups automáticos (03/12/2026)
+
+Contexto: cada interação é uma âncora nova (`rule:{id}:step:{i}:anchor:{interactionId}`), então as chaves nunca colidiam. Só os lembretes da mesma regra eram substituídos; os manuais, do MCP, de negociação parada e de outras regras eram ignorados (a consulta filtrava por `rule_id`), e os follow-ups se acumulavam (#53).
+
+Decisão: em `interaction_logged`, o motor puro recebe todos os lembretes abertos do lead, aplica o `cancel_on` primeiro e, se sobrar algum aberto, não cria nada. O job de replay usa a mesma guarda. A substituição por nova âncora vale só para eventos de negociação. Não é configurável.
+
+Consequências:
+
+- Uma "Reunião marcada" registrada como ligação de saída com follow-ups de "Sem resposta" abertos **não** cria "Preparar diagnóstico" (esses follow-ups só cancelam com inbound ou mudança de etapa); o dono cria à mão ou conclui/cancela os follow-ups antes.
+- Um lembrete criado na mesma transação por regra de etapa disparada pela própria interação também bloqueia.
+- No replay, uma interação bloqueada antes pode ganhar a cadência depois se, em até 48 h, o lead ficar sem lembrete aberto.
+- Concluir um lembrete com interação segue igual: o concluído já está `done` antes da interação e `skipRuleIds` evita reiniciar a cadência no último passo.
+- O bloqueio dura enquanto o lembrete estiver aberto, mesmo com vencimento distante: um "Retomar contato" (20 dias úteis) ou um "Preparar diagnóstico" futuro impede novas cadências de interação até ser concluído ou cancelado (ou cancelado por inbound, quando a regra tem `cancel_on.inboundInteraction`).
+- Uma proposta enviada (outbound) com follow-ups de "Sem resposta" ainda abertos não cria "Proposta enviada", pelo mesmo motivo; o dono conclui ou cancela os abertos antes, ou cria os lembretes à mão.
+- O descarte é silencioso: `meetingOn` e `resumeInDays` informados no formulário são ignorados quando há lembrete aberto, e a resposta só traz zero lembretes criados. Avisar na interface fica como melhoria futura.
+- O replay do job não recebe `skipRuleIds`; já era assim antes desta decisão e continua igual.
+
+## Link do Design System em Configurações (03/12/2026)
+
+Contexto: o guia `/design-system` quase não é usado no dia a dia e ocupava um item na barra lateral e na lista "Mais".
+
+Decisão:
+
+1. **Sai da navegação.** `/design-system` deixa `moreNav` e `moreRoutes`; a rota, o conteúdo e o acesso (atrás do login) não mudam.
+2. **Entra em Configurações > Aparência**, a seção mais próxima (tema e densidade), com descrição e o link "Abrir o Design System" (botão secundário, 44 px, mesma aba).
+3. **Nenhum item da navegação fica destacado em `/design-system`**; não há regra especial de "ativo" só para essa página.
+4. **Continua fora da paleta de comandos.**
+
+Consequências:
+
+- Sem migration. SPEC e DESIGN.md citam o novo caminho.
+- O e2e de smoke confere a ausência na navegação e o caminho pelo link, em desktop (teclado) e mobile.
 
 ## Atalho da sessão do Claude nos lembretes (03/12/2026)
 
