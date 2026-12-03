@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { dashboardSummary } from '@/lib/api/ops';
 import { type Db } from '@/lib/db';
-import { type DashboardFilters, funnel, getDashboard, kpis } from '@/lib/services/dashboard';
+import {
+  type DashboardFilters,
+  funnel,
+  getDashboard,
+  kpis,
+  resumingDeals,
+} from '@/lib/services/dashboard';
 import { upsertLeads } from '@/lib/services/upsert-leads';
 import { SettingError } from '@/lib/validation/settings';
 
@@ -874,6 +880,101 @@ describe('dashboard: postponed deals', () => {
       expect(await deals({ period: 'all' })).toBe(2);
       expect(await deals({ period: 'all', include_snoozed: true })).toBe(3);
       expect(() => dashboardSummary.input.parse({ include_snoozed: 'yes' })).toThrow();
+    });
+  });
+});
+
+describe('dashboard: resume items', () => {
+  /**
+   * Open deals: Deal 1 (Lead 1, niche A), Deal 2 (Lead 2, A), Deal 3 (Lead 3,
+   * B). Today is 2026-11-19. Extra deals: Lead 4 (B) at +1, Lead 5 (A) at +8
+   * and the do-not-contact Lead 7 (B) at +2; the won Deal 4 keeps an old date.
+   */
+  async function resumeWorld(tx: Db) {
+    const w = await world(tx);
+    const extra = async (n: number, title: string): Promise<void> => {
+      const [l] = await tx
+        .select({ id: leads.id })
+        .from(leads)
+        .where(sql`${leads.name} = ${`Lead ${n}`}`);
+
+      await tx
+        .insert(deals)
+        .values({ leadId: l!.id, stageId: w.st.contacted!, title, position: `z${title}` });
+    };
+
+    await extra(4, 'Deal plus1');
+    await extra(5, 'Deal plus8');
+    await extra(7, 'Deal dnc');
+    // the trigger refuses deals for a do-not-contact lead, so flag it afterwards
+    await tx.execute(sql`update leads set do_not_contact = true where name = 'Lead 7'`);
+
+    const set = (title: string, ymd: string) =>
+      tx.execute(
+        sql`update deals set snoozed_until = ${ymd}::date, snoozed_at = now() where title = ${title}`,
+      );
+
+    await set('Deal 1', '2026-11-18');
+    await set('Deal 2', '2026-11-19');
+    await set('Deal 3', '2026-11-26');
+    await set('Deal plus1', '2026-11-20');
+    await set('Deal plus8', '2026-11-27');
+    await set('Deal dnc', '2026-11-21');
+    await set('Deal 4', '2026-01-01'); // won: never shown
+
+    return w;
+  }
+
+  const titles = (rows: Array<{ dealTitle: string }>): string[] => rows.map((r) => r.dealTitle);
+
+  it('buckets by São Paulo date and excludes later, won and do-not-contact deals', async () => {
+    await inTx(async (tx) => {
+      await resumeWorld(tx);
+
+      const r = await resumingDeals(tx, all, NOW);
+
+      expect(titles(r.overdue)).toEqual(['Deal 1']);
+      expect(titles(r.today)).toEqual(['Deal 2']);
+      expect(titles(r.next7)).toEqual(['Deal plus1', 'Deal 3']);
+      expect(r.counts).toEqual({ overdue: 1, today: 1, next7: 2 });
+      expect(r.today[0]).toMatchObject({ leadName: 'Lead 2', resumeOn: '2026-11-19' });
+    });
+  });
+
+  it('ignores deals that are not postponed', async () => {
+    await inTx(async (tx) => {
+      await resumeWorld(tx);
+      await tx.execute(sql`update deals set snoozed_until = null, snoozed_at = null`);
+
+      expect((await resumingDeals(tx, all, NOW)).counts).toEqual({
+        overdue: 0,
+        today: 0,
+        next7: 0,
+      });
+    });
+  });
+
+  it('applies the niche filter and ignores includeSnoozed', async () => {
+    await inTx(async (tx) => {
+      const { B } = await resumeWorld(tx);
+      const r = await resumingDeals(tx, { ...all, niche: B.id }, NOW);
+
+      expect(titles(r.next7)).toEqual(['Deal plus1', 'Deal 3']);
+      expect(r.counts).toEqual({ overdue: 0, today: 0, next7: 2 });
+      expect(await resumingDeals(tx, { ...all, includeSnoozed: true }, NOW)).toEqual(
+        await resumingDeals(tx, all, NOW),
+      );
+    });
+  });
+
+  it('does not add resume items to getDashboard followups (MCP output)', async () => {
+    await inTx(async (tx) => {
+      await world(tx);
+
+      const d = await getDashboard(tx, all, NOW);
+
+      expect(Object.keys(d.followups).sort()).toEqual(['counts', 'next7', 'overdue', 'today']);
+      expect(d.followups.counts).toEqual({ overdue: 2, today: 1, next7: 2 });
     });
   });
 });

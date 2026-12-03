@@ -2,6 +2,7 @@ import { ArrowRightLeft, Bot, MessageSquare } from 'lucide-react';
 
 import { HBarChart, Sparkline } from '@/components/dashboard/charts';
 import { KpiCard } from '@/components/dashboard/kpi-card';
+import { ResumeDealItem } from '@/components/dashboard/resume-deal-item';
 import { Timeline } from '@/components/dashboard/timeline';
 import { BottomNavBar } from '@/components/layout/bottom-nav';
 import { ReminderItem, type ReminderView } from '@/components/reminders/reminder-item';
@@ -118,6 +119,23 @@ export function DashboardDemo(): React.JSX.Element {
         <ul className="flex flex-col gap-2">
           <ReminderItem r={reminderBase} />
           <ReminderItem r={reminderPlain} />
+        </ul>
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-label font-semibold text-text-muted">
+          Retomada de negociação (item calculado)
+        </h3>
+        <ul className="flex flex-col gap-2">
+          <ResumeDealItem
+            d={{
+              dealId: 'demo-deal-1',
+              dealTitle: 'Site institucional',
+              leadId: 'demo-lead-3',
+              leadName: 'Ateliê Exemplo',
+              resumeOn: '2026-11-21',
+            }}
+            today="2026-11-19"
+          />
         </ul>
       </div>
       <div className="flex flex-col gap-3">

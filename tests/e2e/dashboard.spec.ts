@@ -128,6 +128,43 @@ test('follow-up atrasado aparece no painel e Concluir o tira de lá', async ({ p
   expect(r!.status).toBe('done');
 });
 
+test('home: a postponed deal resuming soon shows as a resume item that opens and reactivates', async ({
+  page,
+}) => {
+  const name = `E2E Retomada ${stamp()}`;
+  const [lead] = await seedDeals([name], 'to_diagnose');
+
+  created.push(lead!.id);
+  await query(
+    "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 2, snoozed_at = now() where lead_id = $1",
+    [lead!.id],
+  );
+  await page.goto('/api/e2e/login?next=/?period=all');
+
+  const item = page
+    .getByTestId('followups-next7')
+    .getByTestId('resume-deal')
+    .filter({ hasText: name });
+
+  await expect(item).toContainText('Retomar negociação');
+  await item.getByRole('link', { name: 'Abrir negociação' }).click();
+  await expect(page).toHaveURL(new RegExp(`/funil\\?deal=${lead!.dealId}`));
+  await expect(page.getByRole('dialog', { name })).toBeVisible();
+
+  await page.goBack();
+  await expect(item).toBeVisible();
+  await item.getByRole('button', { name: 'Reativar agora' }).click();
+  await expect(page.getByText('Negociação reativada.')).toBeVisible();
+  await expect(item).toHaveCount(0);
+
+  const [d] = await query<{ snoozed_until: null | string }>(
+    'select snoozed_until from deals where lead_id = $1',
+    [lead!.id],
+  );
+
+  expect(d!.snoozed_until).toBeNull();
+});
+
 test('follow-up mostra o atalho da sessão do Claude só com link http(s)', async ({ page }) => {
   const tag = stamp();
   const [a, b, c] = await seedDeals(

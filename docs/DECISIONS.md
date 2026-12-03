@@ -665,7 +665,7 @@ Decision (`snoozeDeal`, one transaction, no schema change):
 7. **Re-sync.** Moved rows get `syncStatus: 'pending'`, `syncAttempts: 0`, `syncError: null` (same as `updateReminder`); without a Google connection the next sync sets them back to `disabled`.
 8. **Audit.** The deal's `snooze` entry gains `remindersMoved`: `{ from, to, remindersMoved }`, always present, one entry rather than one per reminder.
 9. **Return shape.** `snoozeDeal` returns `{ deal, remindersMoved }`; the UI and MCP of #57+ report the count.
-10. **Unsnoozing does nothing to reminders**, for both `unsnoozeDeal` and the `resume-deals` job.
+10. **Unsnoozing does nothing to reminders**, for both `unsnoozeDeal` and the `resume-deals` job. (The `resume-deals` part is superseded by "Resume items on the home and the return reminder (#61)": the job now creates a reminder when none is open; it still never moves or changes existing ones.)
 
 Consequences: one extra `UPDATE` per moved reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.
 
@@ -718,6 +718,22 @@ Decision:
 9. **Focus.** After a successful action the view swaps, so a "just acted" ref restores focus: to "Alterar data" after postponing, to "Adiar negociação" after reactivating. Closing the dialog (Esc, Cancel, ✕ or the backdrop) gives focus back to its trigger: the form unmounts instead of calling `dialog.close()`, so an effect does it. The form is a child that mounts on each open, so a canceled draft never comes back.
 
 Consequences: no schema change. `Field` now accepts a `ref` (typed with `ComponentProps<'input'>`) so the dialog can focus the date input.
+
+## Resume items on the home and the return reminder (#61)
+
+Context: #61 (part of #54). A postponed deal is not a reminder, so when its resume date arrives and the daily `resume-deals` job clears the postponement, the return could pass unnoticed. The issue asked for pt-BR SPEC text; AGENTS.md requires English for docs, so the SPEC text is in English with the UI labels quoted in pt-BR (as in #56 and #59).
+
+Decision:
+
+1. **Computed on the home page, outside `getDashboard`.** `resumingDeals(db, f, now)` in `src/lib/services/dashboard.ts` is called by the home page next to `getDashboard`. It is not part of `getDashboard`/`followups`, so the `crm_dashboard_summary` output (MCP) and `/lembretes` do not change.
+2. **Band placement by São Paulo date.** `snoozed_until < today` is overdue (the job missed a day), `= today` is today (the job has not run yet, or failed), `today+1 … today+7` is next7 (same window as the reminders). Later dates are excluded.
+3. **Which deals.** `status = 'open'`, `snoozed_until` within the window, lead not `do_not_contact` (the DB trigger refuses reminders for those leads and "resume" contradicts the flag), niche and region filters apply. `includeSnoozed` is ignored: the items exist to announce the return. Ordered by `snoozed_until, id`; no SQL limit.
+4. **Merge with reminders.** Each band shows at most 8 items, reminders and resume items merged by date (`mergeFollowupItems`, `src/lib/dashboard/followup-items.ts`). A resume item sorts at 00:00 of its date and comes first on a tie. Band counts are reminders + resume items. "Ver os N desta faixa" links to `/lembretes`, which lists only reminders, so N is the reminder count and the link shows only when some reminders were left out.
+5. **Return reminder in `resumeDueDeals`**, in the same transaction, for each resumed deal whose lead can be contacted and that has no open reminder: title "Retomar negociação", due at 09:00 (`RESUME_REMINDER_TIME`) of the run day in São Paulo, `source: 'rule'`, `dedupeKey` `resume:{dealId}:{cleared date}` with `ON CONFLICT DO NOTHING`, so a re-run or a recovery run creates it once. The job runs at 03:00 in São Paulo, before the 07:00 hourly run; a recovery run after 09:00 makes the reminder overdue at once. As it is open, `createStalled` does not add "Destravar negociação" for that deal.
+6. **Manual "Reativar agora" creates no reminder**: the owner is acting on the deal right then (#59, item 8 is unchanged).
+7. **Stats and audit.** `resumeDueDeals` returns `{ deals, reminders }`, so `stats.resumed` in the job response becomes that object. The `unsnooze` audit diff gains `reminderCreated`: `{ until, reason: 'due', reminderCreated }`.
+
+Consequences: no schema change. On the resume day, reminders moved there by #56 show next to the resume item until the job clears `snoozed_until`. The item has its own style (dashed `--snoozed` border, `CalendarClock`, text "Retomar negociação" and the date) with the actions "Abrir negociação" and "Reativar agora".
 
 ## Deal postponement over MCP (03/12/2026)
 

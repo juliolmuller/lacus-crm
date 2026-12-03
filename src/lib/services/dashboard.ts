@@ -226,6 +226,67 @@ export async function followups(db: Db, f: DashboardFilters, now = new Date()) {
 }
 
 /**
+ * Open postponed deals whose resume date is at most 7 days ahead, bucketed by
+ * São Paulo date like the follow-up bands: before today is overdue (the job
+ * missed a day), today is today, the next 7 days are next7. Computed for the
+ * home card only, so `getDashboard` (and the MCP summary) stay unchanged.
+ * Do-not-contact leads are skipped and `includeSnoozed` is ignored: the items
+ * exist to announce the return of a postponed deal.
+ */
+export async function resumingDeals(db: Db, f: DashboardFilters, now = new Date()) {
+  const { today } = windowOf(f, now);
+  const rows = await db
+    .select({
+      dealId: deals.id,
+      dealTitle: deals.title,
+      resumeOn: deals.snoozedUntil,
+      leadId: leads.id,
+      leadName: leads.name,
+    })
+    .from(deals)
+    .innerJoin(leads, eq(leads.id, deals.leadId))
+    .where(
+      and(
+        eq(deals.status, 'open'),
+        sql`${deals.snoozedUntil} is not null`,
+        sql`${deals.snoozedUntil} <= ${addDays(today, 7)}::date`,
+        eq(leads.doNotContact, false),
+        ...scope(f),
+      ),
+    )
+    .orderBy(asc(deals.snoozedUntil), asc(deals.id));
+  const out = {
+    overdue: [] as ResumingDeal[],
+    today: [] as ResumingDeal[],
+    next7: [] as ResumingDeal[],
+  };
+
+  for (const r of rows) {
+    if (r.resumeOn === null) continue;
+
+    const item = { ...r, resumeOn: r.resumeOn };
+
+    if (r.resumeOn < today) out.overdue.push(item);
+    else if (r.resumeOn === today) out.today.push(item);
+    else out.next7.push(item);
+  }
+
+  return {
+    ...out,
+    counts: { overdue: out.overdue.length, today: out.today.length, next7: out.next7.length },
+  };
+}
+
+export interface ResumingDeal {
+  dealId: string;
+  dealTitle: string;
+  leadId: string;
+  leadName: string;
+  resumeOn: string;
+}
+export type ResumingDeals = Awaited<ReturnType<typeof resumingDeals>>;
+
+/**
  * Per-stage bars (deals open now; won and lost only within the period) and
  * conversion between consecutive stages of the path (open stages + won).
  * "Reached stage N" = the deal went through N or any later stage (history or
