@@ -252,7 +252,7 @@ Confirme o caminho exato da callback na doc do Better Auth.
 **Layout geral**:
 
 - **Mobile-first.** No celular, navegação inferior fixa com 5 itens: **Início**, **Leads**, **Funil**, **Lembretes**, **Mais** (Fila, Configurações). Alvos de toque ≥ 44 px, respeitando `safe-area-inset`.
-- **Desktop (≥ 1024 px)**: collapsible sidebar (main list: Início, Leads, Funil, Lembretes and Fila; Configurações in the bottom block above Sair, with the copyright below; the collapse/expand control is an icon-only button in the header, next to the logo when expanded and below the logo mark when collapsed, with tooltip and accessible name "Recolher menu" / "Expandir menu") and paleta de comandos `⌘K`/`Ctrl+K` (cmdk) para buscar lead por nome, telefone ou bairro e para ações rápidas.
+- **Desktop (≥ 1024 px)**: collapsible sidebar and command palette. The sidebar lists Início, Leads, Funil, Lembretes and Fila, with Configurações in the bottom block above Sair and the copyright below it. The collapse/expand control is an icon-only button in the header, next to the logo when expanded and below the logo mark when collapsed, with a tooltip and the accessible name "Recolher menu" / "Expandir menu". The command palette (`⌘K`/`Ctrl+K`, cmdk) searches leads by name, phone or neighborhood and offers quick actions.
 - Toda lista tem skeleton, empty state com ação primária e tratamento de erro com "Tentar novamente".
 - O **rodapé de copyright** aparece no login, na sidebar e em "Mais".
 

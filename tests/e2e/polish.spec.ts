@@ -179,12 +179,7 @@ test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, 
   await page.keyboard.press('Tab');
   await expect(logout).toBeFocused();
 
-  const toggle = sidebar.getByRole('button', { name: 'Recolher menu' });
-  const toggleBox = await toggle.boundingBox();
-
-  expect(toggleBox!.y).toBeLessThan(mainBox!.y);
-
-  await toggle.click();
+  await sidebar.getByRole('button', { name: 'Recolher menu' }).click();
 
   const collapsedLink = sidebar.getByRole('link', { name: 'Configurações' });
 
@@ -208,6 +203,8 @@ test('sidebar: collapse toggle sits in the header next to the logo', async ({ pa
   await logo.focus();
   await page.keyboard.press('Tab');
   await expect(toggle).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(sidebar.getByRole('button', { name: /^Buscar/ })).toBeFocused();
 
   const [logoBox, toggleBox, asideBox] = await Promise.all([
     logo.boundingBox(),

@@ -79,8 +79,12 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
         collapsed ? 'w-16' : 'w-60',
       )}
     >
+      {/* overflow-hidden: the layout switches at once while the width still animates; shrink-0 keeps it from being squeezed (overflow drops the auto min-height) */}
       <div
-        className={cn('flex items-center', collapsed ? 'flex-col gap-1 px-2 py-2' : 'h-14 px-3')}
+        className={cn(
+          'flex shrink-0 items-center justify-between overflow-hidden',
+          collapsed ? 'flex-col gap-1 px-2 py-2' : 'h-14 px-3',
+        )}
       >
         <Link href="/" aria-label="Lacus CRM, início">
           <Logo variant={collapsed ? 'mark' : 'lockup'} size={24} />
@@ -91,10 +95,7 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
           aria-label={toggleLabel}
           title={toggleLabel}
           aria-expanded={!collapsed}
-          className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text',
-            !collapsed && 'ml-auto',
-          )}
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text"
         >
           {collapsed ? (
             <PanelLeftOpen className="size-5" aria-hidden />
