@@ -63,6 +63,18 @@ describe('shiftDueAt', () => {
     expect(out).toEqual(at('2027-03-30', '23:30'));
     expect(out.toISOString()).toBe('2027-03-31T02:30:00.000Z');
   });
+
+  it('keeps seconds and milliseconds, so an unchanged date returns the same instant', () => {
+    const due = new Date(at('2027-03-25', '12:30').getTime() + 45_123);
+
+    expect(shiftDueAt(due, '2027-03-25', '2027-03-25')).toEqual(due);
+    expect(shiftDueAt(at('2027-03-12', '09:30'), '2027-03-10', '2027-03-25')).toEqual(
+      at('2027-03-30', '09:30'),
+    );
+    expect(
+      shiftDueAt(new Date(at('2027-03-12', '09:30').getTime() + 7_500), '2027-03-10', '2027-03-25'),
+    ).toEqual(new Date(at('2027-03-30', '09:30').getTime() + 7_500));
+  });
 });
 
 describe('snoozeShiftBase', () => {

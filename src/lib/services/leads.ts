@@ -303,6 +303,15 @@ export async function setDoNotContact(
 
     const now = new Date();
 
+    // lock the open deals first, in id order: `snoozeDeal` locks the deal and then its
+    // reminders, so taking the reminder locks before the deal lock could deadlock with it
+    const open = await tx
+      .select()
+      .from(deals)
+      .where(and(eq(deals.leadId, id), eq(deals.status, 'open')))
+      .orderBy(deals.id)
+      .for('update');
+
     // 1. lembretes abertos cancelados; os que têm evento no Calendar ficam pendentes de remoção
     await tx
       .update(reminders)
@@ -314,10 +323,6 @@ export async function setDoNotContact(
 
     // 2. negociações abertas vão para Perdido
     const [lost] = await tx.select().from(dealStages).where(eq(dealStages.key, 'lost'));
-    const open = await tx
-      .select()
-      .from(deals)
-      .where(and(eq(deals.leadId, id), eq(deals.status, 'open')));
     for (const d of open) {
       await tx
         .update(deals)

@@ -12,11 +12,6 @@ import { businessCalendar } from './rules';
 const { deals, reminders } = schema;
 
 /**
- * Re-exported so existing callers keep importing the predicate from here.
- */
-export { dealActiveSql } from './deal-active';
-
-/**
  * Postpones an open deal until `until` (replaces the date if already postponed)
  * and moves the deal's open reminders in the same transaction: each keeps its
  * business-day offset from the base date (today, or the previous resume date
@@ -87,7 +82,8 @@ export async function snoozeDeal(
 }
 
 /**
- * Reativa uma negociação adiada. Sem adiamento é um no-op (sem auditoria).
+ * Reactivates a postponed deal. A deal that is not postponed is a no-op (no
+ * audit entry).
  */
 export async function unsnoozeDeal(db: Db, input: { actor: string; dealId: string }) {
   return db.transaction(async (tx) => {

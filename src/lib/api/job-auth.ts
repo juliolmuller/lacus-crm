@@ -5,8 +5,8 @@ import { getEnv } from '@/lib/env';
 import { authenticate } from './rest';
 
 /**
- * Autorização das rotas `/api/jobs/*`: `CRON_SECRET` (Vercel) ou um PAT com
- * escopo `write` (disparo externo).
+ * Authorization for the `/api/jobs/*` routes: `CRON_SECRET` (Vercel) or a PAT
+ * with the `write` scope (external trigger).
  */
 export async function jobAuthorized(req: Request): Promise<boolean> {
   const got = req.headers.get('authorization') ?? '';

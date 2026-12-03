@@ -6,9 +6,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * Retomada diária das negociações adiadas (06:00 UTC, Vercel Cron por GET).
- * Aceita POST para disparo manual. Idempotente por `X-Run-Id`; sem id, cada
- * chamada roda (o job é seguro).
+ * Daily resume of postponed deals (06:00 UTC, Vercel Cron by GET). POST is
+ * accepted for a manual run. Idempotent by `X-Run-Id`; without an id every call
+ * runs (the job is safe to repeat).
  */
 async function handle(req: Request): Promise<Response> {
   if (!(await jobAuthorized(req))) return new Response('Não autorizado', { status: 401 });
@@ -16,7 +16,7 @@ async function handle(req: Request): Promise<Response> {
   const executionId = req.headers.get('ce-id') ?? req.headers.get('x-run-id');
   const result = await runResumeDealsJob(getDb(), { executionId });
 
-  // 500 quando a etapa falha: o Vercel Cron registra a falha (a execução do dia seguinte recupera)
+  // 500 when the step fails so Vercel Cron records the failure (the next day's run recovers)
   const failed = !result.duplicate && result.status === 'error';
 
   return Response.json(result, {

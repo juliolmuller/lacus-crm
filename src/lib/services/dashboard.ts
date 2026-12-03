@@ -6,7 +6,7 @@ import { spDateTime, spYmd } from '@/lib/followups/business-days';
 import { contactStatuses } from '@/lib/leads/labels';
 
 import { syncOverview } from './calendar-sync';
-import { dealActiveSql } from './deal-snooze';
+import { dealActiveSql } from './deal-active';
 import { getSetting } from './followup-settings';
 import { reminderRow } from './reminders';
 

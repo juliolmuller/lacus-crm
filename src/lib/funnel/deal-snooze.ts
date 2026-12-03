@@ -8,8 +8,8 @@ const MSG_PAST = 'A data de retomada precisa ser depois de hoje.';
 const MSG_FAR = 'A data de retomada pode ser no máximo daqui a um ano.';
 
 /**
- * Negociação ativa: não adiada ou com a data de retomada já chegada. `today` é
- * a data de São Paulo ("AAAA-MM-DD").
+ * Active deal: not postponed, or its resume date has arrived. `today` is the
+ * São Paulo date ("YYYY-MM-DD").
  */
 export function isDealActive(snoozedUntil: null | string, today: string): boolean {
   return snoozedUntil === null || snoozedUntil <= today;
@@ -37,7 +37,7 @@ function addMonths(ymd: string, n: number): string {
 }
 
 /**
- * Mesmo dia um ano depois; 29/02 vira 28/02.
+ * Same day one year later; Feb 29 becomes Feb 28.
  */
 export function addOneYear(ymd: string): string {
   return addMonths(ymd, 12);
@@ -74,7 +74,8 @@ export function dealSnoozePresetDate(preset: DealSnoozePreset, today: string): s
 }
 
 /**
- * Mensagem de erro da data de retomada, ou `null` se válida.
+ * Error message for the resume date (pt-BR, shown to the user), or `null` when
+ * valid.
  */
 export function validateSnoozeUntil(until: string, today: string): null | string {
   if (until === '') return MSG_REQUIRED;
@@ -89,7 +90,7 @@ export function validateSnoozeUntil(until: string, today: string): null | string
 }
 
 /**
- * Schema da data de retomada, relativo a `today` (São Paulo).
+ * Zod schema for the resume date, relative to `today` (São Paulo).
  */
 export function dealSnoozeUntil(today: string): z.ZodType<string> {
   return z.string({ error: MSG_INVALID }).superRefine((v, ctx) => {

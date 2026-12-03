@@ -52,7 +52,7 @@ export const deals = pgTable(
     wonAt: tstz('won_at'),
     lostAt: tstz('lost_at'),
     stageEnteredAt: tstz('stage_entered_at').defaultNow().notNull(),
-    // adiada até a data de retomada (calendário de São Paulo); docs/DECISIONS.md "Adiar negociações"
+    // postponed until the resume date (São Paulo calendar); docs/DECISIONS.md "Adiar negociações"
     snoozedUntil: date('snoozed_until'),
     snoozedAt: tstz('snoozed_at'),
     notes: text('notes'),

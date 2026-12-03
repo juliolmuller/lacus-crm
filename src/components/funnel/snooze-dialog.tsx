@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { snoozeDealAction } from '@/app/(app)/funil/actions';
@@ -58,6 +58,17 @@ function SnoozeDealForm({
   const [until, setUntil] = useState(current ?? '');
   const [error, setError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
+  // false once this form session is over (canceled, or closed some other way): a request
+  // that finishes later must not close a dialog the user has since reopened
+  const liveRef = useRef(true);
+
+  useEffect(() => {
+    liveRef.current = true;
+
+    return (): void => {
+      liveRef.current = false;
+    };
+  }, []);
 
   const submit = (): void => {
     if (pending) return; // Enter in the field must not resubmit while a request is running
@@ -87,9 +98,12 @@ function SnoozeDealForm({
       toast.success(
         `Negociação adiada até ${formatResumeDate(r.until, today)}. ${movedLabel(r.remindersMoved)}`,
       );
+      router.refresh(); // the postponement is committed whether or not this form is still open
+
+      if (!liveRef.current) return;
+
       onDone?.();
       onClose();
-      router.refresh();
     });
   };
 

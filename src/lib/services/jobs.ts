@@ -4,7 +4,8 @@ import { type Db, schema } from '@/lib/db';
 import { addBusinessDays, spDateTime, spYmd } from '@/lib/followups/business-days';
 
 import { type SyncContext, syncReminders } from './calendar-sync';
-import { dealActiveSql, resumeDueDeals } from './deal-snooze';
+import { dealActiveSql } from './deal-active';
+import { resumeDueDeals } from './deal-snooze';
 import { applyRules, businessCalendar } from './rules';
 
 const { jobRuns, reminders, deals, dealStageHistory, interactions, prospectingQueue, leads } =
@@ -90,20 +91,34 @@ async function createStalled(db: Db, now: Date): Promise<number> {
   for (const { d } of candidates) {
     if (addBusinessDays(spYmd(d.stageEnteredAt), STALLED_DAYS, cal) >= today) continue;
 
-    const created = await db
-      .insert(reminders)
-      .values({
-        leadId: d.leadId,
-        dealId: d.id,
-        title: 'Destravar negociação',
-        dueAt: spDateTime(addBusinessDays(today, 1, cal), '09:30'),
-        source: 'rule',
-        // uma vez por permanência na etapa
-        dedupeKey: `stalled:${d.id}:${d.stageEnteredAt.toISOString()}`,
-      })
-      .onConflictDoNothing({ target: reminders.dedupeKey })
-      .returning({ id: reminders.id });
-    n += created.length;
+    // Re-check the deal under its row lock: `snoozeDeal` locks the same row, so a deal
+    // postponed after the candidate query is skipped instead of getting a reminder that
+    // the postponement (which only moves existing reminders) would never shift
+    n += await db.transaction(async (tx) => {
+      const [still] = await tx
+        .select({ id: deals.id })
+        .from(deals)
+        .where(and(eq(deals.id, d.id), eq(deals.status, 'open'), dealActiveSql(today)))
+        .for('update');
+
+      if (!still) return 0;
+
+      const created = await tx
+        .insert(reminders)
+        .values({
+          leadId: d.leadId,
+          dealId: d.id,
+          title: 'Destravar negociação',
+          dueAt: spDateTime(addBusinessDays(today, 1, cal), '09:30'),
+          source: 'rule',
+          // uma vez por permanência na etapa
+          dedupeKey: `stalled:${d.id}:${d.stageEnteredAt.toISOString()}`,
+        })
+        .onConflictDoNothing({ target: reminders.dedupeKey })
+        .returning({ id: reminders.id });
+
+      return created.length;
+    });
   }
 
   return n;
@@ -133,8 +148,8 @@ interface JobOpts {
 }
 
 /**
- * Esqueleto comum dos jobs: registra a execução em `job_runs` (idempotente por
- * `executionId`), roda cada etapa isoladamente e grava o resultado.
+ * Common job skeleton: records the run in `job_runs` (idempotent by
+ * `executionId`), runs each step in isolation and stores the result.
  */
 async function runJob(
   db: Db,
@@ -178,9 +193,9 @@ async function runJob(
 }
 
 /**
- * Job `followups` (SPEC 11), de hora em hora. Idempotente por `executionId`
- * (`ce-id` dos Schedules ou `X-Run-Id`): a segunda chamada com o mesmo id não
- * faz nada. Cada etapa falha isoladamente.
+ * Job `followups` (SPEC 11), hourly. Idempotent by `executionId` (`ce-id` from
+ * the Schedules or `X-Run-Id`): a second call with the same id does nothing.
+ * Each step fails in isolation.
  */
 export function runFollowupsJob(db: Db, ctx: SyncContext, opts: JobOpts = {}) {
   return runJob(db, 'followups', opts, async (step, now) => {

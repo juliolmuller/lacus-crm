@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { type Db } from '@/lib/db';
 import { spDateTime, spYmd } from '@/lib/followups/business-days';
-import { dealActiveSql, snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
+import { dealActiveSql } from '@/lib/services/deal-active';
+import { snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import {
   createDeal,
   getDealDetail,
@@ -706,5 +707,36 @@ describe('snoozeDeal recalculates reminders', () => {
         { from: null, to: '2027-03-25', remindersMoved: 1 },
         { from: '2027-03-25', to: '2027-03-25', remindersMoved: 0 },
       ]);
+    }));
+
+  it('keeps the seconds of a reminder, so postponing again to the same date moves nothing', () =>
+    inTx(async (tx) => {
+      const { ls, deal, reminder, reminderRow } = await world(tx);
+      const d = await deal();
+      // created over MCP with a sub-minute part
+      const r = await reminder(ls[0]!.id, new Date(at('2027-03-12', '09:30').getTime() + 45_123), {
+        dealId: d.id,
+      });
+
+      await snoozeDeal(tx, { dealId: d.id, until: '2027-03-25', actor: 'user', now: NOW });
+
+      const first = await reminderRow(r.id);
+
+      expect(first.dueAt).toEqual(new Date(at('2027-03-30', '09:30').getTime() + 45_123));
+
+      await tx
+        .update(reminders)
+        .set({ syncStatus: 'synced', syncAttempts: 0, syncError: null })
+        .where(eq(reminders.id, r.id));
+
+      const again = await snoozeDeal(tx, {
+        dealId: d.id,
+        until: '2027-03-25',
+        actor: 'user',
+        now: NOW,
+      });
+
+      expect(again.remindersMoved).toBe(0);
+      expect(await reminderRow(r.id)).toMatchObject({ dueAt: first.dueAt, syncStatus: 'synced' });
     }));
 });
