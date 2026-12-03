@@ -659,10 +659,10 @@ Decision (`snoozeDeal`, one transaction, no schema change):
 3. **Resume date on a non-business day.** Offset-0 reminders land on the resume date itself, since the owner picked it; offsets of 1 or more skip to business days.
 4. **Time of day.** The São Paulo `HH:MM` of the old `dueAt` is kept (seconds are dropped; reminders are minute-precise).
 5. **Order.** The new date is a non-decreasing function of the old date, so day order is kept; reminders collapsing onto one day are ordered by their own time of day, so two overdue ones can swap within the resume date.
-6. **Which rows move.** `status = 'open' AND deal_id = deal.id`, locked `FOR UPDATE`. Done, canceled, deal-less and other deals' reminders are untouched. `durationMin`, `dedupeKey`, `snoozeCount` and `title` do not change, so the follow-up replay never creates duplicates. Rows whose date does not change are still counted and marked `pending`.
+6. **Which rows move.** `status = 'open' AND deal_id = deal.id`, locked `FOR UPDATE`. Done, canceled, deal-less and other deals' reminders are untouched. `durationMin`, `dedupeKey`, `snoozeCount` and `title` do not change, so the follow-up replay never creates duplicates. Rows whose date does not change (e.g. postponing again to the same date) are skipped: they are not marked `pending`, so no needless Google Calendar update, and are not counted in `remindersMoved`.
 7. **Re-sync.** Moved rows get `syncStatus: 'pending'`, `syncAttempts: 0`, `syncError: null` (same as `updateReminder`); without a Google connection the next sync sets them back to `disabled`.
 8. **Audit.** The deal's `snooze` entry gains `remindersMoved`: `{ from, to, remindersMoved }`, always present, one entry rather than one per reminder.
 9. **Return shape.** `snoozeDeal` returns `{ deal, remindersMoved }`; the UI and MCP of #57+ report the count.
 10. **Unsnoozing does nothing to reminders**, for both `unsnoozeDeal` and the `resume-deals` job.
 
-Consequences: one extra `UPDATE` per open reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.
+Consequences: one extra `UPDATE` per moved reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.

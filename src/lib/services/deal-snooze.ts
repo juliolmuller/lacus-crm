@@ -24,8 +24,9 @@ export const dealActiveSql = (today: string) =>
  * and moves the deal's open reminders in the same transaction: each keeps its
  * business-day offset from the base date (today, or the previous resume date
  * while still postponed) and its São Paulo time of day, counted from `until`.
- * Overdue and same-day reminders land on `until`. Moved reminders are marked
- * for Google Calendar re-sync. Returns the deal and how many reminders moved.
+ * Overdue and same-day reminders land on `until`. Reminders whose date changes
+ * are marked for Google Calendar re-sync. Returns the deal and how many
+ * reminders moved.
  */
 export async function snoozeDeal(
   db: Db,
@@ -44,7 +45,8 @@ export async function snoozeDeal(
 
     if (invalid) throw new DealError('INVALID_DATE', invalid);
 
-    // must read the pre-update value
+    // deal.snoozedUntil still holds the previous resume date here; the offsets of the
+    // existing reminders were placed relative to it
     const base = snoozeShiftBase(deal.snoozedUntil, today);
     const cal = await businessCalendar(tx);
     const open = await tx
@@ -54,16 +56,20 @@ export async function snoozeDeal(
       .orderBy(reminders.id)
       .for('update');
 
-    for (const r of open)
+    let remindersMoved = 0;
+
+    for (const r of open) {
+      const dueAt = shiftDueAt(r.dueAt, base, input.until, cal);
+
+      // an unchanged date needs no Google Calendar update and is not reported as moved
+      if (dueAt.getTime() === r.dueAt.getTime()) continue;
+
       await tx
         .update(reminders)
-        .set({
-          dueAt: shiftDueAt(r.dueAt, base, input.until, cal),
-          syncStatus: 'pending',
-          syncAttempts: 0,
-          syncError: null,
-        })
+        .set({ dueAt, syncStatus: 'pending', syncAttempts: 0, syncError: null })
         .where(eq(reminders.id, r.id));
+      remindersMoved++;
+    }
 
     const [updated] = await tx
       .update(deals)
@@ -76,10 +82,10 @@ export async function snoozeDeal(
       entityId: deal.id,
       action: 'snooze',
       actor: input.actor,
-      diff: { from: deal.snoozedUntil, to: input.until, remindersMoved: open.length },
+      diff: { from: deal.snoozedUntil, to: input.until, remindersMoved },
     });
 
-    return { deal: updated!, remindersMoved: open.length };
+    return { deal: updated!, remindersMoved };
   });
 }
 
