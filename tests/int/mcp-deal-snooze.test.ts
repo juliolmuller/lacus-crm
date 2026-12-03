@@ -129,6 +129,10 @@ describe('crm_snooze_deal', () => {
       const [after] = await tx.select().from(reminders).where(eq(reminders.id, r!.id));
 
       expect(after!.dueAt.getTime()).not.toBe(dueAt.getTime());
+      // overdue and same-day reminders land on the resume date; the rest keep their offset after it
+      expect(after!.dueAt.getTime()).toBeGreaterThanOrEqual(
+        spDateTime(resumeOn, '00:00').getTime(),
+      );
       expect(after!.syncStatus).toBe('pending');
 
       const log = await audits(tx, deal.id, 'snooze');
@@ -160,11 +164,11 @@ describe('crm_snooze_deal', () => {
         const e = await failure(() => snooze(tx, { dealId: deal.id, resume_on: bad }));
 
         expect(e.code).toBe('validation_error');
+
+        if (bad === today())
+          expect(e.message).toBe('A data de retomada precisa ser depois de hoje.');
       }
 
-      const e = await failure(() => snooze(tx, { dealId: deal.id, resume_on: today() }));
-
-      expect(e.message).toBe('A data de retomada precisa ser depois de hoje.');
       expect((await snooze(tx, { dealId: deal.id, resume_on: limit })).deal.snoozedUntil).toBe(
         limit,
       );

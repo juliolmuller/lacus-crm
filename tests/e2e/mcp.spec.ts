@@ -167,18 +167,19 @@ test('SDK oficial lista as ferramentas: completo e só prospecção', async () =
   expect(readOnly).not.toContain('crm_unsnooze_deal');
 });
 
-test('a read-only token cannot call crm_snooze_deal: 403', async ({ request }) => {
-  const res = await request.post('/api/mcp', {
-    headers: H(await pat(['read'])),
-    data: rpc('crm_snooze_deal', {
-      dealId: '00000000-0000-4000-8000-000000000000',
-      resume_on: '2099-01-01',
-    }),
-  });
+for (const [tool, args] of [
+  ['crm_snooze_deal', { dealId: '00000000-0000-4000-8000-000000000000', resume_on: '2099-01-01' }],
+  ['crm_unsnooze_deal', { dealId: '00000000-0000-4000-8000-000000000000' }],
+] as const)
+  test(`a read-only token cannot call ${tool}: 403`, async ({ request }) => {
+    const res = await request.post('/api/mcp', {
+      headers: H(await pat(['read'])),
+      data: rpc(tool, args),
+    });
 
-  expect(res.status()).toBe(403);
-  expect(res.headers()['www-authenticate']).toContain('insufficient_scope');
-});
+    expect(res.status()).toBe(403);
+    expect(res.headers()['www-authenticate']).toContain('insufficient_scope');
+  });
 
 test('a read-only token cannot call crm_update_deal: 403', async ({ request }) => {
   const res = await request.post('/api/mcp', {
