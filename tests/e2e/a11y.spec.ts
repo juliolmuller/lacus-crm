@@ -178,6 +178,18 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+// Collapsed sidebar (the expanded one is covered by the route scans above).
+for (const theme of ['light', 'dark'] as const) {
+  test(`axe: collapsed sidebar in the ${theme} theme`, async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the sidebar is desktop only');
+
+    await page.addInitScript(() => localStorage.setItem('sidebar', 'collapsed'));
+    await open(page, theme, '/', 'Início');
+    await expect(page.getByRole('button', { name: 'Expandir menu' })).toBeVisible();
+    await scan(page, 'aside');
+  });
+}
+
 // A página inteira do /design-system (todos os demos), nos dois temas.
 for (const theme of ['light', 'dark'] as const) {
   test(`axe: /design-system completo no tema ${theme}`, async ({ page }) => {

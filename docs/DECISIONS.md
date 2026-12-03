@@ -495,7 +495,7 @@ Decisão: no desktop ela vai para o bloco do rodapé, dentro de um `nav` chamado
 Consequências:
 
 - A sidebar passa a ter dois landmarks de navegação; Sair fica fora do `nav` por ser uma ação.
-- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé.
+- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé. (superseded by 'Sidebar collapse toggle in the header', #40)
 - No celular nada muda: "Mais" continua listando Configurações e fica ativo em `/configuracoes` (`moreRoutes` do `bottom-nav`, que não foi tocado).
 - Como `desktopNav` filtra `settingsNav` por `href`, remover Design System (#43) ou mover o botão de recolher (#40) não exige mexer na posição de Configurações.
 
@@ -586,3 +586,15 @@ Decision:
 5. **#8 was reopened** (its remaining steps are the routes, comments, tests, scripts and docs) so that #9 stays blocked until the codebase is actually in English.
 
 Consequence: the issue workflow changes reach `claude-issue.yml` runs only when this lands on `main`, because its `issues` and `issue_comment` events use the workflow on the default branch. `claude-review.yml` runs on `pull_request`, which uses the workflow from the PR's merge commit, so its new prompt can be exercised on an eligible PR (with the `@claude` label) before merge. The reviewer reports metadata findings (PR title, body, commit subject), which have no changed line to anchor to, in one PR-level comment. Nothing prevents a Portuguese slip mechanically: commitlint cannot check the language, so the reviewer's finding is the enforcement. Existing Portuguese docs and code keep pulling agents toward Portuguese until #8 is done.
+
+## Sidebar collapse toggle in the header (03/12/2026)
+
+Context: the "Recolher" button at the bottom of the sidebar was far from the logo and took a full row (#40).
+
+Decision: the collapse control is an icon-only 44 px button in the sidebar header, on the same row as the logo when expanded (right-aligned) and stacked under the logo mark when collapsed (a 24 px mark plus a 44 px button do not fit side by side in 64 px). It has `title` plus `aria-label` ("Recolher menu" / "Expandir menu"), `aria-expanded`, and the same icons, persistence (`localStorage` `sidebar`) and width transition as before.
+
+Consequences:
+
+- New tab order: logo, toggle, Buscar, main list, Configurações, Sair, footer.
+- The collapsed header is taller than `h-14`, so the nav starts slightly lower when collapsed.
+- The mobile layout is unchanged.
