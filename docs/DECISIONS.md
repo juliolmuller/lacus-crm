@@ -669,7 +669,7 @@ Decision (`snoozeDeal`, one transaction, no schema change):
 
 Consequences: one extra `UPDATE` per moved reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.
 
-Lock order (added in the review of #80): `snoozeDeal` locks the deal and then its reminders, so `setDoNotContact` now locks the lead's open deals (by id) before it cancels the lead's reminders; the opposite order could deadlock when both run at once. For the same reason `createStalled` re-checks that the deal is open and active under its row lock before inserting "Destravar negociação", so a deal postponed after the candidate query never gets a reminder the postponement would not move.
+Lock order (added in the review of #80): `snoozeDeal` locks the deal and then its reminders, so `setDoNotContact` now locks the lead's open deals (by id) before it cancels the lead's reminders; the opposite order could deadlock when both run at once. For the same reason `createStalled` re-checks that the deal is open, active and has no open reminder under its row lock before inserting "Destravar negociação", so a deal postponed after the candidate query never gets a reminder the postponement would not move, and a "Retomar negociação" reminder inserted by `resume-deals` in between is not duplicated.
 
 ## Postponed deals in the dashboard (03/12/2026)
 

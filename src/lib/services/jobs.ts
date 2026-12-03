@@ -93,7 +93,8 @@ async function createStalled(db: Db, now: Date): Promise<number> {
 
     // Re-check the deal under its row lock: `snoozeDeal` locks the same row, so a deal
     // postponed after the candidate query is skipped instead of getting a reminder that
-    // the postponement (which only moves existing reminders) would never shift
+    // the postponement (which only moves existing reminders) would never shift. `resume-deals`
+    // locks it too, so a "Retomar negociação" reminder it inserted meanwhile is seen below
     n += await db.transaction(async (tx) => {
       const [still] = await tx
         .select({ id: deals.id })
@@ -102,6 +103,14 @@ async function createStalled(db: Db, now: Date): Promise<number> {
         .for('update');
 
       if (!still) return 0;
+
+      const [hasOpen] = await tx
+        .select({ id: reminders.id })
+        .from(reminders)
+        .where(and(eq(reminders.dealId, d.id), eq(reminders.status, 'open')))
+        .limit(1);
+
+      if (hasOpen) return 0;
 
       const created = await tx
         .insert(reminders)

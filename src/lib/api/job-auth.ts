@@ -9,11 +9,12 @@ import { authenticate } from './rest';
  * with the `write` scope (external trigger).
  */
 export async function jobAuthorized(req: Request): Promise<boolean> {
-  const got = req.headers.get('authorization') ?? '';
-  const want = `Bearer ${getEnv().CRON_SECRET}`;
+  // compare byte lengths: a non-ASCII header can match in characters and differ in bytes, and
+  // `timingSafeEqual` throws on buffers of different lengths (a 500 instead of the PAT fallback)
+  const got = Buffer.from(req.headers.get('authorization') ?? '');
+  const want = Buffer.from(`Bearer ${getEnv().CRON_SECRET}`);
 
-  if (got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want)))
-    return true;
+  if (got.length === want.length && timingSafeEqual(got, want)) return true;
 
   return authenticate(req, ['write']).then(
     () => true,
