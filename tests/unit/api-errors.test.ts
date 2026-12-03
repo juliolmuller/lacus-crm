@@ -4,6 +4,7 @@ import { z, ZodError } from 'zod';
 import { ApiError, toApiError } from '@/lib/api/errors';
 import { dashboardSummary } from '@/lib/api/ops';
 import { toolError } from '@/lib/mcp/tool-error';
+import { DealError } from '@/lib/services/deals';
 import { SettingError } from '@/lib/validation/settings';
 
 const zodError = (): z.ZodError => {
@@ -43,6 +44,13 @@ describe('toApiError', () => {
     expect(err.details).toEqual(
       expect.arrayContaining([expect.objectContaining({ path: 'patch.channel' })]),
     );
+  });
+});
+
+describe('toApiError: DealError', () => {
+  it('maps INVALID_DATE to validation_error and NOT_OPEN to conflict', () => {
+    expect(toApiError(new DealError('INVALID_DATE', 'x')).code).toBe('validation_error');
+    expect(toApiError(new DealError('NOT_OPEN', 'x')).code).toBe('conflict');
   });
 });
 
