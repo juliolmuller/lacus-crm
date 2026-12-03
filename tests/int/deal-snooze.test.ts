@@ -2,8 +2,16 @@ import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import { type Db } from '@/lib/db';
+import { spYmd } from '@/lib/followups/business-days';
 import { dealActiveSql, snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
-import { createDeal, getDealDetail, listBoard, loseDeal, winDeal } from '@/lib/services/deals';
+import {
+  createDeal,
+  getDealDetail,
+  listBoard,
+  loseDeal,
+  moveDeal,
+  winDeal,
+} from '@/lib/services/deals';
 import { runResumeDealsJob } from '@/lib/services/jobs';
 import { setDoNotContact } from '@/lib/services/leads';
 
@@ -16,8 +24,9 @@ const NOW = new Date('2027-03-10T15:00:00Z');
 
 const STAGES = [
   ['to_diagnose', 1, 'to_contact'],
-  ['won', 2, 'client'],
-  ['lost', 3, 'lost'],
+  ['contacted', 2, 'contacted'],
+  ['won', 3, 'client'],
+  ['lost', 4, 'lost'],
 ] as const;
 
 async function world(tx: Db) {
@@ -225,11 +234,92 @@ describe('regras de leitura e restrições', () => {
 
       await snoozeDeal(tx, { dealId: d.id, until: '2027-04-01', actor: 'user', now: NOW });
 
-      const { cards } = await listBoard(tx);
+      const { cards } = await listBoard(tx, { includeSnoozed: true, today: spYmd(NOW) });
+      const card = cards.find((c) => c.id === d.id);
 
-      expect(cards.find((c) => c.id === d.id)?.snoozedUntil).toBe('2027-04-01');
+      expect(card?.snoozedUntil).toBe('2027-04-01');
+      expect(card?.snoozed).toBe(true);
       expect((await getDealDetail(tx, d.id))?.deal.snoozedUntil).toBe('2027-04-01');
     }));
+
+  describe('listBoard', () => {
+    const today = spYmd(NOW);
+    const setup = async (tx: Db) => {
+      const w = await world(tx);
+      const snoozed = await w.deal(0);
+      const sibling = await w.deal(1);
+
+      await tx.update(deals).set({ value: '1000.00' }).where(eq(deals.id, snoozed.id));
+      await tx.update(deals).set({ value: '500.00' }).where(eq(deals.id, sibling.id));
+      await snoozeDeal(tx, { dealId: snoozed.id, until: '2027-04-01', actor: 'user', now: NOW });
+
+      return { snoozed, sibling };
+    };
+    const first = (stages: Array<{ count: number; total: string }>) => stages[0]!;
+
+    it('hides postponed deals, counts and sums by default', () =>
+      inTx(async (tx) => {
+        const { snoozed, sibling } = await setup(tx);
+        const { cards, stages, snoozedCount } = await listBoard(tx, { today });
+
+        expect(cards.map((c) => c.id)).toEqual([sibling.id]);
+        expect(first(stages)).toMatchObject({ count: 1, total: '500.00' });
+        expect(snoozedCount).toBe(1);
+        expect(cards.some((c) => c.id === snoozed.id)).toBe(false);
+      }));
+
+    it('shows them, with counts and sums, when includeSnoozed is set', () =>
+      inTx(async (tx) => {
+        const { snoozed } = await setup(tx);
+        const { cards, stages, snoozedCount } = await listBoard(tx, {
+          includeSnoozed: true,
+          today,
+        });
+
+        expect(cards.find((c) => c.id === snoozed.id)).toMatchObject({
+          snoozed: true,
+          snoozedUntil: '2027-04-01',
+        });
+        expect(first(stages)).toMatchObject({ count: 2, total: '1500.00' });
+        expect(snoozedCount).toBe(1);
+      }));
+
+    it('treats a deal whose resume date is today as active', () =>
+      inTx(async (tx) => {
+        const { snoozed } = await setup(tx);
+        const { cards, stages, snoozedCount } = await listBoard(tx, { today: '2027-04-01' });
+
+        expect(cards.find((c) => c.id === snoozed.id)).toMatchObject({ snoozed: false });
+        expect(first(stages).count).toBe(2);
+        expect(snoozedCount).toBe(0);
+      }));
+
+    it('keeps the postponement when the deal moves to another open stage', () =>
+      inTx(async (tx) => {
+        const { snoozed } = await setup(tx);
+        const [contacted] = await tx
+          .select()
+          .from(dealStages)
+          .where(eq(dealStages.key, 'contacted'));
+
+        await moveDeal(tx, {
+          dealId: snoozed.id,
+          stageId: contacted!.id,
+          prevId: null,
+          nextId: null,
+        });
+
+        const { cards, snoozedCount } = await listBoard(tx, { today });
+
+        expect(cards.some((c) => c.id === snoozed.id)).toBe(false);
+        expect(snoozedCount).toBe(1);
+        expect(
+          (await listBoard(tx, { includeSnoozed: true, today })).cards.find(
+            (c) => c.id === snoozed.id,
+          ),
+        ).toMatchObject({ stageId: contacted!.id, snoozedUntil: '2027-04-01' });
+      }));
+  });
 
   it('dealActiveSql: amanhã fora, hoje dentro', () =>
     inTx(async (tx) => {

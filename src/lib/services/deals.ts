@@ -1,10 +1,13 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
+import { spYmd } from '@/lib/followups/business-days';
+import { isDealActive } from '@/lib/funnel/deal-snooze';
 import { keyBetween, needsRebalance, rebalanceKeys } from '@/lib/funnel/fractional';
 import { DNC_REASON, type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
 
+import { dealActiveSql } from './deal-snooze';
 import { setDoNotContact } from './leads';
 import { nextDueByLead } from './reminders';
 import { applyRules } from './rules';
@@ -558,7 +561,11 @@ export interface BoardCard {
    */
   sessionUrl: null | string;
   /**
-   * Data de retomada (AAAA-MM-DD) se adiada; ainda não filtra.
+   * Postponed now (`!isDealActive`); drives the card marker.
+   */
+  snoozed: boolean;
+  /**
+   * Resume date (YYYY-MM-DD) when postponed, raw.
    */
   snoozedUntil: null | string;
   stageId: number;
@@ -570,10 +577,18 @@ export interface BoardCard {
 export type BoardStage = { count: number; total: string } & Stage;
 
 /**
- * Colunas = etapas não arquivadas. Abertas: todas, por posição; encerradas: as
- * 30 mais recentes.
+ * Columns = non-archived stages. Open: all, by position; closed: the 30 most
+ * recent. Postponed deals are left out of the cards, counts and sums unless
+ * `includeSnoozed` is set. `snoozedCount` is the number of open postponed deals
+ * in those stages whatever the option. `today` (YYYY-MM-DD, São Paulo) is
+ * injectable for tests.
  */
-export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: BoardStage[] }> {
+export async function listBoard(
+  db: Db,
+  opts: { includeSnoozed?: boolean; today?: string } = {},
+): Promise<{ cards: BoardCard[]; snoozedCount: number; stages: BoardStage[] }> {
+  const today = opts.today ?? spYmd(new Date());
+  const active = opts.includeSnoozed ? undefined : dealActiveSql(today);
   const stages = await db
     .select()
     .from(dealStages)
@@ -605,9 +620,9 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
       .innerJoin(leads, eq(leads.id, deals.leadId))
       .innerJoin(niches, eq(niches.id, leads.nicheId))
       .innerJoin(regions, eq(regions.id, leads.regionId));
-  const [open, totals, ...closed] = await Promise.all([
+  const [open, totals, [snoozedRow], ...closed] = await Promise.all([
     base()
-      .where(and(inArray(deals.stageId, ids), eq(deals.status, 'open')))
+      .where(and(inArray(deals.stageId, ids), eq(deals.status, 'open'), active))
       .orderBy(asc(deals.position)),
     db
       .select({
@@ -616,8 +631,18 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
         total: sql<string>`coalesce(sum(${deals.value}), 0)::text`,
       })
       .from(deals)
-      .where(inArray(deals.stageId, ids))
+      .where(and(inArray(deals.stageId, ids), active))
       .groupBy(deals.stageId),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(deals)
+      .where(
+        and(
+          inArray(deals.stageId, ids),
+          eq(deals.status, 'open'),
+          sql`not ${dealActiveSql(today)}`,
+        ),
+      ),
     ...stages
       .filter((s) => s.isWon || s.isLost)
       .map((s) =>
@@ -647,6 +672,7 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
     nextFollowupAt: next.get(r.leadId)?.toISOString() ?? null,
     followupOverdue: (next.get(r.leadId)?.getTime() ?? Infinity) < now,
     status: r.status,
+    snoozed: !isDealActive(r.snoozedUntil, today),
     snoozedUntil: r.snoozedUntil,
   });
   const byStage = new Map(totals.map((t) => [t.stageId, t]));
@@ -658,6 +684,7 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
       total: byStage.get(s.id)?.total ?? '0',
     })),
     cards: [...open, ...closed.flat()].map(toCard),
+    snoozedCount: snoozedRow?.count ?? 0,
   };
 }
 
