@@ -150,3 +150,40 @@ test('barra lateral: sem seletor de tema', async ({ page, isMobile }) => {
   await expect(sidebar.getByRole('button', { name: 'Expandir menu' })).toBeVisible();
   await expect(selector).toHaveCount(0);
 });
+
+test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a barra lateral é do desktop');
+
+  await page.goto('/api/e2e/login?next=/configuracoes');
+
+  const sidebar = page.locator('aside');
+  const link = sidebar
+    .getByRole('navigation', { name: 'Secundária' })
+    .getByRole('link', { name: 'Configurações' });
+  const logout = sidebar.getByRole('button', { name: 'Sair' });
+  const lastMain = sidebar.getByRole('navigation', { name: 'Principal' }).getByRole('link').last();
+
+  await expect(link).toHaveAttribute('aria-current', 'page');
+
+  const [linkBox, logoutBox, mainBox] = await Promise.all([
+    link.boundingBox(),
+    logout.boundingBox(),
+    lastMain.boundingBox(),
+  ]);
+
+  expect(linkBox && logoutBox && mainBox).toBeTruthy();
+  expect(linkBox!.y).toBeLessThan(logoutBox!.y);
+  expect(linkBox!.y).toBeGreaterThan(mainBox!.y);
+
+  await link.focus();
+  await page.keyboard.press('Tab');
+  await expect(logout).toBeFocused();
+
+  await sidebar.getByRole('button', { name: 'Recolher menu' }).click();
+
+  const collapsedLink = sidebar.getByRole('link', { name: 'Configurações' });
+
+  await expect(collapsedLink).toHaveAttribute('title', 'Configurações');
+  await expect(collapsedLink).toHaveAttribute('aria-current', 'page');
+  await sidebar.getByRole('button', { name: 'Expandir menu' }).click();
+});

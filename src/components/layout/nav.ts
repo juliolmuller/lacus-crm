@@ -24,13 +24,22 @@ export const mobileNav: NavItem[] = [
   { href: '/mais', label: 'Mais', Icon: Menu },
 ];
 
+export const settingsNav: NavItem = {
+  href: '/configuracoes',
+  label: 'Configurações',
+  Icon: Settings,
+};
+
 export const moreNav: NavItem[] = [
   { href: '/fila', label: 'Fila', Icon: ListChecks },
-  { href: '/configuracoes', label: 'Configurações', Icon: Settings },
+  settingsNav,
   { href: '/design-system', label: 'Design System', Icon: Palette },
 ];
 
-export const desktopNav: NavItem[] = [...mobileNav.slice(0, 4), ...moreNav];
+export const desktopNav: NavItem[] = [
+  ...mobileNav.slice(0, 4),
+  ...moreNav.filter((item) => item !== settingsNav),
+];
 
 export const isActive = (href: string, pathname: string): boolean =>
   href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);

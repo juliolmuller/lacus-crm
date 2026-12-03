@@ -468,3 +468,14 @@ Consequências:
 - Sem migration: a configuração fica em `settings`.
 - Ganho, Perdido e reabertura seguem como antes; MCP e REST ficam fora (#35).
 - O e2e roda no projeto `effects` (configuração global), em série.
+
+## Configurações no rodapé da barra lateral (03/12/2026)
+
+Contexto: Configurações aparecia misturada aos itens de trabalho na lista principal da sidebar (#45).
+
+Decisão: no desktop ela vai para o bloco do rodapé, dentro de um `nav` chamado "Secundária", acima de Sair. `settingsNav` é a definição única; `desktopNav` a filtra e `moreNav` a mantém para o celular.
+
+Consequências:
+
+- A sidebar passa a ter dois landmarks de navegação; Sair fica fora do `nav` por ser uma ação.
+- Ordem de tabulação: lista principal, Configurações, Sair, recolher, rodapé.

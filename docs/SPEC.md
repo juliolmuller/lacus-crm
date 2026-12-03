@@ -252,7 +252,7 @@ Confirme o caminho exato da callback na doc do Better Auth.
 **Layout geral**:
 
 - **Mobile-first.** No celular, navegação inferior fixa com 5 itens: **Início**, **Leads**, **Funil**, **Lembretes**, **Mais** (Fila, Configurações, Design System). Alvos de toque ≥ 44 px, respeitando `safe-area-inset`.
-- **Desktop (≥ 1024 px)**: sidebar recolhível e paleta de comandos `⌘K`/`Ctrl+K` (cmdk) para buscar lead por nome, telefone ou bairro e para ações rápidas.
+- **Desktop (≥ 1024 px)**: sidebar recolhível (lista principal: Início, Leads, Funil, Lembretes, Fila e Design System; Configurações no bloco do rodapé, acima de Sair, com o copyright abaixo) e paleta de comandos `⌘K`/`Ctrl+K` (cmdk) para buscar lead por nome, telefone ou bairro e para ações rápidas.
 - Toda lista tem skeleton, empty state com ação primária e tratamento de erro com "Tentar novamente".
 - O **rodapé de copyright** aparece no login, na sidebar e em "Mais".
 
