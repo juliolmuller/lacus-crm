@@ -18,7 +18,14 @@ export type Stage = typeof dealStages.$inferSelect;
 
 export class DealError extends Error {
   public constructor(
-    public code: 'DO_NOT_CONTACT' | 'NOT_FOUND' | 'OPEN_EXISTS' | 'STAGE_NOT_FOUND' | 'USE_CLOSE',
+    public code:
+      | 'DO_NOT_CONTACT'
+      | 'INVALID_DATE'
+      | 'NOT_FOUND'
+      | 'NOT_OPEN'
+      | 'OPEN_EXISTS'
+      | 'STAGE_NOT_FOUND'
+      | 'USE_CLOSE',
     message: string,
   ) {
     super(message);
@@ -445,6 +452,8 @@ async function closeTx(
       wonAt: kind === 'won' ? (patch.wonAt ?? now) : null,
       lostAt: kind === 'lost' ? now : null,
       ...(kind === 'won' ? { lostReason: null } : {}),
+      snoozedUntil: null,
+      snoozedAt: null,
       ...patch,
     })
     .where(eq(deals.id, deal.id))
@@ -548,6 +557,10 @@ export interface BoardCard {
    * Link bruto da sessão do Claude; sanitizar com `safeUrl` ao renderizar.
    */
   sessionUrl: null | string;
+  /**
+   * Data de retomada (AAAA-MM-DD) se adiada; ainda não filtra.
+   */
+  snoozedUntil: null | string;
   stageId: number;
   status: 'lost' | 'open' | 'won';
   title: string;
@@ -574,6 +587,7 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
     title: deals.title,
     value: deals.value,
     status: deals.status,
+    snoozedUntil: deals.snoozedUntil,
     enteredAt: deals.stageEnteredAt,
     leadName: leads.name,
     score: leads.score,
@@ -633,6 +647,7 @@ export async function listBoard(db: Db): Promise<{ cards: BoardCard[]; stages: B
     nextFollowupAt: next.get(r.leadId)?.toISOString() ?? null,
     followupOverdue: (next.get(r.leadId)?.getTime() ?? Infinity) < now,
     status: r.status,
+    snoozedUntil: r.snoozedUntil,
   });
   const byStage = new Map(totals.map((t) => [t.stageId, t]));
 

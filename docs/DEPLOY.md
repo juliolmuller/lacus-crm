@@ -101,7 +101,7 @@ Passo a passo completo em `docs/GOOGLE.md`. Resumo do que fazer para produção:
 
 ## 6. Schedule dos follow-ups
 
-O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`) e o cron diário de reserva (`0 10 * * *`, UTC). Depois do primeiro deploy:
+O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`), o cron diário de reserva do mesmo job (`0 10 * * *`, UTC) e o cron diário `resume-deals` (`0 6 * * *`, UTC, `GET /api/jobs/resume-deals`), que reativa as negociações adiadas cuja data chegou (a data tem granularidade de dia; o Hobby executa o cron até ~59 min depois, ainda antes das 07:00 de São Paulo). Depois do primeiro deploy:
 
 1. Projeto > **Settings > Cron Jobs / Schedules**: confirme que o Schedule aparece e está **ativo** (conferido em 21/11/2026 com `vercel schedules ls`: `followups-hourly`, estado `active`).
 2. Teste à mão (usa `CRON_SECRET` ou um PAT com `write`):
@@ -111,9 +111,9 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
      -H "Authorization: Bearer $CRON_SECRET" -H "X-Run-Id: deploy-smoke-1"
    ```
 
-   Esperado: 200 com o resumo do job; repetir com o mesmo `X-Run-Id` não faz nada.
+   Esperado: 200 com o resumo do job; repetir com o mesmo `X-Run-Id` não faz nada. O mesmo teste vale para `/api/jobs/resume-deals`, com outro `X-Run-Id` (por exemplo `deploy-smoke-resume-1`): o `execution_id` é único entre todos os jobs, e repetir o de `followups` devolve `{"duplicate":true}` sem rodar nada.
 
-3. Se os Schedules estiverem confirmados, remova o bloco `crons` do `vercel.json` (ele é só reserva).
+3. Se os Schedules estiverem confirmados, remova do bloco `crons` só a entrada de `/api/jobs/followups` (ela é só reserva). A de `/api/jobs/resume-deals` fica: é a rotina oficial da retomada.
 
 ## 7. Conectores do claude.ai e tokens
 
@@ -137,7 +137,7 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
 - [x] `GET /.well-known/oauth-authorization-server/api/auth` e `/.well-known/oauth-protected-resource/api/mcp` respondem 200 com URLs `https://lacuscrm.juliolmuller.com` (verificado em 21/11/2026).
 - [x] `curl -i -X POST https://lacuscrm.juliolmuller.com/api/mcp` sem token devolve 401 com `WWW-Authenticate` apontando o resource metadata (verificado em 21/11/2026).
 - [ ] `curl -H "Authorization: Bearer <PAT>" https://lacuscrm.juliolmuller.com/api/v1/leads?limit=1` devolve 200.
-- [ ] `POST /api/jobs/followups` (passo 6) responde 200.
+- [ ] `POST /api/jobs/followups` e `POST /api/jobs/resume-deals` (passo 6, cada um com seu `X-Run-Id`) respondem 200.
 - [ ] No celular: instalar o app (Android: menu "Instalar app"; iOS: Compartilhar > Adicionar à Tela de Início); abrir offline mostra `/~offline` com os dados do último snapshot.
 - [ ] Uma execução manual da rotina (`docs/ROTINA.md`): item da Fila vira "Concluído" e o painel de uso da API conta as requisições.
 - [ ] Web Analytics (após habilitar no passo 7.1), com o console aberto em `/login` e `/privacidade`: o script do Analytics carrega (por padrão `/_vercel/insights/script.js`; confira na aba Rede o caminho que o deploy realmente usa, porque a Vercel pode injetar um caminho próprio do projeto) e um POST de pageview sai com a URL sem parâmetros e sem referrer com caminho (no máximo a origem); não há erro de CSP. Numa página interna (`/leads`) nenhum evento é enviado. O evento aparece na aba Analytics. Se o caminho real não for `/_vercel/insights/*`, ajuste a exclusão em `src/proxy.ts` e a regra `NEVER` em `src/lib/pwa/cache-rules.ts`.

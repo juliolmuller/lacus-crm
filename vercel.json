@@ -9,5 +9,8 @@
       "requestMethod": "POST"
     }
   },
-  "crons": [{ "path": "/api/jobs/followups", "schedule": "0 10 * * *" }]
+  "crons": [
+    { "path": "/api/jobs/followups", "schedule": "0 10 * * *" },
+    { "path": "/api/jobs/resume-deals", "schedule": "0 6 * * *" }
+  ]
 }

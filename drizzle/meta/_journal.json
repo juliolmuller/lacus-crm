@@ -50,6 +50,13 @@
       "when": 1795925737156,
       "tag": "0006_lead_origin",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796152131936,
+      "tag": "0007_deal_snooze",
+      "breakpoints": true
     }
   ]
 }

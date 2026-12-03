@@ -113,6 +113,7 @@ curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: applicatio
 curl -H "$H" -X POST "$B/queue/claim" -H 'content-type: application/json' -d '{"runId":"2026-11-20T09-pos12"}'
 curl -H "$H" "$B/api-usage/today"
 curl -H "$H" -X POST https://lacuscrm.juliolmuller.com/api/jobs/followups -H 'X-Run-Id: manual-1'   # token com write
+curl -H "$H" -X POST https://lacuscrm.juliolmuller.com/api/jobs/resume-deals -H 'X-Run-Id: manual-2'  # retoma negociações adiadas; o X-Run-Id é único entre os jobs
 ```
 
 ### Conectores OAuth (claude.ai)
