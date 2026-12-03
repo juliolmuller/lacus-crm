@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { type DealDetail } from '@/lib/services/deals';
 
 import { DealForm } from './deal-form';
+import { DealSnoozeControls } from './deal-snooze-controls';
 import { InteractionForm } from './interaction-form';
 import { SessionLink } from './session-link';
 import { DealTimeline } from './timeline';
@@ -24,7 +25,16 @@ const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
  * Conteúdo do drawer da negociação: dados, nova interação e linha do tempo
  * unificada.
  */
-export function DealDetailView({ d }: { d: DealDetail }): React.JSX.Element {
+export function DealDetailView({
+  d,
+  today,
+}: {
+  d: DealDetail;
+  /**
+   * São Paulo date ("YYYY-MM-DD") the postpone controls are relative to.
+   */
+  today: string;
+}): React.JSX.Element {
   const { deal, stage, lead, niche } = d;
 
   return (
@@ -48,6 +58,14 @@ export function DealDetailView({ d }: { d: DealDetail }): React.JSX.Element {
           </Link>
         </p>
         <SessionLink leadId={lead.id} url={lead.sessionUrl} />
+        {deal.status === 'open' && (
+          <DealSnoozeControls
+            dealId={deal.id}
+            title={deal.title}
+            snoozedUntil={deal.snoozedUntil}
+            today={today}
+          />
+        )}
       </header>
       <section aria-labelledby="deal-data" className="flex flex-col gap-3">
         <h3 id="deal-data" className="text-section">

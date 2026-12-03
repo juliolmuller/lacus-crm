@@ -14,12 +14,12 @@ export const metadata: Metadata = { title: 'Funil' };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-async function Drawer({ id }: { id: string }): Promise<React.JSX.Element> {
+async function Drawer({ id, today }: { id: string; today: string }): Promise<React.JSX.Element> {
   const d = await getDealDetail(getDb(), id);
 
   return (
     <UrlDrawer param="deal" title={d?.deal.title ?? 'Negociação'}>
-      {d ? <DealDetailView d={d} /> : <DealNotFound />}
+      {d ? <DealDetailView d={d} today={today} /> : <DealNotFound />}
     </UrlDrawer>
   );
 }
@@ -50,7 +50,7 @@ export default async function Page({
       />
       {typeof deal === 'string' && (
         <Suspense>
-          <Drawer id={deal} />
+          <Drawer id={deal} today={today} />
         </Suspense>
       )}
     </section>
