@@ -216,3 +216,30 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page);
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`axe: adiar negociação (diálogo e banner) no tema ${theme}`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Adiar ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await open(page, theme, `/funil?deal=${lead!.dealId}`, 'Funil');
+      await page.getByRole('button', { name: 'Adiar negociação' }).click();
+      await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeVisible();
+      await scan(page);
+      await page.keyboard.press('Escape');
+
+      await query(
+        'update deals set snoozed_until = current_date + 10, snoozed_at = now() where id = $1',
+        [lead!.dealId],
+      );
+      await page.reload();
+      await expect(page.getByText(/Adiada até/)).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+}

@@ -15,6 +15,7 @@ vi.mock('@/lib/db', async (orig) => ({
   getDb: () => db,
 }));
 vi.mock('@/lib/google/context', () => ({ syncAfterResponse: vi.fn() }));
+vi.mock('@/lib/services/deal-snooze', () => ({}));
 vi.mock('@/lib/services/deals', () => ({ applyStageLeadStatus, moveDeal }));
 vi.mock('@/lib/services/interactions', () => ({}));
 vi.mock('@/lib/services/status-automation', () => ({

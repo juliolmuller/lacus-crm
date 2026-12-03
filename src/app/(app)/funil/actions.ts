@@ -5,9 +5,12 @@ import { z } from 'zod';
 import { fail, type Result } from '@/lib/action-result';
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
+import { spYmd } from '@/lib/followups/business-days';
+import { dealSnoozeUntil } from '@/lib/funnel/deal-snooze';
 import { lossReasons, type StatusChange } from '@/lib/funnel/status-sync';
 import { syncAfterResponse } from '@/lib/google/context';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
+import { snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import {
   applyStageLeadStatus,
   createDeal,
@@ -280,6 +283,47 @@ export async function logInteractionAction(input: unknown): Promise<Result<{ rem
     syncAfterResponse();
 
     return { ok: true, reminders: r.reminderIds.length };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Postpones an open deal until `until` (São Paulo date, tomorrow to one year
+ * ahead) and moves its open reminders. Returns how many moved.
+ */
+export async function snoozeDealAction(
+  input: unknown,
+): Promise<Result<{ remindersMoved: number; until: string }>> {
+  await requireOwner();
+
+  const p = z.object({ dealId: uuid, until: dealSnoozeUntil(spYmd(new Date())) }).safeParse(input);
+
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
+
+  try {
+    const r = await snoozeDeal(getDb(), { ...p.data, actor: 'user' });
+
+    syncAfterResponse(); // moved reminders are pending for Google Calendar
+
+    return { ok: true, remindersMoved: r.remindersMoved, until: p.data.until };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Reactivates a postponed deal right away; reminders stay where they are.
+ */
+export async function unsnoozeDealAction(dealId: string): Promise<Result> {
+  await requireOwner();
+
+  if (!uuid.safeParse(dealId).success) return { ok: false, error: 'Dados inválidos' };
+
+  try {
+    await unsnoozeDeal(getDb(), { dealId, actor: 'user' });
+
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }
