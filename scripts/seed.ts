@@ -1,4 +1,4 @@
-// Seeds idempotentes: `bun run db:seed`. Nunca sobrescreve o que o Júlio já editou (ON CONFLICT DO NOTHING).
+// Idempotent seeds: `bun run db:seed`. Never overwrites what the owner has already edited (ON CONFLICT DO NOTHING).
 import { config } from 'dotenv';
 import { eq } from 'drizzle-orm';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ const { parseNichesCsv } = await import('@/lib/niches');
 
 const db = getDb();
 
-// --- Etapas do funil (PLAN D2) ---
+// --- Funnel stages (PLAN D2) ---
 const stages = [
   {
     key: 'to_diagnose',
@@ -55,7 +55,7 @@ await db
   )
   .onConflictDoNothing({ target: s.dealStages.key });
 
-// --- Settings (cada valor passa pelo Zod antes de gravar) ---
+// --- Settings (every value goes through Zod before being written) ---
 await db
   .insert(s.settings)
   .values(
@@ -66,7 +66,7 @@ await db
   )
   .onConflictDoNothing({ target: s.settings.key });
 
-// --- Modelos de mensagem (textos genéricos) ---
+// --- Message templates (generic texts) ---
 const OPT_OUT =
   'Se preferir não receber mensagens minhas, é só avisar que não entro mais em contato.';
 const templates = [
@@ -102,8 +102,8 @@ await db
   .values(templates)
   .onConflictDoNothing({ target: s.messageTemplates.key });
 
-// --- Regras de follow-up (SPEC 11 adaptada ao PLAN D2) ---
-// "Negociação parada" roda no job diário (fase 4), sem linha em followup_rules.
+// --- Follow-up rules (SPEC 11 adapted to PLAN D2) ---
+// "Negociação parada" runs in the daily job (phase 4), with no row in followup_rules.
 const wonStage = await db.query.dealStages.findFirst({ where: eq(s.dealStages.key, 'won') });
 const step = (
   offsetBusinessDays: number,
@@ -180,19 +180,19 @@ if (fresh.length) {
   );
 }
 
-// --- Nichos: só do CSV exportado da aba "Nichos" (.data/ fica fora do git) ---
+// --- Niches: only from the CSV exported from the "Nichos" sheet tab (.data/ is out of git) ---
 const csvPath = join(import.meta.dirname, '..', '.data', 'nichos.csv');
-let nichesNote = 'PENDENTE: .data/nichos.csv não encontrado, nichos não importados';
+let nichesNote = 'PENDING: .data/nichos.csv not found, niches not imported';
 
-if (process.env.SEED_SKIP_NICHES) nichesNote = 'nichos ignorados (SEED_SKIP_NICHES)';
+if (process.env.SEED_SKIP_NICHES) nichesNote = 'niches skipped (SEED_SKIP_NICHES)';
 else if (existsSync(csvPath)) {
   const rows = parseNichesCsv(readFileSync(csvPath, 'utf8'));
 
   await db.insert(s.niches).values(rows).onConflictDoNothing({ target: s.niches.name });
-  nichesNote = `${rows.length} nichos lidos de .data/nichos.csv`;
+  nichesNote = `${rows.length} niches read from .data/nichos.csv`;
 }
 
 console.info(
-  `Seed ok: ${stages.length} etapas, settings, ${templates.length} modelos, ${fresh.length} regras novas; ${nichesNote}`,
+  `Seed ok: ${stages.length} stages, settings, ${templates.length} templates, ${fresh.length} new rules; ${nichesNote}`,
 );
 process.exit(0);

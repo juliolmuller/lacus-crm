@@ -2,21 +2,21 @@ import { defineConfig, devices } from '@playwright/test';
 
 import { pointToE2eDatabase } from './tests/e2e/env';
 
-const db = pointToE2eDatabase(); // build/servidor e testes usam `<banco>_e2e`
+const db = pointToE2eDatabase(); // build/server and tests use `<db>_e2e`
 
-// PWA contra o build de produção (o service worker só roda assim). `bun run e2e:pwa`.
+// PWA against the production build (the service worker only runs there). `bun run e2e:pwa`.
 const port = 3101;
 
 export default defineConfig({
   testDir: 'tests',
-  workers: 1, // os testes compartilham o mesmo servidor e o mesmo banco
+  workers: 1, // the tests share the same server and the same database
   timeout: 90_000,
   expect: { timeout: 20_000 },
   reporter: 'list',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
   projects: [
     { name: 'pwa', testMatch: 'pwa/**/*.spec.ts', use: devices['Desktop Chrome'] },
-    // o painel também roda no build de produção: lá o 1º toque no celular nunca cai antes da hidratação
+    // the dashboard also runs against the production build: there the first tap on mobile never lands before hydration
     { name: 'painel-desktop', testMatch: 'e2e/dashboard.spec.ts', use: devices['Desktop Chrome'] },
     { name: 'painel-mobile', testMatch: 'e2e/dashboard.spec.ts', use: devices['Pixel 7'] },
   ],
@@ -29,7 +29,7 @@ export default defineConfig({
       ...db,
       E2E_AUTH_BYPASS: '1',
       E2E_PROD_BUILD: '1',
-      // valores de mentira: só destravam a validação de ambiente de produção
+      // fake values: they only unlock the production environment validation
       VERCEL_CLIENT_ID: 'e2e',
       VERCEL_CLIENT_SECRET: 'e2e',
       OWNER_VERCEL_USER_ID: 'e2e-owner',

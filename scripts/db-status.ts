@@ -1,5 +1,5 @@
-// Mostra se o banco está atrás das migrations do repositório: `bun run db:status [--quiet] [--strict]`.
-// --quiet: silencioso quando está em dia. --strict: sai com 1 se houver pendentes ou o banco estiver inacessível.
+// Shows whether the database is behind the migrations in the repository: `bun run db:status [--quiet] [--strict]`.
+// --quiet: silent when up to date. --strict: exits with 1 when migrations are pending or the database is unreachable.
 import { config } from 'dotenv';
 
 import { checkMigrationStatus, formatMigrationStatus } from '../src/lib/db/migrations';
