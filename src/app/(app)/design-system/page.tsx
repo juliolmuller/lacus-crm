@@ -36,6 +36,8 @@ const colorTokens = [
   'focus-ring',
   'success',
   'warning',
+  'snoozed',
+  'snoozed-text',
   'danger',
   'logo-main',
   'logo-accent',

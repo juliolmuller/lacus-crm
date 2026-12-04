@@ -1,0 +1,6 @@
+{
+  "name": "@semantic-release/npm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Empty stand-in: .releaserc lists its plugins, so the npm plugin (and the npm CLI with a vulnerable bundled tar) is never loaded."
+}

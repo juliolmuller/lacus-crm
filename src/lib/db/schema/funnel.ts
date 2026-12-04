@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -51,11 +52,18 @@ export const deals = pgTable(
     wonAt: tstz('won_at'),
     lostAt: tstz('lost_at'),
     stageEnteredAt: tstz('stage_entered_at').defaultNow().notNull(),
+    // postponed until the resume date (São Paulo calendar); docs/DECISIONS.md "Adiar negociações"
+    snoozedUntil: date('snoozed_until'),
+    snoozedAt: tstz('snoozed_at'),
     notes: text('notes'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      'deals_snooze_consistency_chk',
+      sql`(${t.snoozedUntil} is null) = (${t.snoozedAt} is null)`,
+    ),
     index('deals_stage_position_idx').on(t.stageId, t.position),
     index('deals_lead_id_idx').on(t.leadId),
     // no máximo uma negociação aberta por lead

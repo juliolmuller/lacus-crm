@@ -89,7 +89,7 @@ export function toApiError(e: unknown): ApiError {
     return new ApiError(
       e.code === 'NOT_FOUND' || e.code === 'STAGE_NOT_FOUND'
         ? 'not_found'
-        : e.code === 'USE_CLOSE'
+        : e.code === 'USE_CLOSE' || e.code === 'INVALID_DATE'
           ? 'validation_error'
           : 'conflict',
       e.message,

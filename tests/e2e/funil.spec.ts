@@ -261,6 +261,62 @@ test('toque (Pixel 7): long-press de 250 ms reordena e a ordem sobrevive ao relo
   expect(after.map((n) => n!.match(/Toque (\w)/)![1])).toEqual(['C', 'A', 'B']);
 });
 
+test('postponed deals are hidden by default, shown by the switch, and keep the postponement on move', async ({
+  page,
+}) => {
+  const [a] = await seed([`E2E Adiada ${stamp()}`], 'to_diagnose');
+  const sw = page.getByRole('switch', { name: 'Mostrar adiadas' });
+  const snoozedUntil = async (): Promise<string> =>
+    (
+      await query<{ s: string }>('select snoozed_until::text as s from deals where id = $1', [
+        a!.dealId,
+      ])
+    )[0]!.s;
+
+  await query(
+    "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 30, snoozed_at = now() where id = $1",
+    [a!.dealId],
+  );
+  await openFunnel(page);
+
+  // default: hidden
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(card(page, a!.name)).toHaveCount(0);
+
+  // on: in the URL, visible with the marker, survives a reload
+  await sw.click();
+  await expect(page).toHaveURL(/snoozed=true/);
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toContainText('Adiada até');
+  await page.reload();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+
+  // opening keeps the parameter, and so does closing
+  await card(page, a!.name).click();
+  await expect(page).toHaveURL(/deal=/);
+  await expect(page).toHaveURL(/snoozed=true/);
+  await page.keyboard.press('Escape');
+  await expect(page).not.toHaveURL(/deal=/);
+  await expect(page).toHaveURL(/snoozed=true/);
+
+  // moving keeps the postponement
+  const before = await snoozedUntil();
+
+  await moveVia(page, a!.name, 'Abordado');
+  await expect(page.getByText(/movida para Abordado/)).toBeVisible(); // the move is persisted
+  await expect(cardIn(page, 'Abordado', a!.name)).toBeVisible();
+  await page.reload();
+  await expect(cardIn(page, 'Abordado', a!.name)).toContainText('Adiada até');
+  expect(await snoozedUntil()).toBe(before);
+
+  // off: the parameter goes away and the card is hidden
+  await sw.click();
+  await expect(page).not.toHaveURL(/snoozed=/);
+  await expect(card(page, a!.name)).toHaveCount(0);
+});
+
 test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) => {
   const [a] = await seed([`E2E Erro ${stamp()}`], 'to_diagnose');
 
@@ -598,5 +654,172 @@ test.describe('atualização ao voltar para a aba', () => {
     await expect(page.getByText(`E2E Scroll Novo ${s}`)).toHaveCount(1);
     expect(Math.abs((await left()) - before)).toBeLessThanOrEqual(2);
     await expect(pill).toHaveAttribute('aria-current', 'true');
+  });
+});
+
+test.describe('adiar negociação', () => {
+  const today = (): string =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+
+  async function openDeal(page: Page, dealId: string): Promise<void> {
+    await page.goto(`/api/e2e/login?next=/funil?deal=${dealId}`);
+    await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeVisible();
+  }
+
+  async function seedWithReminder(): Promise<{ dealId: string; leadId: string }> {
+    const [row] = await seed([`E2E Adiar ${stamp()}`], 'to_diagnose');
+
+    await query(
+      "insert into reminders (lead_id, deal_id, title, due_at) values ($1, $2, 'E2E lembrete', now() + interval '2 days')",
+      [row!.id, row!.dealId],
+    );
+
+    return { dealId: row!.dealId!, leadId: row!.id };
+  }
+
+  const snoozedUntil = async (dealId: string): Promise<null | string> =>
+    (
+      await query<{ s: null | string }>(
+        "select to_char(snoozed_until, 'YYYY-MM-DD') as s from deals where id = $1",
+        [dealId],
+      )
+    )[0]!.s;
+
+  const dueAt = async (leadId: string): Promise<number> =>
+    new Date(
+      (
+        await query<{ due_at: Date }>('select due_at from reminders where lead_id = $1', [leadId])
+      )[0]!.due_at,
+    ).getTime();
+
+  const postpone = (dealId: string): Promise<Array<Record<string, unknown>>> =>
+    query('update deals set snoozed_until = current_date + 10, snoozed_at = now() where id = $1', [
+      dealId,
+    ]);
+
+  test('postpones with a quick choice and moves the reminder', async ({ page }) => {
+    const { dealId, leadId } = await seedWithReminder();
+    const before = await dueAt(leadId);
+
+    await openDeal(page, dealId);
+    await page.getByRole('button', { name: 'Adiar negociação' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Adiar negociação' });
+
+    await expect(dialog.getByText(/serão movidos para a nova data/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Em 1 semana' }).click();
+    await dialog.getByRole('button', { name: 'Adiar', exact: true }).click();
+    await expect(page.getByText(/1 lembrete movido/)).toBeVisible();
+    await expect(page.getByRole('status').getByText(/Adiada até/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Alterar data' })).toBeFocused();
+    expect(await snoozedUntil(dealId)).not.toBeNull();
+    expect(await dueAt(leadId)).toBeGreaterThan(before);
+  });
+
+  test('rejects an empty, current or too-far date', async ({ page }) => {
+    const { dealId } = await seedWithReminder();
+
+    await openDeal(page, dealId);
+    await page.getByRole('button', { name: 'Adiar negociação' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Adiar negociação' });
+    const input = dialog.getByLabel('Data de retomada');
+    const submit = dialog.getByRole('button', { name: 'Adiar', exact: true });
+
+    await submit.click();
+    await expect(dialog.getByText('Informe a data de retomada.')).toBeVisible();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(await snoozedUntil(dealId)).toBeNull();
+
+    await input.fill(today());
+    await submit.click();
+    await expect(dialog.getByText('A data de retomada precisa ser depois de hoje.')).toBeVisible();
+
+    await input.fill(`${Number(today().slice(0, 4)) + 2}${today().slice(4)}`);
+    await submit.click();
+    await expect(dialog.getByText(/no máximo daqui a um ano/)).toBeVisible();
+    expect(await snoozedUntil(dealId)).toBeNull();
+  });
+
+  test('changes the resume date of a postponed deal', async ({ page }) => {
+    const { dealId } = await seedWithReminder();
+
+    await postpone(dealId);
+
+    const old = await snoozedUntil(dealId);
+
+    await page.goto(`/api/e2e/login?next=/funil?deal=${dealId}`);
+    await expect(page.getByText(/Adiada até/)).toBeVisible();
+    await page.getByRole('button', { name: 'Alterar data' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Alterar data de retomada' });
+
+    await expect(dialog.getByLabel('Data de retomada')).toHaveValue(old!);
+    await dialog.getByRole('button', { name: 'Em 1 mês' }).click();
+    await dialog.getByRole('button', { name: 'Salvar data' }).click();
+    await expect(page.getByText(/Negociação adiada até/)).toBeVisible();
+    await expect.poll(() => snoozedUntil(dealId)).not.toBe(old);
+  });
+
+  test('reactivates now without touching reminders', async ({ page }) => {
+    const { dealId, leadId } = await seedWithReminder();
+
+    await postpone(dealId);
+
+    const before = await dueAt(leadId);
+
+    await page.goto(`/api/e2e/login?next=/funil?deal=${dealId}`);
+    await page.getByRole('button', { name: 'Reativar agora' }).click();
+    await expect(page.getByText('Negociação reativada.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeVisible();
+    await expect(page.getByText(/Adiada até/)).toHaveCount(0);
+    expect(await snoozedUntil(dealId)).toBeNull();
+    expect(await dueAt(leadId)).toBe(before);
+  });
+
+  for (const status of ['won', 'lost'] as const) {
+    test(`offers nothing on a ${status} deal`, async ({ page }) => {
+      const [row] = await seed([`E2E Adiar ${status} ${stamp()}`], 'to_diagnose');
+
+      await query('update deals set status = $2 where id = $1', [row!.dealId, status]);
+      await page.goto(`/api/e2e/login?next=/funil?deal=${row!.dealId}`);
+      await expect(page.getByRole('heading', { name: 'Dados' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Adiar negociação' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Reativar agora' })).toHaveCount(0);
+      await expect(page.getByText(/Adiada até/)).toHaveCount(0);
+    });
+  }
+
+  test('a canceled draft does not come back when the dialog reopens', async ({ page }) => {
+    const { dealId } = await seedWithReminder();
+
+    await openDeal(page, dealId);
+
+    const trigger = page.getByRole('button', { name: 'Adiar negociação' });
+
+    await trigger.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Adiar negociação' });
+
+    await dialog.getByRole('button', { name: 'Em 1 semana' }).click();
+    await expect(dialog.getByLabel('Data de retomada')).not.toHaveValue('');
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(dialog.getByLabel('Data de retomada')).toHaveValue('');
+    expect(await snoozedUntil(dealId)).toBeNull();
+  });
+
+  test('Esc closes the dialog and focus returns to the trigger', async ({ page }) => {
+    const { dealId } = await seedWithReminder();
+
+    await openDeal(page, dealId);
+    await page.getByRole('button', { name: 'Adiar negociação' }).click();
+    await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeVisible();
+    await expect(page.getByLabel('Data de retomada')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeFocused();
   });
 });

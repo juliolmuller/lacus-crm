@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, notExists, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { type Db, schema } from '@/lib/db';
@@ -6,6 +6,7 @@ import { spDateTime, spYmd } from '@/lib/followups/business-days';
 import { contactStatuses } from '@/lib/leads/labels';
 
 import { syncOverview } from './calendar-sync';
+import { dealActiveSql } from './deal-active';
 import { getSetting } from './followup-settings';
 import { reminderRow } from './reminders';
 
@@ -25,6 +26,11 @@ const {
 export type Period = 'all' | 30 | 7 | 90;
 
 export interface DashboardFilters {
+  /**
+   * Count postponed open deals (and reminders linked to them) too. Default
+   * `false`: only active open deals are "open now".
+   */
+  includeSnoozed?: boolean;
   niche?: null | number;
   period: Period;
   region?: null | number;
@@ -48,6 +54,14 @@ const addDays = (ymd: string, n: number): string =>
   new Date(Date.parse(`${ymd}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const iso = (d: Date): SQL<unknown> => sql`${d.toISOString()}::timestamptz`;
 const n = (v: unknown): number => Number(v ?? 0);
+/**
+ * "Open now" deal condition: open and, unless postponed deals are included,
+ * active (shared predicate from `deal-snooze`).
+ */
+const openDeal = (f: DashboardFilters, today: string): SQL<unknown> =>
+  f.includeSnoozed
+    ? sql`${deals.status} = 'open'`
+    : sql`(${deals.status} = 'open' and ${dealActiveSql(today)})`;
 const rate = (num: number, den: number): null | number => (den > 0 ? num / den : null);
 
 /**
@@ -83,10 +97,11 @@ const includedInPeriod = (w: ReturnType<typeof windowOf>): SQL<unknown> | undefi
 const CONTACT = sql`${interactions.type} not in ('note', 'system')`;
 
 /**
- * KPIs. Fluxo (novos, abordados, respostas, ganho) respeita o período; estado
- * (valor em aberto, score médio) é o retrato de agora. Taxa de resposta = leads
- * abordados que também responderam ÷ leads abordados, contando só interações do
- * período.
+ * KPIs. Flow metrics (new, approached, replies, won) respect the period; state
+ * metrics (open value, average score) are a snapshot of now. Response rate =
+ * approached leads that also replied ÷ approached leads, counting only
+ * interactions in the period. "Valor em aberto" counts only active open deals
+ * unless `includeSnoozed` is set.
  */
 export async function kpis(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);
@@ -123,9 +138,9 @@ export async function kpis(db: Db, f: DashboardFilters, now = new Date()) {
       .select({
         won: sql<number>`count(*) filter (where ${deals.status} = 'won' and ${w.since ? sql`${deals.wonAt} >= ${iso(w.since)}` : sql`true`})`,
         lost: sql<number>`count(*) filter (where ${deals.status} = 'lost' and ${w.since ? sql`${deals.lostAt} >= ${iso(w.since)}` : sql`true`})`,
-        openCount: sql<number>`count(*) filter (where ${deals.status} = 'open')`,
-        openValue: sql<string>`coalesce(sum(${deals.value}) filter (where ${deals.status} = 'open'), 0)`,
-        weighted: sql<string>`coalesce(sum(${deals.value} * coalesce(${deals.probability}, ${dealStages.defaultProbability}, 0) / 100.0) filter (where ${deals.status} = 'open'), 0)`,
+        openCount: sql<number>`count(*) filter (where ${openDeal(f, w.today)})`,
+        openValue: sql<string>`coalesce(sum(${deals.value}) filter (where ${openDeal(f, w.today)}), 0)`,
+        weighted: sql<string>`coalesce(sum(${deals.value} * coalesce(${deals.probability}, ${dealStages.defaultProbability}, 0) / 100.0) filter (where ${openDeal(f, w.today)}), 0)`,
       })
       .from(deals)
       .innerJoin(leads, eq(leads.id, deals.leadId))
@@ -149,12 +164,30 @@ export async function kpis(db: Db, f: DashboardFilters, now = new Date()) {
 }
 
 /**
- * Lembretes abertos em 3 faixas (atrasados, resto de hoje, próximos 7 dias),
- * até 8 por faixa.
+ * Open reminders in 3 bands (overdue, rest of today, next 7 days), up to 8 per
+ * band. Unless `includeSnoozed` is set, reminders linked to a postponed open
+ * deal are left out.
  */
 export async function followups(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);
-  const base = and(eq(reminders.status, 'open'), ...scope(f));
+  const base = and(
+    eq(reminders.status, 'open'),
+    f.includeSnoozed
+      ? undefined
+      : notExists(
+          db
+            .select({ one: sql`1` })
+            .from(deals)
+            .where(
+              and(
+                eq(deals.id, reminders.dealId),
+                eq(deals.status, 'open'),
+                sql`not ${dealActiveSql(w.today)}`,
+              ),
+            ),
+        ),
+    ...scope(f),
+  );
   const bands = {
     overdue: lt(reminders.dueAt, now),
     today: and(gte(reminders.dueAt, now), lt(reminders.dueAt, w.startTomorrow)),
@@ -193,12 +226,75 @@ export async function followups(db: Db, f: DashboardFilters, now = new Date()) {
 }
 
 /**
- * Barras por etapa (deals abertos agora; ganho e perdido só do período) e
- * conversão entre etapas consecutivas do caminho (abertas + ganho). "Chegou à
- * etapa N" = o deal passou por N ou por qualquer etapa seguinte (o histórico ou
- * a etapa atual), então pular etapa não infla a taxa e ela nunca passa de 100%.
- * Perdido não é etapa do caminho: o deal conta até onde chegou. Coorte = deals
- * criados no período.
+ * Open postponed deals whose resume date is at most 7 days ahead, bucketed by
+ * São Paulo date like the follow-up bands: before today is overdue (the job
+ * missed a day), today is today, the next 7 days are next7. Computed for the
+ * home card only, so `getDashboard` (and the MCP summary) stay unchanged.
+ * Do-not-contact leads are skipped and `includeSnoozed` is ignored: the items
+ * exist to announce the return of a postponed deal.
+ */
+export async function resumingDeals(db: Db, f: DashboardFilters, now = new Date()) {
+  const { today } = windowOf(f, now);
+  const rows = await db
+    .select({
+      dealId: deals.id,
+      dealTitle: deals.title,
+      resumeOn: deals.snoozedUntil,
+      leadId: leads.id,
+      leadName: leads.name,
+    })
+    .from(deals)
+    .innerJoin(leads, eq(leads.id, deals.leadId))
+    .where(
+      and(
+        eq(deals.status, 'open'),
+        sql`${deals.snoozedUntil} is not null`,
+        sql`${deals.snoozedUntil} <= ${addDays(today, 7)}::date`,
+        eq(leads.doNotContact, false),
+        ...scope(f),
+      ),
+    )
+    .orderBy(asc(deals.snoozedUntil), asc(deals.id));
+  const out = {
+    overdue: [] as ResumingDeal[],
+    today: [] as ResumingDeal[],
+    next7: [] as ResumingDeal[],
+  };
+
+  for (const r of rows) {
+    if (r.resumeOn === null) continue;
+
+    const item = { ...r, resumeOn: r.resumeOn };
+
+    if (r.resumeOn < today) out.overdue.push(item);
+    else if (r.resumeOn === today) out.today.push(item);
+    else out.next7.push(item);
+  }
+
+  return {
+    ...out,
+    counts: { overdue: out.overdue.length, today: out.today.length, next7: out.next7.length },
+  };
+}
+
+export interface ResumingDeal {
+  dealId: string;
+  dealTitle: string;
+  leadId: string;
+  leadName: string;
+  resumeOn: string;
+}
+export type ResumingDeals = Awaited<ReturnType<typeof resumingDeals>>;
+
+/**
+ * Per-stage bars (deals open now; won and lost only within the period) and
+ * conversion between consecutive stages of the path (open stages + won).
+ * "Reached stage N" = the deal went through N or any later stage (history or
+ * current stage), so skipping a stage does not inflate the rate and it never
+ * exceeds 100%. Lost is not a stage of the path: the deal counts up to where it
+ * got. Cohort = deals created in the period. The per-stage bars skip postponed
+ * open deals unless `includeSnoozed` is set; conversion (`reached`/`toNext`) is
+ * unaffected.
  */
 export async function funnel(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);
@@ -240,7 +336,7 @@ export async function funnel(db: Db, f: DashboardFilters, now = new Date()) {
       .innerJoin(leads, eq(leads.id, deals.leadId))
       .where(
         and(
-          sql`(${deals.status} = 'open' or (${deals.status} = 'won' and ${inWindow(deals.wonAt)}) or (${deals.status} = 'lost' and ${inWindow(deals.lostAt)}))`,
+          sql`(${openDeal(f, w.today)} or (${deals.status} = 'won' and ${inWindow(deals.wonAt)}) or (${deals.status} = 'lost' and ${inWindow(deals.lostAt)}))`,
           ...sc,
         ),
       )

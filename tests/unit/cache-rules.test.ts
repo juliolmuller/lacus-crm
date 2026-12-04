@@ -20,6 +20,7 @@ describe('neverCache', () => {
     '/api/mcp/sse',
     '/api/v1/leads',
     '/api/jobs/followups',
+    '/api/jobs/resume-deals',
     '/api/google/callback',
     '/.well-known/oauth-authorization-server',
     '/_vercel/insights/script.js',

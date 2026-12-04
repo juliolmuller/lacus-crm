@@ -111,6 +111,44 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: funil with postponed deals shown in the ${theme} theme`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Adiada ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await query(
+        "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 30, snoozed_at = now() where id = $1",
+        [lead!.dealId],
+      );
+      await open(page, theme, '/funil?snoozed=true', 'Funil');
+      await expect(page.getByText('Adiada até').first()).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+
+  test(`axe: home with a resume item in the ${theme} theme`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Retomada ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await query(
+        "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 2, snoozed_at = now() where id = $1",
+        [lead!.dealId],
+      );
+      await open(page, theme, '/?period=all', 'Início');
+      await expect(page.getByTestId('resume-deal').first()).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+
   test(`axe: menu "Mover para…" aberto no funil e no design system no tema ${theme}`, async ({
     page,
   }) => {
@@ -195,5 +233,32 @@ for (const theme of ['light', 'dark'] as const) {
   test(`axe: /design-system completo no tema ${theme}`, async ({ page }) => {
     await open(page, theme, '/design-system', 'Design System');
     await scan(page);
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`axe: adiar negociação (diálogo e banner) no tema ${theme}`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Adiar ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await open(page, theme, `/funil?deal=${lead!.dealId}`, 'Funil');
+      await page.getByRole('button', { name: 'Adiar negociação' }).click();
+      await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeVisible();
+      await scan(page);
+      await page.keyboard.press('Escape');
+
+      await query(
+        'update deals set snoozed_until = current_date + 10, snoozed_at = now() where id = $1',
+        [lead!.dealId],
+      );
+      await page.reload();
+      await expect(page.getByText(/Adiada até/)).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
   });
 }

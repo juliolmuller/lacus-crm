@@ -4,6 +4,7 @@ import { z, ZodError } from 'zod';
 import { ApiError, toApiError } from '@/lib/api/errors';
 import { dashboardSummary } from '@/lib/api/ops';
 import { toolError } from '@/lib/mcp/tool-error';
+import { DealError } from '@/lib/services/deals';
 import { SettingError } from '@/lib/validation/settings';
 
 const zodError = (): z.ZodError => {
@@ -46,6 +47,13 @@ describe('toApiError', () => {
   });
 });
 
+describe('toApiError: DealError', () => {
+  it('maps INVALID_DATE to validation_error and NOT_OPEN to conflict', () => {
+    expect(toApiError(new DealError('INVALID_DATE', 'x')).code).toBe('validation_error');
+    expect(toApiError(new DealError('NOT_OPEN', 'x')).code).toBe('conflict');
+  });
+});
+
 describe('toolError', () => {
   it('validation_error: texto com as issues e structuredContent.error.details', () => {
     const r = toolError(toApiError(zodError()));
@@ -67,7 +75,10 @@ describe('toolError', () => {
 
 describe('crm_dashboard_summary: entrada', () => {
   it('padrão 30 e aceita 7, 30, 90, "all" e números em texto', () => {
-    expect(dashboardSummary.input.parse({})).toEqual({ period: 30 });
+    expect(dashboardSummary.input.parse({})).toEqual({
+      period: 30,
+      include_snoozed: false,
+    });
 
     for (const period of [7, 30, 90, 'all', '7', '30', '90']) {
       expect(() => dashboardSummary.input.parse({ period })).not.toThrow();

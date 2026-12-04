@@ -13,6 +13,7 @@ Guia vivo em `/design-system` (atrás do login; fora da navegação, abre pelo l
 ## Tokens
 
 - Cores: `--bg`, `--surface-1..3`, `--border(-strong)`, `--text(-muted|-subtle)`, `--primary(-hover)`, `--focus-ring`, `--success`, `--warning`, `--danger`, `--logo-main`, `--logo-accent`.
+- Postponed deals: `--snoozed` (card border and icon, at least 3:1) and `--snoozed-text` (at least 4.5:1), both themes, checked by `tests/unit/snoozed-contrast.test.ts`. A postponed card has a dashed `--snoozed` border plus the `CalendarClock` icon and "Adiada até dd/mm", so the state never relies on color alone. The home resume item (`ResumeDealItem`) uses the same dashed `--snoozed` border and `CalendarClock` with the text "Retomar negociação" and the date. The "Mostrar adiadas" control is a `role="switch"` with `aria-checked`, a 44 px target and a knob position as the non-color cue.
 - Score: `--score-{high,mid,low}-{bg,fg}`. Etapas do funil: `--stage-1..6`, `--stage-won`, `--stage-lost`. Gráficos: `--chart-1..6`.
 - Tipografia: Geist (UI) e Geist Mono (IDs, telefones, valores) via `next/font`. Escala em utilitários `text-label|table|body|lead|section|page|kpi`. Números em tabelas e KPIs com `.tabular`.
 - Raios `sm 6 · md 8 · lg 12 · xl 16`. Elevação `shadow-e1|e2|e3|drag`. Movimento `fast 120 · base 180 · slow 260 ms`.

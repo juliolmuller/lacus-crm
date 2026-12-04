@@ -17,7 +17,7 @@ Tecnicamente tudo cabe no Hobby: funções com `maxDuration = 60` (limite do Hob
 
 ## 1. Projeto na Vercel e banco no Neon
 
-1. Importe o repositório como projeto Vercel (framework Next.js, Node 24). O `vercel.json` define o build como `bun run vercel-build` (`next build` e, só em Production, as migrations do passo 4); não é preciso configurar nada no painel.
+1. Importe o repositório como projeto Vercel (framework Next.js, Node 26, fixado por `engines.node` (`26.x`) no `package.json`, que tem precedência sobre a configuração Node.js Version do projeto). O `vercel.json` define o build como `bun run vercel-build` (`next build` e, só em Production, as migrations do passo 4); não é preciso configurar nada no painel.
 2. Em **Storage**, adicione o **Neon** pela integração da Vercel. Ela cria `DATABASE_URL` (pooled) e `DATABASE_URL_UNPOOLED` (conexão direta) no projeto. Confirme que existem em **Production** (e em Preview, se quiser banco nos previews; use um branch do Neon para isso, nunca o de produção). No assistente do Neon: marque só **Production e Preview** (Development não: um `vercel env pull` poderia levar as credenciais reais para o `.env.local`), deixe **Neon Auth**, **Data API** e **Realtime** desligados (o login é o Better Auth e o app não usa realtime) e escolha a região próxima das funções (padrão da Vercel: `iad1`/`us-east-1`; em `sa-east-1`, ajuste a região das funções para `gru1`). Se a integração criar `VITE_NEON_AUTH_URL` e `NEON_AUTH_BASE_URL`, o app não as usa; podem ser removidas. Não sobrescreva `DATABASE_URL`/`DATABASE_URL_UNPOOLED` à mão: elas são geridas pela integração, e **Preview e Production apontam para o mesmo banco** enquanto o branch por deploy de preview não for ativado.
 3. **Backup**: só é obrigatório quando o banco **já tem dados** (antes de importar leads reais sobre um banco em uso, antes de migrations que mexam em tabelas com dados e, depois, de tempos em tempos, com `pg_dump` da conexão unpooled guardado fora do Neon e do repositório). Num banco recém-criado e vazio, pule: migrations e seed se refazem em minutos e os leads vêm dos CSVs. Para criar o backup: no painel do Neon, **Branches > Create branch** a partir de `main` (nome sugerido `backup-AAAA-MM-DD`, "Current data"). Confira também a janela de restauração por ponto no tempo do seu plano (Settings > Storage).
 4. **Migrations e seed.**
@@ -101,7 +101,7 @@ Passo a passo completo em `docs/GOOGLE.md`. Resumo do que fazer para produção:
 
 ## 6. Schedule dos follow-ups
 
-O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`) e o cron diário de reserva (`0 10 * * *`, UTC). Depois do primeiro deploy:
+`vercel.json` already declares the `followups-hourly` Schedule (`0 7-21 * * *`, `America/Sao_Paulo`, `POST /api/jobs/followups`), the daily fallback cron of the same job (`0 10 * * *`, UTC) and the daily `resume-deals` cron (`0 6 * * *`, UTC, `GET /api/jobs/resume-deals`). The `resume-deals` job resumes the postponed deals whose date has arrived and creates one "Retomar negociação" reminder (09:00 that day) for each resumed deal without an open reminder; the date has day granularity, and Hobby runs the cron up to ~59 min late, still before 07:00 in São Paulo. After the first deploy:
 
 1. Projeto > **Settings > Cron Jobs / Schedules**: confirme que o Schedule aparece e está **ativo** (conferido em 21/11/2026 com `vercel schedules ls`: `followups-hourly`, estado `active`).
 2. Teste à mão (usa `CRON_SECRET` ou um PAT com `write`):
@@ -111,9 +111,9 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
      -H "Authorization: Bearer $CRON_SECRET" -H "X-Run-Id: deploy-smoke-1"
    ```
 
-   Esperado: 200 com o resumo do job; repetir com o mesmo `X-Run-Id` não faz nada.
+   Esperado: 200 com o resumo do job; repetir com o mesmo `X-Run-Id` não faz nada. O mesmo teste vale para `/api/jobs/resume-deals`, com outro `X-Run-Id` (por exemplo `deploy-smoke-resume-1`): o `execution_id` é único entre todos os jobs, e repetir o de `followups` devolve `{"duplicate":true}` sem rodar nada.
 
-3. Se os Schedules estiverem confirmados, remova o bloco `crons` do `vercel.json` (ele é só reserva).
+3. Se os Schedules estiverem confirmados, remova do bloco `crons` só a entrada de `/api/jobs/followups` (ela é só reserva). A de `/api/jobs/resume-deals` fica: é a rotina oficial da retomada.
 
 ## 7. Conectores do claude.ai e tokens
 
@@ -137,7 +137,7 @@ O `vercel.json` já declara o Schedule `followups-hourly` (`0 7-21 * * *`, `Amer
 - [x] `GET /.well-known/oauth-authorization-server/api/auth` e `/.well-known/oauth-protected-resource/api/mcp` respondem 200 com URLs `https://lacuscrm.juliolmuller.com` (verificado em 21/11/2026).
 - [x] `curl -i -X POST https://lacuscrm.juliolmuller.com/api/mcp` sem token devolve 401 com `WWW-Authenticate` apontando o resource metadata (verificado em 21/11/2026).
 - [ ] `curl -H "Authorization: Bearer <PAT>" https://lacuscrm.juliolmuller.com/api/v1/leads?limit=1` devolve 200.
-- [ ] `POST /api/jobs/followups` (passo 6) responde 200.
+- [ ] `POST /api/jobs/followups` e `POST /api/jobs/resume-deals` (passo 6, cada um com seu `X-Run-Id`) respondem 200.
 - [ ] No celular: instalar o app (Android: menu "Instalar app"; iOS: Compartilhar > Adicionar à Tela de Início); abrir offline mostra `/~offline` com os dados do último snapshot.
 - [ ] Uma execução manual da rotina (`docs/ROTINA.md`): item da Fila vira "Concluído" e o painel de uso da API conta as requisições.
 - [ ] Web Analytics (após habilitar no passo 7.1), com o console aberto em `/login` e `/privacidade`: o script do Analytics carrega (por padrão `/_vercel/insights/script.js`; confira na aba Rede o caminho que o deploy realmente usa, porque a Vercel pode injetar um caminho próprio do projeto) e um POST de pageview sai com a URL sem parâmetros e sem referrer com caminho (no máximo a origem); não há erro de CSP. Numa página interna (`/leads`) nenhum evento é enviado. O evento aparece na aba Analytics. Se o caminho real não for `/_vercel/insights/*`, ajuste a exclusão em `src/proxy.ts` e a regra `NEVER` em `src/lib/pwa/cache-rules.ts`.

@@ -4,6 +4,8 @@ import { type Db, schema } from '@/lib/db';
 import { addBusinessDays, spDateTime, spYmd } from '@/lib/followups/business-days';
 
 import { type SyncContext, syncReminders } from './calendar-sync';
+import { dealActiveSql } from './deal-active';
+import { resumeDueDeals } from './deal-snooze';
 import { applyRules, businessCalendar } from './rules';
 
 const { jobRuns, reminders, deals, dealStageHistory, interactions, prospectingQueue, leads } =
@@ -74,6 +76,7 @@ async function createStalled(db: Db, now: Date): Promise<number> {
     .where(
       and(
         eq(deals.status, 'open'),
+        dealActiveSql(today),
         eq(leads.doNotContact, false),
         lt(deals.stageEnteredAt, new Date(now.getTime() - STALLED_DAYS * 86_400_000)),
         notExists(
@@ -88,20 +91,43 @@ async function createStalled(db: Db, now: Date): Promise<number> {
   for (const { d } of candidates) {
     if (addBusinessDays(spYmd(d.stageEnteredAt), STALLED_DAYS, cal) >= today) continue;
 
-    const created = await db
-      .insert(reminders)
-      .values({
-        leadId: d.leadId,
-        dealId: d.id,
-        title: 'Destravar negociação',
-        dueAt: spDateTime(addBusinessDays(today, 1, cal), '09:30'),
-        source: 'rule',
-        // uma vez por permanência na etapa
-        dedupeKey: `stalled:${d.id}:${d.stageEnteredAt.toISOString()}`,
-      })
-      .onConflictDoNothing({ target: reminders.dedupeKey })
-      .returning({ id: reminders.id });
-    n += created.length;
+    // Re-check the deal under its row lock: `snoozeDeal` locks the same row, so a deal
+    // postponed after the candidate query is skipped instead of getting a reminder that
+    // the postponement (which only moves existing reminders) would never shift. `resume-deals`
+    // locks it too, so a "Retomar negociação" reminder it inserted meanwhile is seen below
+    n += await db.transaction(async (tx) => {
+      const [still] = await tx
+        .select({ id: deals.id })
+        .from(deals)
+        .where(and(eq(deals.id, d.id), eq(deals.status, 'open'), dealActiveSql(today)))
+        .for('update');
+
+      if (!still) return 0;
+
+      const [hasOpen] = await tx
+        .select({ id: reminders.id })
+        .from(reminders)
+        .where(and(eq(reminders.dealId, d.id), eq(reminders.status, 'open')))
+        .limit(1);
+
+      if (hasOpen) return 0;
+
+      const created = await tx
+        .insert(reminders)
+        .values({
+          leadId: d.leadId,
+          dealId: d.id,
+          title: 'Destravar negociação',
+          dueAt: spDateTime(addBusinessDays(today, 1, cal), '09:30'),
+          source: 'rule',
+          // uma vez por permanência na etapa
+          dedupeKey: `stalled:${d.id}:${d.stageEnteredAt.toISOString()}`,
+        })
+        .onConflictDoNothing({ target: reminders.dedupeKey })
+        .returning({ id: reminders.id });
+
+      return created.length;
+    });
   }
 
   return n;
@@ -125,20 +151,28 @@ async function releaseLeases(db: Db, now: Date): Promise<number> {
   return freed.length;
 }
 
+interface JobOpts {
+  executionId?: null | string;
+  now?: Date;
+}
+
 /**
- * Job `followups` (SPEC 11). Idempotente por `executionId` (`ce-id` dos
- * Schedules ou `X-Run-Id`): a segunda chamada com o mesmo id não faz nada. Cada
- * etapa falha isoladamente.
+ * Common job skeleton: records the run in `job_runs` (idempotent by
+ * `executionId`), runs each step in isolation and stores the result.
  */
-export async function runFollowupsJob(
+async function runJob(
   db: Db,
-  ctx: SyncContext,
-  opts: { executionId?: null | string; now?: Date } = {},
+  job: string,
+  opts: JobOpts,
+  steps: (
+    step: (name: string, fn: () => Promise<unknown>) => Promise<void>,
+    now: Date,
+  ) => Promise<void>,
 ) {
   const now = opts.now ?? new Date();
   const [run] = await db
     .insert(jobRuns)
-    .values({ job: 'followups', executionId: opts.executionId ?? null })
+    .values({ job, executionId: opts.executionId ?? null })
     .onConflictDoNothing({ target: jobRuns.executionId })
     .returning();
 
@@ -146,18 +180,14 @@ export async function runFollowupsJob(
 
   const stats: Record<string, unknown> = {};
   const errors: string[] = [];
-  const step = async (name: string, fn: () => Promise<unknown>): Promise<void> => {
+
+  await steps(async (name, fn) => {
     try {
       stats[name] = await fn();
     } catch (e) {
       errors.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
     }
-  };
-
-  await step('reapplied', () => reapplyRules(db, now));
-  await step('stalled', () => createStalled(db, now));
-  await step('sync', () => syncReminders(db, ctx, { mode: 'job', now }));
-  await step('leasesReleased', () => releaseLeases(db, now));
+  }, now);
   await db
     .update(jobRuns)
     .set({
@@ -169,4 +199,32 @@ export async function runFollowupsJob(
     .where(eq(jobRuns.id, run.id));
 
   return { duplicate: false as const, status: errors.length ? 'error' : 'ok', stats, errors };
+}
+
+/**
+ * Job `followups` (SPEC 11), hourly. Idempotent by `executionId` (`ce-id` from
+ * the Schedules or `X-Run-Id`): a second call with the same id does nothing.
+ * Each step fails in isolation.
+ */
+export function runFollowupsJob(db: Db, ctx: SyncContext, opts: JobOpts = {}) {
+  return runJob(db, 'followups', opts, async (step, now) => {
+    await step('reapplied', () => reapplyRules(db, now));
+    await step('stalled', () => createStalled(db, now));
+    await step('sync', () => syncReminders(db, ctx, { mode: 'job', now }));
+    await step('leasesReleased', () => releaseLeases(db, now));
+  });
+}
+
+/**
+ * Job `resume-deals`, once a day (06:00 UTC, 03:00 in São Paulo): resumes the
+ * postponed deals whose resume date has arrived. The date has day granularity
+ * and the "active" view already holds from the start of the day
+ * (`dealActiveSql`), so the job clears the postponement, audits it and creates
+ * a "Retomar negociação" reminder for each resumed deal without an open one.
+ * `stats.resumed` is `{ deals, reminders }`. Same idempotency as `followups`.
+ */
+export function runResumeDealsJob(db: Db, opts: JobOpts = {}) {
+  return runJob(db, 'resume-deals', opts, async (step, now) => {
+    await step('resumed', () => resumeDueDeals(db, now));
+  });
 }

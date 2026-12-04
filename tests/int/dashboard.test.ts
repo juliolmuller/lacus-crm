@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { dashboardSummary } from '@/lib/api/ops';
 import { type Db } from '@/lib/db';
-import { type DashboardFilters, funnel, getDashboard, kpis } from '@/lib/services/dashboard';
+import {
+  type DashboardFilters,
+  funnel,
+  getDashboard,
+  kpis,
+  resumingDeals,
+} from '@/lib/services/dashboard';
 import { upsertLeads } from '@/lib/services/upsert-leads';
 import { SettingError } from '@/lib/validation/settings';
 
@@ -757,6 +763,218 @@ describe('dashboard: configurações e crm_dashboard_summary', () => {
       expect(await run({})).toEqual(base);
       expect(await run({ period: '30' })).toEqual(base);
       expect(await run({ period: 'all' })).toHaveProperty('kpis');
+    });
+  });
+});
+
+describe('dashboard: postponed deals', () => {
+  /**
+   * Builds on `world()`: Deal 2 (R$ 2000, negotiating) is postponed until
+   * 26/11, Deal 3 (no value, contacted) has its resume date today (job not run
+   * yet, so it counts as active), and the reminders R1 and R2 point to Deal 1
+   * (active) and Deal 2 (postponed).
+   */
+  async function postponedWorld(tx: Db) {
+    const w = await world(tx);
+
+    await tx.execute(
+      sql`update deals set snoozed_until = '2026-11-26', snoozed_at = ${at('2026-11-18T12:00:00Z').toISOString()}::timestamptz where title = 'Deal 2'`,
+    );
+    await tx.execute(
+      sql`update deals set snoozed_until = '2026-11-19', snoozed_at = ${at('2026-11-12T12:00:00Z').toISOString()}::timestamptz where title = 'Deal 3'`,
+    );
+    await tx.execute(
+      sql`update reminders set deal_id = (select id from deals where title = 'Deal 1') where title = 'R1 atrasado'`,
+    );
+    await tx.execute(
+      sql`update reminders set deal_id = (select id from deals where title = 'Deal 2') where title = 'R2 atrasado'`,
+    );
+
+    return w;
+  }
+
+  it('KPIs: open value, weighted and count skip postponed deals by default', async () => {
+    await inTx(async (tx) => {
+      await postponedWorld(tx);
+
+      const off = await kpis(tx, { period: 30 }, NOW);
+      const on = await kpis(tx, { period: 30, includeSnoozed: true }, NOW);
+
+      // Deal 1 (R$ 1000 at 35%) and Deal 3 (resume date arrived)
+      expect(off.openValue).toEqual({ value: 1000, weighted: 350, deals: 2 });
+      expect(on.openValue).toEqual({ value: 3000, weighted: 1350, deals: 3 });
+      expect(off.winRate).toEqual(on.winRate);
+    });
+  });
+
+  it('funnel: per-stage bars skip postponed deals, conversion does not change', async () => {
+    await inTx(async (tx) => {
+      await postponedWorld(tx);
+
+      const off = await funnel(tx, all, NOW);
+      const on = await funnel(tx, { ...all, includeSnoozed: true }, NOW);
+      const by = (f: typeof off) => Object.fromEntries(f.map((s) => [s.key, s]));
+
+      expect([by(off).negotiating!.count, by(off).negotiating!.value]).toEqual([0, 0]);
+      expect([by(on).negotiating!.count, by(on).negotiating!.value]).toEqual([1, 2000]);
+      // the resumed Deal 3 and the won/lost bars are unaffected
+      expect(by(off).contacted!.count).toBe(1);
+      expect([by(off).won!.count, by(off).lost!.count]).toEqual([2, 1]);
+      expect(off.map((s) => [s.reached, s.toNext])).toEqual(on.map((s) => [s.reached, s.toNext]));
+    });
+  });
+
+  it('follow-ups: reminders linked to a postponed deal drop out of counts and lists', async () => {
+    await inTx(async (tx) => {
+      await postponedWorld(tx);
+
+      const off = await getDashboard(tx, all, NOW);
+      const on = await getDashboard(tx, { ...all, includeSnoozed: true }, NOW);
+
+      expect(off.followups.counts).toEqual({ overdue: 1, today: 1, next7: 2 });
+      expect(off.followups.overdue.map((r) => r.title)).toEqual(['R1 atrasado']);
+      expect(on.followups.counts).toEqual({ overdue: 2, today: 1, next7: 2 });
+      expect(on.followups.overdue.map((r) => r.title)).toEqual(['R1 atrasado', 'R2 atrasado']);
+    });
+  });
+
+  it('a snooze date that arrived counts as active again', async () => {
+    await inTx(async (tx) => {
+      await postponedWorld(tx);
+
+      const later = new Date('2026-11-26T15:00:00Z');
+      const k = await kpis(tx, { period: 'all' }, later);
+
+      expect(k.openValue).toEqual({ value: 3000, weighted: 1350, deals: 3 });
+    });
+  });
+
+  it('best next, distributions, alerts and activity do not depend on the filter', async () => {
+    await inTx(async (tx) => {
+      await postponedWorld(tx);
+
+      const off = await getDashboard(tx, all, NOW);
+      const on = await getDashboard(tx, { ...all, includeSnoozed: true }, NOW);
+
+      expect(off.bestNext).toEqual(on.bestNext);
+      expect(off.distributions).toEqual(on.distributions);
+      expect(off.alerts).toEqual(on.alerts);
+      expect(off.activity).toEqual(on.activity);
+    });
+  });
+
+  it('crm_dashboard_summary: include_snoozed defaults to false and counts them when true', async () => {
+    await inTx(async (tx) => {
+      await postponedWorld(tx);
+      // the tool uses the real clock, so Deal 2 must be postponed far ahead
+      await tx.execute(sql`update deals set snoozed_until = '2099-01-01' where title = 'Deal 2'`);
+
+      const run = (x: object) =>
+        dashboardSummary.run(dashboardSummary.input.parse(x), { db: tx, actor: 'test' });
+      const deals = async (x: object): Promise<number> =>
+        ((await run(x)) as Awaited<ReturnType<typeof getDashboard>>).kpis.openValue.deals;
+
+      expect(await run({ period: 'all', include_snoozed: false })).toEqual(
+        await run({ period: 'all' }),
+      );
+      expect(await deals({ period: 'all' })).toBe(2);
+      expect(await deals({ period: 'all', include_snoozed: true })).toBe(3);
+      expect(() => dashboardSummary.input.parse({ include_snoozed: 'yes' })).toThrow();
+    });
+  });
+});
+
+describe('dashboard: resume items', () => {
+  /**
+   * Open deals: Deal 1 (Lead 1, niche A), Deal 2 (Lead 2, A), Deal 3 (Lead 3,
+   * B). Today is 2026-11-19. Extra deals: Lead 4 (B) at +1, Lead 5 (A) at +8
+   * and the do-not-contact Lead 7 (B) at +2; the won Deal 4 keeps an old date.
+   */
+  async function resumeWorld(tx: Db) {
+    const w = await world(tx);
+    const extra = async (n: number, title: string): Promise<void> => {
+      const [l] = await tx
+        .select({ id: leads.id })
+        .from(leads)
+        .where(sql`${leads.name} = ${`Lead ${n}`}`);
+
+      await tx
+        .insert(deals)
+        .values({ leadId: l!.id, stageId: w.st.contacted!, title, position: `z${title}` });
+    };
+
+    await extra(4, 'Deal plus1');
+    await extra(5, 'Deal plus8');
+    await extra(7, 'Deal dnc');
+    // the trigger refuses deals for a do-not-contact lead, so flag it afterwards
+    await tx.execute(sql`update leads set do_not_contact = true where name = 'Lead 7'`);
+
+    const set = (title: string, ymd: string) =>
+      tx.execute(
+        sql`update deals set snoozed_until = ${ymd}::date, snoozed_at = now() where title = ${title}`,
+      );
+
+    await set('Deal 1', '2026-11-18');
+    await set('Deal 2', '2026-11-19');
+    await set('Deal 3', '2026-11-26');
+    await set('Deal plus1', '2026-11-20');
+    await set('Deal plus8', '2026-11-27');
+    await set('Deal dnc', '2026-11-21');
+    await set('Deal 4', '2026-01-01'); // won: never shown
+
+    return w;
+  }
+
+  const titles = (rows: Array<{ dealTitle: string }>): string[] => rows.map((r) => r.dealTitle);
+
+  it('buckets by São Paulo date and excludes later, won and do-not-contact deals', async () => {
+    await inTx(async (tx) => {
+      await resumeWorld(tx);
+
+      const r = await resumingDeals(tx, all, NOW);
+
+      expect(titles(r.overdue)).toEqual(['Deal 1']);
+      expect(titles(r.today)).toEqual(['Deal 2']);
+      expect(titles(r.next7)).toEqual(['Deal plus1', 'Deal 3']);
+      expect(r.counts).toEqual({ overdue: 1, today: 1, next7: 2 });
+      expect(r.today[0]).toMatchObject({ leadName: 'Lead 2', resumeOn: '2026-11-19' });
+    });
+  });
+
+  it('ignores deals that are not postponed', async () => {
+    await inTx(async (tx) => {
+      await resumeWorld(tx);
+      await tx.execute(sql`update deals set snoozed_until = null, snoozed_at = null`);
+
+      expect((await resumingDeals(tx, all, NOW)).counts).toEqual({
+        overdue: 0,
+        today: 0,
+        next7: 0,
+      });
+    });
+  });
+
+  it('applies the niche filter and ignores includeSnoozed', async () => {
+    await inTx(async (tx) => {
+      const { B } = await resumeWorld(tx);
+      const r = await resumingDeals(tx, { ...all, niche: B.id }, NOW);
+
+      expect(titles(r.next7)).toEqual(['Deal plus1', 'Deal 3']);
+      expect(r.counts).toEqual({ overdue: 0, today: 0, next7: 2 });
+      expect(await resumingDeals(tx, { ...all, includeSnoozed: true }, NOW)).toEqual(
+        await resumingDeals(tx, all, NOW),
+      );
+    });
+  });
+
+  it('does not add resume items to getDashboard followups (MCP output)', async () => {
+    await inTx(async (tx) => {
+      await world(tx);
+
+      const d = await getDashboard(tx, all, NOW);
+
+      expect(Object.keys(d.followups).sort()).toEqual(['counts', 'next7', 'overdue', 'today']);
+      expect(d.followups.counts).toEqual({ overdue: 2, today: 1, next7: 2 });
     });
   });
 });

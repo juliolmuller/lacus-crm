@@ -31,11 +31,19 @@ const card = (
   nextFollowupAt: i === 0 ? '2026-01-05T12:30:00.000Z' : null,
   followupOverdue: i === 0,
   status: 'open',
+  snoozed: false,
+  snoozedUntil: null,
 });
 const cards = [
   card(0, 'Clínica Exemplo Um', '1800.00', 85, '+5541999990000', 'https://claude.ai/chat/exemplo'),
   card(1, 'Estúdio Exemplo Dois', null, 55, null, null),
+  {
+    ...card(2, 'Oficina Exemplo Três', '900.00', 70, null, null),
+    snoozed: true,
+    snoozedUntil: '2027-02-15',
+  },
 ];
+const TODAY = '2026-12-01';
 const stages = [
   { id: 1, name: 'A diagnosticar' },
   { id: 2, name: 'A abordar' },
@@ -53,7 +61,8 @@ export function FunnelDemo(): React.JSX.Element {
     <div className="grid gap-4 md:grid-cols-2">
       <div className="flex flex-col gap-2">
         <p className="text-label text-text-muted">
-          Coluna com cartões (arrastar, setas ou o botão de mover, que abre o menu de etapas)
+          Coluna com cartões (arrastar, setas ou o botão de mover, que abre o menu de etapas; o
+          último cartão mostra o estado adiada)
         </p>
         <DndContext id="ds-funil">
           <SortableContext items={cards.map((c) => c.id)}>
@@ -70,6 +79,7 @@ export function FunnelDemo(): React.JSX.Element {
                   dragging={false}
                   onOpen={() => {}}
                   onMoveTo={() => {}}
+                  today={TODAY}
                 />
               ))}
             </ul>

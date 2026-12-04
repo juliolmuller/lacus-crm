@@ -23,7 +23,7 @@ next 16.4.6, react 19.3.1, better-auth 1.7.26, drizzle-orm 0.45.4, drizzle-kit 0
 2. **`proxy.ts` confirmado para o Next 16.4.** A doc (v16.4.5) manda renomear `middleware.ts` para `proxy.ts` (export `proxy`), e o `next build` lista "Proxy (Middleware)". Runtime Node. O proxy também gera o nonce do CSP, por isso roda em toda página (a checagem de cookie só vale fora das rotas públicas da seção 5.3). Desde 28/11/2026 o matcher também ignora `/_vercel/` (ver "Vercel Web Analytics").
 3. **Allowlist em `user.validateUserInfo`, não em `databaseHooks.user.create.before`.** O hook `create.before` não recebe o `sub` do provedor, só os campos do usuário. O Better Auth 1.7 tem `user.validateUserInfo`, que recebe o perfil bruto (com `sub`) em `create-user`, `link-account` e a cada `sign-in`, e falha fechado (exceção vira 403). A segunda camada continua sendo a DAL (`requireOwner`, a cada chamada). Regra: com `OWNER_VERCEL_USER_ID` definido, só o `sub` vale; sem ele, vale `OWNER_EMAIL` verificado; sem nenhum dos dois, ninguém entra (em produção a env exige um dos dois). Em dev, a recusa mostra o `sub` recebido (`error_description`); em produção, só "Acesso negado". Não consegui testar o fluxo OAuth real sem credenciais; a função `isOwner` tem testes unitários.
 4. **CSP**: scripts com nonce + `strict-dynamic` (padrão da doc do Next 16.4). `style-src 'self' 'unsafe-inline'` sem nonce, porque atributos `style` e o sonner usam estilo inline e nonce não vale para eles; os scripts, que são a parte relevante contra XSS, seguem protegidos. `upgrade-insecure-requests` só em produção. Os demais headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) ficam em `next.config.ts`. O CSP não mudou com o Vercel Web Analytics (ver "Vercel Web Analytics").
-5. **Driver do banco**: `src/lib/db/index.ts` usa neon-serverless (Pool/WebSocket) quando o host termina em `.neon.tech` e node-postgres no resto; ambos passam por `attachDatabasePool` (`@vercel/functions`), recomendado pela doc da Vercel para pools em Fluid Compute. Não instalei `ws`: a doc do driver Neon só pede `neonConfig.webSocketConstructor` em Node 21 ou anterior, e o projeto usa Node 24. Migrations e rollback usam `DATABASE_URL_UNPOOLED` quando existir, senão `DATABASE_URL`.
+5. **Driver do banco**: `src/lib/db/index.ts` usa neon-serverless (Pool/WebSocket) quando o host termina em `.neon.tech` e node-postgres no resto; ambos passam por `attachDatabasePool` (`@vercel/functions`), recomendado pela doc da Vercel para pools em Fluid Compute. Não instalei `ws`: a doc do driver Neon só pede `neonConfig.webSocketConstructor` em Node 21 ou anterior, e o projeto usa Node 24 (superseded 03/12/2026: Node 26, que também dispensa o `ws`, see "Node 26 and semantic-release 26"). Migrations e rollback usam `DATABASE_URL_UNPOOLED` quando existir, senão `DATABASE_URL`.
 6. **`db:migrate` é o `drizzle-kit migrate`**, e `db:rollback` é `scripts/rollback.ts` (executa `drizzle/down/<tag>.down.sql` e apaga o registro em `drizzle.__drizzle_migrations`, uma transação por migration; aceita `n` ou `all`). A extensão `pg_trgm` fica na migration `0000_extensions` (antes do índice GIN). Postgres 17 inclui `pg_trgm` no contrib; no Neon, `CREATE EXTENSION pg_trgm` é suportado, mas confirmar no primeiro migrate de produção.
 7. **Schema**: todas as colunas do contrato, mais os ➕ da seção 4.1 e os do PLAN. Enumerações citadas só entre parênteses na seção 4.3 viraram `pgEnum` (integridade no banco). Triggers e funções com prefixo `lacus_`. O trigger de `lead_id` do lembrete e o de `do_not_contact` foram separados e numerados (`1_` e `2_`) para a ordem de disparo ser determinística. Tabelas `auth_*` geradas pelo CLI do Better Auth, ajustadas para `timestamptz` e sem relations. Índices extras além da 4.4: três em `suppression_list` (hash/place_id), pois a rotina consulta por eles a cada lead.
 8. **`api_usage_log.day/at`, `followup_rules.cadence` e `queue.sort_order`** são `NOT NULL`; `deal_stages.lead_status` é nulável (etapas criadas pelo usuário podem não sincronizar status).
@@ -188,8 +188,8 @@ Pedido do Júlio: usar Bun, como no repo `lacus.solutions`. Sem mudança de comp
 4. **Next, Vitest, Playwright e Drizzle Kit continuam em Node** (os binários têm shebang `node`; o Bun só instala e orquestra). Nenhum `--bun` foi usado.
 5. **Scripts de ciclo de vida**: o Bun não roda postinstall de dependências fora de `trustedDependencies`. Só `@swc/core` foi bloqueado, igual ao antigo `allowBuilds: false`; `esbuild` e `sharp` funcionam.
 6. **Perdido na troca**: o `minimumReleaseAge` do pnpm 12 (atraso para pacotes recém-publicados). O Bun tem equivalente em `bunfig.toml`, mas não foi configurado; avaliar se quiser a proteção de volta.
-7. **Husky e CI**: hooks usam `bunx lint-staged`, `bunx commitlint` e `bun run check`; o CI usa `oven-sh/setup-bun` (1.4.4) mais `setup-node` 24 e `bun install --frozen-lockfile`.
-8. **Vercel**: detecta o `bun.lock` e instala com `bun install`; o build do Next continua em Node 24.
+7. **Husky e CI**: hooks usam `bunx lint-staged`, `bunx commitlint` e `bun run check`; o CI usa `oven-sh/setup-bun` (1.4.4) mais `setup-node` 24 e `bun install --frozen-lockfile` (superseded 03/12/2026: o CI lê o `.nvmrc`, agora 26, see "Node 26 and semantic-release 26").
+8. **Vercel**: detecta o `bun.lock` e instala com `bun install`; o build do Next continua em Node 24 (superseded 03/12/2026: Node 26, see "Node 26 and semantic-release 26").
 
 ## Configurações espelhadas do juliolmuller.com (23/11/2026)
 
@@ -200,7 +200,7 @@ Pedido do Júlio: usar no CRM as mesmas configurações de repositório, Git flo
 3. **Commits e hooks**: commitlint só com `@commitlint/config-conventional` (sai o tipo `ai` do D6), lint-staged no `package.json` só para JS/TS (`eslint --max-warnings=0 --fix`), `pre-push` roda `bun run typecheck`.
 4. **Git flow**: `main` é produção e `next` é a branch de integração. CI (`ci.yml`) roda em push para `main` e `next`, mais um job de `bun audit`. Dependabot abre PRs semanais agrupados contra `next`. `release.yml` roda o semantic-release em `main` (`.releaserc`): tag e release no GitHub. Como no `podcastr`, o `package.json` fica com `"version": "auto"` e o release não commita nada; a versão vive só nas tags.
 5. **Claude no GitHub**: `claude-issue.yml` (label `@claude` ou `@claude:next` numa issue: planeja, pergunta se precisar, implementa e abre o PR), `claude-review.yml` (revisa PRs do dono ou do `claude[bot]` com a label `@claude`), `claude-unblock.yml` (libera issues bloqueadas por dependências) e `pr-author-assign.yml`. Textos para o dono em português (amended 25/11/2026: the issue and implementation agents now write in English, and the flow gained phases and a separate publish job; see "Claude issue: phases and split publishing"). As verificações do implementer são `lint`, `typecheck`, `test` e `test:int`, com Postgres no job. Precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN` e do app Claude no repositório.
-6. **Repositório**: `CODEOWNERS`, `.gitattributes` (LF, com `*.csv -text` para os fixtures com CRLF ficarem byte a byte), `.nvmrc` (24), `AGENTS.md` como guia dos agentes e `CLAUDE.md` apontando para ele.
+6. **Repositório**: `CODEOWNERS`, `.gitattributes` (LF, com `*.csv -text` para os fixtures com CRLF ficarem byte a byte), `.nvmrc` (24) (superseded 03/12/2026: 26, see "Node 26 and semantic-release 26"), `AGENTS.md` como guia dos agentes e `CLAUDE.md` apontando para ele.
 
 ## Diagnóstico de leads pelo MCP (23/11/2026)
 
@@ -626,3 +626,148 @@ Decision:
 4. **The tool description and the validation message stay in pt-BR**, like the other tools: the assistant reads them in a pt-BR conversation. The docs touched are in English.
 
 Consequences: `crm_create_deal` no longer accepts pt-BR amounts such as `"1.500,00"` (they return `validation_error`); plain amounts such as `"1500"` still work and are stored as `1500.00`. `/api/mcp` lists 22 tools; `/api/mcp/prospecting` is unchanged.
+
+## Adiar negociações: modelo e retorno automático (01/12/2026, revisado em 03/12/2026)
+
+Contexto: o dono precisa tirar uma negociação do caminho até uma data de retomada sem perdê-la nem encerrá-la (#54). Esta etapa (#55) entrega só o modelo, os serviços e o retorno automático; filtros do quadro, lembretes, interface e MCP vêm nos #56 a #61.
+
+Decisão:
+
+1. **Modelo.** `deals.snoozed_until date null` e `deals.snoozed_at timestamptz null`, com o CHECK `deals_snooze_consistency_chk` (ambos nulos ou ambos preenchidos). A negociação adiada continua `status = 'open'`, na mesma etapa; o índice único parcial `deals_one_open_per_lead_idx` não muda, então ela ainda impede uma segunda negociação aberta do lead.
+2. **Ativa.** Negociação ativa é a que tem `snoozed_until is null or snoozed_until <= hoje`, com hoje no calendário de São Paulo (`spYmd`). `hoje` entra como parâmetro (`YYYY-MM-DD`), não vem de `now()` do SQL, para testes e job controlarem o relógio. Ela volta a contar como ativa desde o início do dia de retomada, mesmo que o job ainda não tenha rodado. O predicado existe em TS (`isDealActive`, `src/lib/funnel/deal-snooze.ts`) e em SQL (`dealActiveSql`, `src/lib/services/deal-active.ts`, apart so that `deals.ts` and `deal-snooze.ts` do not import each other); os #56 a #61 devem reutilizá-lo. O nome `deal-snooze` evita confusão com `src/lib/followups/snooze.ts` (adiar lembretes).
+3. **Datas.** A data é `YYYY-MM-DD`, real (2026-02-30 é recusada), estritamente depois de hoje e no máximo um ano à frente (29/02 vira 28/02 do ano seguinte). Um schema zod (`dealSnoozeUntil`) serve às bordas e o serviço revalida (`INVALID_DATE`).
+4. **Serviços.** `snoozeDeal` só aceita negociação aberta (`NOT_OPEN`) e, se já adiada, troca a data. `unsnoozeDeal` numa negociação sem adiamento (inclusive ganha ou perdida) é no-op: devolve a negociação e não audita. Se a data chegou mas o job ainda não limpou, os campos estão preenchidos e o serviço limpa e audita.
+5. **Auditoria.** `entity 'deal'`: `snooze` com `{ from, to }` e `unsnooze` com `{ until, reason: 'manual' | 'due' }`; o ator manual vem do chamador e o job usa `job`.
+6. **Encerrar limpa.** Ganho, Perda (`closeTx`) e "Não contatar" (`setDoNotContact`) zeram os dois campos. Mover entre etapas abertas e registrar interações não mexem no adiamento.
+7. **Job diário próprio.** A data de retomada é um dia; a hora não importa. Por isso o retorno não entra no job horário `followups`: ele tem a sua rotina, `resume-deals` (`GET`/`POST /api/jobs/resume-deals`), uma vez por dia às 06:00 UTC (03:00 em São Paulo, já no dia novo), por Vercel Cron em `crons` do `vercel.json`. No Hobby o cron roda até ~59 min depois, ainda antes do primeiro `followups` do dia (07:00 em São Paulo). A rotina limpa as negociações abertas com `snoozed_until <= hoje` numa transação e grava uma auditoria por negociação (ator `job`, motivo `due`); é idempotente, grava `job_runs` (`job = 'resume-deals'`, `X-Run-Id`/`ce-id`) e, se um dia falhar, o seguinte recupera. A correção dos números não depende dela: o predicado de ativa já vale desde o início do dia. `createStalled` (job horário) também filtra pelo predicado, como defesa se a rotina atrasar. A autorização das rotas `/api/jobs/*` está em `src/lib/api/job-auth.ts`.
+8. **Migration `0007_deal_snooze`.** Só expande (colunas anuláveis, sem reescrever dados), sem `-- lacus:manual`. O rollback descarta os adiamentos (as negociações voltam a ficar ativas), o que o código anterior já fazia ao ignorá-los.
+
+Consequências:
+
+- `BoardCard.snoozedUntil` e `getDealDetail().deal.snoozedUntil` já são expostos, mas o quadro ainda não filtra; linhas de negociação em MCP e REST ganham dois campos anuláveis (aditivo).
+- Uma negociação que volta depois de muito tempo tem `stage_entered_at` antigo; sem lembrete aberto, o `stalled` das 07:00 cria "Destravar negociação" na hora. O lembrete "Retomar negociação" é do #61 e nasce na própria rotina diária, antes do primeiro `followups` do dia, o que o impede (há um lembrete aberto). Até o #61 entrar, o efeito é aceito.
+- ~~Lembretes existentes não são recalculados ao adiar.~~ Superseded by "Postponing a deal moves its open reminders" (#56) below: postponing now moves them.
+- O painel (#57) aplica o predicado: ver "Postponed deals in the dashboard".
+- The board filtering landed in #58 (see "Funnel board: hiding and showing postponed deals (#58)").
+
+## Postponing a deal moves its open reminders (03/12/2026)
+
+Context: after #55 a postponed deal kept its reminders on the old dates, so they fired during the postponement (#56, part of #54). The issue asked for pt-BR docs; AGENTS.md requires English for docs and new entries, and wins.
+
+Decision (`snoozeDeal`, one transaction, no schema change):
+
+1. **Base date.** Offsets are counted from a base: today on the first postponement; the previous `snoozed_until` when the deal is already postponed and still inactive (its reminders were placed relative to that date); today when the previous resume date has arrived but the daily job has not cleared it yet. The previous value is read before the update.
+2. **Offset.** `dueYmd = spYmd(dueAt)`. If `dueYmd <= base` the offset is 0 (overdue, same-day, or created during the postponement before the old resume date). Otherwise it is `businessDaysBetween(base, dueYmd)`, and the new date is `addBusinessDays(resume, offset)`. A future reminder on a non-business day right after the base also has offset 0; accepted.
+3. **Resume date on a non-business day.** Offset-0 reminders land on the resume date itself, since the owner picked it; offsets of 1 or more skip to business days.
+4. **Time of day.** The São Paulo `HH:MM` of the old `dueAt` is kept, and so are its seconds and milliseconds (a reminder created over MCP can carry them). A shift that changes nothing, such as postponing again to the same date, therefore returns the same instant and is skipped (item 6).
+5. **Order.** The new date is a non-decreasing function of the old date, so day order is kept; reminders collapsing onto one day are ordered by their own time of day, so two overdue ones can swap within the resume date.
+6. **Which rows move.** `status = 'open' AND deal_id = deal.id`, locked `FOR UPDATE`. Done, canceled, deal-less and other deals' reminders are untouched. `durationMin`, `dedupeKey`, `snoozeCount` and `title` do not change, so the follow-up replay never creates duplicates. Rows whose date does not change (e.g. postponing again to the same date) are skipped: they are not marked `pending`, so no needless Google Calendar update, and are not counted in `remindersMoved`.
+7. **Re-sync.** Moved rows get `syncStatus: 'pending'`, `syncAttempts: 0`, `syncError: null` (same as `updateReminder`); without a Google connection the next sync sets them back to `disabled`.
+8. **Audit.** The deal's `snooze` entry gains `remindersMoved`: `{ from, to, remindersMoved }`, always present, one entry rather than one per reminder.
+9. **Return shape.** `snoozeDeal` returns `{ deal, remindersMoved }`; the UI and MCP of #57+ report the count.
+10. **Unsnoozing does nothing to reminders**, for both `unsnoozeDeal` and the `resume-deals` job. (The `resume-deals` part is superseded by "Resume items on the home and the return reminder (#61)": the job now creates a reminder when none is open; it still never moves or changes existing ones.)
+
+Consequences: one extra `UPDATE` per moved reminder of the deal inside the snooze transaction (a deal has few). The pure date math is `shiftDueAt`/`snoozeShiftBase` in `src/lib/followups/deal-snooze-shift.ts`.
+
+Lock order (added in the review of #80): `snoozeDeal` locks the deal and then its reminders, so `setDoNotContact` now locks the lead's open deals (by id) before it cancels the lead's reminders; the opposite order could deadlock when both run at once. For the same reason `createStalled` re-checks that the deal is open, active and has no open reminder under its row lock before inserting "Destravar negociação", so a deal postponed after the candidate query never gets a reminder the postponement would not move, and a "Retomar negociação" reminder inserted by `resume-deals` in between is not duplicated.
+
+## Postponed deals in the dashboard (03/12/2026)
+
+Context: a postponed deal (#55) stays `open`, so the dashboard kept counting it in "Valor em aberto", in the funnel bars and, through reminders linked to it, in the follow-up bands (#57, part of #54). Only `kpis`, `funnel` and `followups` read open deals; `distributions`, `bestNext`, `alerts` and `recentActivity` work from leads, the queue, Places usage and Google sync.
+
+Decision:
+
+1. **Off by default.** `DashboardFilters.includeSnoozed?: boolean`. Unset or `false`, the "open now" deal metrics count only active open deals, using the single predicate `dealActiveSql(today)` with `today = spYmd(now)` (a deal whose resume date is today or earlier counts again, even if `resume-deals` has not run). Won and lost deals are never affected.
+2. **Funnel conversion is unchanged.** `reached` and `toNext` are a cohort of deals created in the period and measure how far each deal progressed; postponing does not undo that. Only the per-stage bars (count and R$ of open deals) skip postponed deals.
+3. **Follow-ups.** With the filter off, a reminder is left out of the counts and lists when its `deal_id` points to an open deal that is not active (`not exists`). Reminders without a deal, or linked to won, lost or active deals, still show. `/lembretes` is not changed.
+4. **Surfaces.** A URL-backed checkbox "Incluir negociações adiadas" (`includeSnoozed=true`, dropped from the URL when off) and `include_snoozed` (boolean, default `false`) in `crm_dashboard_summary`. There is no REST dashboard route. `crm_dashboard_summary` still ignores niche and region (pre-existing, out of scope).
+5. `hasOpenDeal`, the unique-open-deal rule and the stage-archiving checks are untouched: a postponed deal is still an open deal.
+
+Consequences: the default numbers of the dashboard and of `crm_dashboard_summary` drop when deals are postponed; `include_snoozed: true` restores the previous behavior.
+
+## Funnel board: hiding and showing postponed deals (#58)
+
+Context: after #55 the board still showed every open deal, postponed or not. #58 hides the postponed ones by default and styles them when shown.
+
+Decision:
+
+1. **Service option.** `listBoard(db, { includeSnoozed?, today? })`; `includeSnoozed` defaults to `false` and `today` to `spYmd(new Date())` (tests inject it). Without it, `dealActiveSql(today)` is applied to the open-cards query and to the per-stage totals, so counts and sums follow the toggle. `BoardCard` gains `snoozed` (`!isDealActive`), and `listBoard` returns `snoozedCount` (open postponed deals in non-archived stages, whatever the toggle). A deal whose resume date is today is active and never hidden, even if the daily job has not cleared it.
+2. **URL parameter `?snoozed=true`.** English, like the existing `deal` parameter (the issue suggested `?adiadas=1`). Parsed with nuqs `parseAsBoolean.withDefault(false)` on the client and `createLoader` on the server (`src/lib/funnel/board-filters.ts`); invalid values fall back to `false` and turning the switch off removes the parameter. Opening a deal builds the URL from the current search params, so the toggle survives opening and closing the drawer.
+3. **Switch.** A `role="switch"` button with `aria-checked`, the visible label "Mostrar adiadas" and a 44 px target, always rendered next to the page title so the layout does not shift.
+4. **Card marker.** Dashed `--snoozed` border, `CalendarClock` icon and "Adiada até dd/mm" (`dd/mm/aaaa` when the year differs from today's), formatted from the `YYYY-MM-DD` string without `Date`. Two new tokens, `--snoozed` and `--snoozed-text`, in both themes with a unit contrast test.
+5. **Empty state.** The full-board empty state shows only when there are no cards, no counts and `snoozedCount === 0`; if every deal is postponed and the toggle is off, the columns show their own "Nenhuma negociação".
+6. **Moving.** Moving a postponed deal between open stages keeps the postponement (`moveTx` never touches the snooze fields). Positions computed from visible neighbors stay valid with fractional keys. The follow-up rules still run for a moved or contacted postponed deal and create reminders linked to it, due in business days from today; they are hidden from the dashboard while the deal is postponed (#57) but stay on `/lembretes` and in Google Calendar, because only the reminders that exist when the deal is postponed are shifted. Accepted for a single owner who acts on a postponed deal on purpose.
+
+Consequences:
+
+- Hidden cards may reappear between visible ones when the switch is turned on.
+- `today` is computed on the server and passed down, so the client never uses its own timezone.
+
+## Deal postpone UI (03/12/2026)
+
+Context: #59 (part of #54) adds the UI over `snoozeDeal`/`unsnoozeDeal`. The issue asked for pt-BR SPEC text; AGENTS.md requires English for docs, so the SPEC bullet is in English with the UI labels quoted in pt-BR (as in #56).
+
+Decision:
+
+1. **Detail only, not the card menu.** The card's only menu is "Mover para…", a list of stages; a postpone item does not fit, and showing postponement on the board is a separate issue.
+2. **When the actions show.** The page passes `today = spYmd(new Date())`. Not open: nothing. Open and `isDealActive`: the "Adiar negociação" button (this includes a deal whose resume date arrived but the daily job has not cleared yet; postponing again uses today as the base). Otherwise: the banner.
+3. **Validation in three places, one source.** The form uses `noValidate` so pt-BR messages show instead of the browser's; the input still sets `min`/`max`. The client runs `validateSnoozeUntil`, the Server Action runs `dealSnoozeUntil` and the service validates again. An empty value is `Informe a data de retomada.` (`MSG_REQUIRED`), returned by `validateSnoozeUntil('')`.
+4. **Quick choices.** "Em 1 semana" (+7 calendar days), "Em 1 mês" and "Em 3 meses" (same day, clamped to the month's last day). They fill the field and do not submit. Calendar days, since the service already handles non-business resume dates (#56, item 3).
+5. **Actor `user`** for both actions.
+6. **Toasts.** Snooze: `Negociação adiada até {date}. {n}` with "Nenhum lembrete movido." / "1 lembrete movido." / "{n} lembretes movidos."; reactivate: "Negociação reativada."; errors show the action's message. "Alterar data" uses the snooze toast.
+7. **Date display.** `dd/mm` in the current São Paulo year, `dd/mm/aaaa` otherwise (`formatResumeDate` in `src/lib/format.ts`, shared with the board cards of #58), since the date can be a year ahead.
+8. **Reactivate asks nothing**: no dialog, reminders stay (#56, item 10).
+9. **Focus.** After a successful action the view swaps, so a "just acted" ref restores focus: to "Alterar data" after postponing, to "Adiar negociação" after reactivating. Closing the dialog (Esc, Cancel, ✕ or the backdrop) gives focus back to its trigger: the form unmounts instead of calling `dialog.close()`, so an effect does it. The form is a child that mounts on each open, so a canceled draft never comes back. A request that finishes after the form was closed still refreshes the view (the postponement is committed) but does not close or refocus a dialog the user has reopened since.
+
+Consequences: no schema change. `Field` now accepts a `ref` (typed with `ComponentProps<'input'>`) so the dialog can focus the date input.
+
+## Resume items on the home and the return reminder (#61)
+
+Context: #61 (part of #54). A postponed deal is not a reminder, so when its resume date arrives and the daily `resume-deals` job clears the postponement, the return could pass unnoticed. The issue asked for pt-BR SPEC text; AGENTS.md requires English for docs, so the SPEC text is in English with the UI labels quoted in pt-BR (as in #56 and #59).
+
+Decision:
+
+1. **Computed on the home page, outside `getDashboard`.** `resumingDeals(db, f, now)` in `src/lib/services/dashboard.ts` is called by the home page next to `getDashboard`. It is not part of `getDashboard`/`followups`, so the `crm_dashboard_summary` output (MCP) and `/lembretes` do not change.
+2. **Band placement by São Paulo date.** `snoozed_until < today` is overdue (the job missed a day), `= today` is today (the job has not run yet, or failed), `today+1 … today+7` is next7 (same window as the reminders). Later dates are excluded.
+3. **Which deals.** `status = 'open'`, `snoozed_until` within the window, lead not `do_not_contact` (the DB trigger refuses reminders for those leads and "resume" contradicts the flag), niche and region filters apply. `includeSnoozed` is ignored: the items exist to announce the return. Ordered by `snoozed_until, id`; no SQL limit.
+4. **Merge with reminders.** Each band shows at most 8 items, reminders and resume items merged by date (`mergeFollowupItems`, `src/lib/dashboard/followup-items.ts`). Resume items cut by that limit are not lost: the band shows "Ver no funil mais N retomadas", linking to `/funil?snoozed=true`. A resume item sorts at 00:00 of its date and comes first on a tie. Band counts are reminders + resume items. "Ver os N desta faixa" links to `/lembretes`, which lists only reminders, so N is the reminder count and the link shows only when some reminders were left out.
+5. **Return reminder in `resumeDueDeals`**, in the same transaction, for each resumed deal whose lead can be contacted and that has no open reminder: title "Retomar negociação", due at 09:00 (`RESUME_REMINDER_TIME`) of the run day in São Paulo, `source: 'rule'`, `dedupeKey` `resume:{dealId}:{cleared date}` with `ON CONFLICT DO NOTHING`, so a re-run or a recovery run creates it once. The job runs at 03:00 in São Paulo, before the 07:00 hourly run; a recovery run after 09:00 makes the reminder overdue at once. As it is open, `createStalled` does not add "Destravar negociação" for that deal.
+6. **Manual "Reativar agora" creates no reminder**: the owner is acting on the deal right then (#59, item 8 is unchanged).
+7. **Stats and audit.** `resumeDueDeals` returns `{ deals, reminders }`, so `stats.resumed` in the job response becomes that object. The `unsnooze` audit diff gains `reminderCreated`: `{ until, reason: 'due', reminderCreated }`.
+
+Consequences: no schema change. On the resume day, reminders moved there by #56 show next to the resume item until the job clears `snoozed_until`. The item has its own style (dashed `--snoozed` border, `CalendarClock`, text "Retomar negociação" and the date) with the actions "Abrir negociação" and "Reativar agora".
+
+## Deal postponement over MCP (03/12/2026)
+
+Context: #60 (part of #54) exposes `snoozeDeal`/`unsnoozeDeal` as MCP tools. The issue asked for pt-BR docs; AGENTS.md requires English for docs and wins.
+
+Decision:
+
+1. **Tools.** `crm_snooze_deal` (`dealId`, `resume_on`) and `crm_unsnooze_deal` (`dealId`), both `write`, not exposed on `/api/mcp/prospecting`. They are thin adapters: the services already run their own transaction and audit with the caller as actor, so the ops add neither. There are still no REST routes for deals.
+2. **Validation split.** `resume_on` is `z.iso.date()` (malformed → `validation_error` with path `resume_on`); the relative rules (after today, at most one year ahead) stay in the service, the single source of truth with the same pt-BR messages the UI uses.
+3. **`INVALID_DATE` → `validation_error`** in `toApiError` (422) instead of the `conflict` fallthrough: a bad date is bad input, not a state conflict. Only `snoozeDeal` throws it. `NOT_OPEN` stays `conflict`, `NOT_FOUND` stays `not_found`.
+4. **Shapes.** Snooze returns `{ deal, remindersMoved }`; unsnooze returns the deal row and, on a deal that is not postponed, returns it unchanged without an audit entry (idempotent, not an error).
+5. **Visibility.** `crm_get_lead`, `crm_create_deal` and `crm_move_deal` already return the full deal row, so `snoozedUntil`/`snoozedAt` show up with no payload change; tests cover it.
+
+Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Google Calendar through the existing `syncAfterWrite` for `write` ops.
+
+## Node 26 and semantic-release 26 (03/12/2026)
+
+**Context.** Issue #77. Node 26 is the current LTS and `semantic-release@26` requires Node `>=26.13` (latest 26.x at the time: 26.14.0). Until now nothing in the repo pinned Vercel's Node version; it was a dashboard setting only.
+
+**Decision.**
+
+1. `.nvmrc` is `26` and stays the single CI source: `ci.yml`, `release.yml` and `claude-issue.yml` read it through `node-version-file`, so no workflow was edited.
+2. `package.json` gets `engines.node: "26.x"`. It pins Vercel (which only reads the major and runs the latest patch) and makes local installs warn on older Node. `26.x` rather than `>=26.13`: it pins the major without an open upper bound, and `semantic-release` checks its own `>=26.13` at runtime.
+3. `semantic-release` goes to `^26.0.1`; the `@semantic-release/*` plugins and `.releaserc` are unchanged (all accept Node 26).
+4. The release job needs no change. The v26 breaking changes are Node `>=26.13`, the bundled npm CLI v12 (only used by `@semantic-release/npm`, which is not used here) and a new check that the local branch matches the remote. The job runs on `push` to `main`, and `actions/checkout` checks out `main` at the pushed SHA, so they match; if another push lands during the run, the release is skipped, which is the desired behavior. semantic-release already unshallows the default shallow clone.
+
+**Consequences.** Vercel builds and functions move to Node 26 on the next deploy; the owner confirms the Node.js Version shown in the Vercel project after that deployment. The `@types/node ^26` typings now match the runtime.
+
+## Stubbing `@semantic-release/npm` to clear the audit job (03/12/2026)
+
+**Context.** The CI `audit` job (`bun audit --audit-level=high`) failed with 18 high advisories, all in `tar@7.5.24`. It is bundled inside `npm@12.2.3`, which `@semantic-release/npm` depends on, and `semantic-release` itself depends on `@semantic-release/npm` (v25 and v26 alike, so the failure predates the v26 upgrade). Bundled dependencies cannot be overridden and `tar` 8 is a major bump, so `bun audit fix` and `overrides: { tar }` do nothing. The release does not use the plugin: `.releaserc` lists its plugins explicitly (commit-analyzer, release-notes-generator, git, github), and `@semantic-release/npm` is only in semantic-release's default plugin list, which an explicit `plugins` replaces. Nothing is published to npm (`private: true`).
+
+**Decision.** `package.json` overrides `@semantic-release/npm` with an empty local package (`tools/stubs/semantic-release-npm`). The real plugin, the npm CLI and the vulnerable `tar` are no longer installed. Checked with `semantic-release --dry-run` on Node 26.14: every plugin of `.releaserc` loads and the run only stops at GitHub authentication, as expected without a token.
+
+**Consequences.** `bun run audit:deps` passes (3 moderate and 1 low remain, below the `high` threshold). If the release ever needs the npm plugin (publishing, or a `.releaserc` without explicit `plugins`), remove the override and the stub, and fix the `tar` advisory another way (a newer `@semantic-release/npm`, or `bun audit --ignore`). The note in "Node 26 and semantic-release 26" about the bundled npm CLI is now moot.
