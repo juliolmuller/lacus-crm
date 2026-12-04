@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 import { removeLeads, seedDeals } from './db';
 
-test('paleta ⌘K: abre com Ctrl+K, acha lead por nome, executa ação e fecha com Esc', async ({
+test('⌘K palette: opens with Ctrl+K, finds a lead by name, runs an action and closes with Esc', async ({
   page,
   isMobile,
 }) => {
@@ -20,7 +20,7 @@ test('paleta ⌘K: abre com Ctrl+K, acha lead por nome, executa ação e fecha c
     await expect(async () => {
       await page.keyboard.press('Control+k');
       await expect(palette).toBeVisible({ timeout: 1500 });
-    }).toPass(); // o atalho só existe depois da hidratação
+    }).toPass(); // the shortcut only exists after hydration
     await expect(palette.getByRole('option', { name: 'Funil' })).toBeVisible();
 
     const axe = await new AxeBuilder({ page }).include('[cmdk-root]').analyze();
@@ -33,7 +33,7 @@ test('paleta ⌘K: abre com Ctrl+K, acha lead por nome, executa ação e fecha c
     await palette.getByRole('option', { name: new RegExp(lead!.name) }).click();
     await expect(page).toHaveURL(new RegExp(`lead=${lead!.id}`));
 
-    // o drawer do lead é um <dialog> modal: a paleta não abre por cima dele
+    // the lead drawer is a modal <dialog>: the palette does not open over it
     await expect(page.getByRole('dialog', { name: lead!.name })).toBeVisible();
     await page.keyboard.press('Control+k');
     await expect(palette).toBeHidden();
@@ -54,7 +54,7 @@ test('paleta ⌘K: abre com Ctrl+K, acha lead por nome, executa ação e fecha c
   }
 });
 
-test('configurações: score com prévia, aparência (densidade), dados e sobre', async ({ page }) => {
+test('settings: score with preview, appearance (density), data and about', async ({ page }) => {
   await page.goto('/api/e2e/login?next=/settings');
 
   const preview = page.getByTestId('score-preview');
@@ -62,7 +62,7 @@ test('configurações: score com prévia, aparência (densidade), dados e sobre'
   await expect(preview).toContainText('leads mudam de faixa');
   await page.getByLabel('Verde a partir de').fill('5');
   await expect(preview).toContainText(/\d+ de \d+ leads mudam de faixa/);
-  await page.getByLabel('Verde a partir de').fill('70'); // não salva nada: o banco fica como estava
+  await page.getByLabel('Verde a partir de').fill('70'); // saves nothing: the database stays as it was
 
   await page.getByRole('button', { name: 'Recalcular' }).click();
   await expect(page.getByText(/lead\(s\) recalculado\(s\)/)).toBeVisible();
@@ -85,10 +85,7 @@ test('configurações: score com prévia, aparência (densidade), dados e sobre'
   ).toBeVisible();
 });
 
-test('densidade padrão: confortável no celular, compacto no desktop', async ({
-  page,
-  isMobile,
-}) => {
+test('default density: comfortable on mobile, compact on desktop', async ({ page, isMobile }) => {
   await page.goto('/api/e2e/login?next=/settings');
   await expect(page.locator('html')).toHaveAttribute(
     'data-density',
@@ -96,7 +93,7 @@ test('densidade padrão: confortável no celular, compacto no desktop', async ({
   );
 });
 
-test('tema: trocado em Configurações e mantido após recarregar', async ({ page }) => {
+test('theme: switched in Configurações and kept after reloading', async ({ page }) => {
   await page.goto('/api/e2e/login?next=/settings');
 
   const html = page.locator('html');
@@ -104,7 +101,7 @@ test('tema: trocado em Configurações e mantido após recarregar', async ({ pag
   await expect(async () => {
     await page.getByRole('radio', { name: 'Claro' }).click();
     await expect(html).toHaveAttribute('data-theme', 'light', { timeout: 1500 });
-  }).toPass(); // o clique só vale depois da hidratação
+  }).toPass(); // the click only counts after hydration
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
   await expect(page.getByRole('radio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'true');
@@ -112,7 +109,7 @@ test('tema: trocado em Configurações e mantido após recarregar', async ({ pag
   await expect(html).toHaveAttribute('data-theme', 'dark');
 });
 
-test('tema: Sistema acompanha o sistema operacional fora de Configurações', async ({ page }) => {
+test('theme: Sistema follows the operating system outside Configurações', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript(() => localStorage.setItem('theme', 'system'));
   await page.goto('/api/e2e/login?next=/');
@@ -127,7 +124,7 @@ test('tema: Sistema acompanha o sistema operacional fora de Configurações', as
   await expect(html).toHaveAttribute('data-theme', 'dark');
 });
 
-test('tema: escolha explícita ignora o sistema operacional', async ({ page }) => {
+test('theme: an explicit choice ignores the operating system', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.goto('/api/e2e/login?next=/');
@@ -136,7 +133,7 @@ test('tema: escolha explícita ignora o sistema operacional', async ({ page }) =
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('barra lateral: sem seletor de tema', async ({ page, isMobile }) => {
+test('sidebar: no theme selector', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a barra lateral é do desktop');
 
   await page.goto('/api/e2e/login?next=/');
@@ -151,7 +148,7 @@ test('barra lateral: sem seletor de tema', async ({ page, isMobile }) => {
   await expect(selector).toHaveCount(0);
 });
 
-test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, isMobile }) => {
+test('sidebar: Configurações in the footer, above Sair', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a barra lateral é do desktop');
 
   await page.goto('/api/e2e/login?next=/settings');

@@ -9,7 +9,9 @@ test.afterEach(async () => {
   await removeLeads(created.splice(0));
 });
 
-test('painel: KPIs, blocos e filtros de período, nicho e região na URL', async ({ page }) => {
+test('dashboard: KPIs, blocks and the period, niche and region filters in the URL', async ({
+  page,
+}) => {
   await page.goto('/api/e2e/login?next=/');
   await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
 
@@ -33,7 +35,7 @@ test('painel: KPIs, blocos e filtros de período, nicho e região na URL', async
   ])
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
 
-  // nada alarga a página (as tabelas sr-only dos gráficos já estouraram a largura no celular)
+  // nothing widens the page (the charts' sr-only tables once overflowed the width on mobile)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const filters = page.getByTestId('dashboard-filters');
@@ -54,7 +56,7 @@ test('painel: KPIs, blocos e filtros de período, nicho e região na URL', async
 
   await niche.selectOption(first!);
   await expect(page).toHaveURL(new RegExp(`niche=${first}`));
-  await page.reload(); // o filtro vem da URL
+  await page.reload(); // the filter comes from the URL
   await expect(filters.getByLabel('Nicho')).toHaveValue(first!);
   await expect(filters.getByRole('button', { name: 'Tudo' })).toHaveAttribute(
     'aria-pressed',
@@ -102,7 +104,7 @@ test('dashboard: postponed deals only count with the toggle, which persists in t
   await expect.poll(count).toBeLessThan(included);
 });
 
-test('follow-up atrasado aparece no painel e Concluir o tira de lá', async ({ page }) => {
+test('an overdue follow-up shows on the dashboard and Concluir removes it', async ({ page }) => {
   const tag = stamp();
   const [lead] = await seedDeals([`E2E Painel ${tag}`], null);
 
@@ -165,7 +167,9 @@ test('home: a postponed deal resuming soon shows as a resume item that opens and
   expect(d!.snoozed_until).toBeNull();
 });
 
-test('follow-up mostra o atalho da sessão do Claude só com link http(s)', async ({ page }) => {
+test('the follow-up shows the Claude session shortcut only with an http(s) link', async ({
+  page,
+}) => {
   const tag = stamp();
   const [a, b, c] = await seedDeals(
     [`E2E Sessão A ${tag}`, `E2E Sessão B ${tag}`, `E2E Sessão C ${tag}`],
@@ -185,7 +189,7 @@ test('follow-up mostra o atalho da sessão do Claude só com link http(s)', asyn
       [l.id, `Ligar ${l.name}`],
     );
 
-  // o link abre outra aba: só a rota do contexto alcança o popup
+  // the link opens another tab: only the context route reaches the popup
   await page
     .context()
     .route('https://claude.ai/**', (route) =>
@@ -210,7 +214,7 @@ test('follow-up mostra o atalho da sessão do Claude só com link http(s)', asyn
   expect(box.width).toBeGreaterThanOrEqual(24);
   expect(box.height).toBeGreaterThanOrEqual(24);
 
-  // a área de toque de 44 px vem do pseudo-elemento, que o boundingBox não inclui
+  // the 44 px touch area comes from the pseudo-element, which boundingBox does not include
   const touchHeight = await la.evaluate((el) =>
     parseFloat(getComputedStyle(el, '::before').height),
   );
@@ -233,7 +237,7 @@ test('follow-up mostra o atalho da sessão do Claude só com link http(s)', asyn
 test.describe('somente desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'estado global (api_usage_log do dia)');
 
-  test('uso da API acima do orçamento mostra alerta e barra vermelha', async ({ page }) => {
+  test('API usage above the budget shows an alert and a red bar', async ({ page }) => {
     const [row] = await query<{ id: number }>(
       `insert into api_usage_log (day, at, requests, leads_saved)
        values ((now() at time zone 'America/Sao_Paulo')::date, '03:00', 9999, 0) returning id`,

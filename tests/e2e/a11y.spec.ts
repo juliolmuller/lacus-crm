@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { query, removeLeads, seedDeals } from './db';
 
-// SPEC 14: axe nas rotas principais, nos dois temas. Só serious/critical reprovam.
+// SPEC 14: axe on the main routes, in both themes. Only serious/critical fail.
 async function scan(page: Page, include?: string): Promise<void> {
   const axe = new AxeBuilder({ page });
   const { violations } = await (include ? axe.include(include) : axe).analyze();
@@ -30,7 +30,7 @@ async function open(
   await page.goto(`/api/e2e/login?next=${path}`);
   await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-  // a troca de tema anima as cores; o axe não pode medir no meio da transição
+  // the theme switch animates the colors; axe cannot measure in the middle of the transition
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
 }
 
@@ -54,7 +54,7 @@ const routes = [
 
 for (const [route, heading, ready] of routes) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`axe: ${route} no tema ${theme}`, async ({ page }) => {
+    test(`axe: ${route} in the ${theme} theme`, async ({ page }) => {
       await open(page, theme, route, heading);
       await ready(page)
         .or(page.getByRole('list', { name: /^Cartões de/ }).first())
@@ -65,13 +65,13 @@ for (const [route, heading, ready] of routes) {
   }
 }
 
-// rotas públicas (sem sessão)
+// public routes (no session)
 for (const [route, heading] of [
   ['/login', 'Entrar'],
   ['/~offline', 'Você está offline'],
 ] as const) {
   for (const theme of ['light', 'dark'] as const) {
-    test(`axe: ${route} no tema ${theme}`, async ({ page }) => {
+    test(`axe: ${route} in the ${theme} theme`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
       await page.goto(route);
       await expect(page.getByRole('heading', { name: heading, level: 1 }).first()).toBeVisible();
@@ -82,9 +82,9 @@ for (const [route, heading] of [
   }
 }
 
-// drawer do lead com badges de status, lembretes e interações (a dívida de contraste da fase 3)
+// lead drawer with status badges, reminders and interactions (the phase 3 contrast debt)
 for (const theme of ['light', 'dark'] as const) {
-  test(`axe: lead com lembretes e badges no tema ${theme}`, async ({ page }) => {
+  test(`axe: lead with reminders and badges in the ${theme} theme`, async ({ page }) => {
     const [lead] = await seedDeals(
       [`E2E Axe ${Date.now()}${Math.floor(Math.random() * 1000)}`],
       'negotiating',
@@ -104,7 +104,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('tab', { name: /Interações/ }).click();
       await scan(page);
       await page.getByRole('tab', { name: 'Dados' }).click();
-      await expect(page.getByLabel('Origem', { exact: true })).toBeVisible(); // select de origem editável
+      await expect(page.getByLabel('Origem', { exact: true })).toBeVisible(); // editable origin select
       await scan(page);
     } finally {
       await removeLeads([lead!.id]);
@@ -149,7 +149,7 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
-  test(`axe: menu "Mover para…" aberto no funil e no design system no tema ${theme}`, async ({
+  test(`axe: "Mover para…" menu open on the funnel and the design system in the ${theme} theme`, async ({
     page,
   }) => {
     const [lead] = await seedDeals(
@@ -175,7 +175,7 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
-  test(`axe: novo lead (com Origem) e importação no tema ${theme}`, async ({ page }) => {
+  test(`axe: new lead (with Origem) and import in the ${theme} theme`, async ({ page }) => {
     await open(page, theme, '/leads', 'Leads');
     await page.getByRole('button', { name: 'Novo lead' }).click();
     await expect(
@@ -191,13 +191,13 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page);
   });
 
-  test(`axe: seção Automação de status no tema ${theme}`, async ({ page }) => {
+  test(`axe: Automação de status section in the ${theme} theme`, async ({ page }) => {
     await open(page, theme, '/settings', 'Configurações');
     await page.locator('#automacao').scrollIntoViewIfNeeded();
     await scan(page, 'div:has(> #automacao)');
   });
 
-  test(`axe: editores de regra e de modelo no tema ${theme}`, async ({ page }) => {
+  test(`axe: rule and template editors in the ${theme} theme`, async ({ page }) => {
     await open(page, theme, '/settings', 'Configurações');
     for (const [id, dialog] of [
       ['followups', 'Editar regra'],
@@ -228,16 +228,16 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// A página inteira do /design-system (todos os demos), nos dois temas.
+// The whole /design-system page (all demos), in both themes.
 for (const theme of ['light', 'dark'] as const) {
-  test(`axe: /design-system completo no tema ${theme}`, async ({ page }) => {
+  test(`axe: full /design-system in the ${theme} theme`, async ({ page }) => {
     await open(page, theme, '/design-system', 'Design System');
     await scan(page);
   });
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`axe: adiar negociação (diálogo e banner) no tema ${theme}`, async ({ page }) => {
+  test(`axe: postpone deal (dialog and banner) in the ${theme} theme`, async ({ page }) => {
     const [lead] = await seedDeals(
       [`E2E Axe Adiar ${Date.now()}${Math.floor(Math.random() * 1000)}`],
       'to_diagnose',

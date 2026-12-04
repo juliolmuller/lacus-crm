@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { query, removeLeads, seedDeals } from './db';
 
-// O modo `ask` é uma configuração global: serial e restaurada a cada teste.
+// The `ask` mode is a global setting: serial and restored after each test.
 test.describe.configure({ mode: 'serial' });
 
 const stamp = (): string => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -70,7 +70,7 @@ async function fill(
 const confirmDialog = (page: Page): ReturnType<Page['getByRole']> =>
   page.getByRole('dialog', { name: 'Aplicar as mudanças desta interação?' });
 
-test('inbound em ask lista as mudanças, foca "Aplicar" e aplica', async ({ page }) => {
+test('inbound in ask lists the changes, focuses "Aplicar" and applies', async ({ page }) => {
   const id = await seedLead(`E2E Confirmar ${stamp()}`);
 
   await fill(page, id, { summary: 'Respondeu' });
@@ -90,7 +90,9 @@ test('inbound em ask lista as mudanças, foca "Aplicar" e aplica', async ({ page
   expect(await state(id)).toEqual({ interactions: '1', stage: 'talking', status: 'replied' });
 });
 
-test('"Só registrar" grava a interação sem mexer na etapa nem no status', async ({ page }) => {
+test('"Só registrar" records the interaction without touching the stage or the status', async ({
+  page,
+}) => {
   const id = await seedLead(`E2E Só registrar ${stamp()}`);
 
   await fill(page, id, { summary: 'Respondeu' });
@@ -99,7 +101,7 @@ test('"Só registrar" grava a interação sem mexer na etapa nem no status', asy
   expect(await state(id)).toEqual({ interactions: '1', stage: 'contacted', status: 'to_contact' });
 });
 
-test('Esc cancela e não grava nada', async ({ page }) => {
+test('Esc cancels and records nothing', async ({ page }) => {
   const id = await seedLead(`E2E Cancelar ${stamp()}`);
 
   await fill(page, id, { summary: 'Respondeu' });
@@ -109,7 +111,9 @@ test('Esc cancela e não grava nada', async ({ page }) => {
   expect(await state(id)).toEqual({ interactions: '0', stage: 'contacted', status: 'to_contact' });
 });
 
-test('"Não mostrar novamente" com Aplicar grava auto e some o diálogo', async ({ page }) => {
+test('"Não mostrar novamente" with Aplicar stores auto and the dialog goes away', async ({
+  page,
+}) => {
   const [a, b] = [
     await seedLead(`E2E Lembrar A ${stamp()}`),
     await seedLead(`E2E Lembrar B ${stamp()}`),
@@ -128,7 +132,7 @@ test('"Não mostrar novamente" com Aplicar grava auto e some o diálogo', async 
   expect(await state(b)).toEqual({ interactions: '1', stage: 'talking', status: 'replied' });
 });
 
-test('"Não mostrar novamente" com Só registrar grava off e nada é aplicado depois', async ({
+test('"Não mostrar novamente" with Só registrar stores off and nothing is applied afterwards', async ({
   page,
 }) => {
   const [a, b] = [await seedLead(`E2E Off A ${stamp()}`), await seedLead(`E2E Off B ${stamp()}`)];
@@ -145,7 +149,7 @@ test('"Não mostrar novamente" com Só registrar grava off e nada é aplicado de
   expect(await state(b)).toEqual({ interactions: '1', stage: 'contacted', status: 'to_contact' });
 });
 
-test('nota e inbound sem mudança a fazer não abrem o diálogo', async ({ page }) => {
+test('a note and an inbound with nothing to change do not open the dialog', async ({ page }) => {
   const id = await seedLead(`E2E Sem diálogo ${stamp()}`);
 
   await fill(page, id, { type: 'note', direction: 'internal', summary: 'Anotação' });
@@ -160,7 +164,7 @@ test('nota e inbound sem mudança a fazer não abrem o diálogo', async ({ page 
   await expect(confirmDialog(page)).toHaveCount(0);
 });
 
-test('"Registrar como abordado?" passa pela confirmação', async ({ page }) => {
+test('"Registrar como abordado?" goes through the confirmation', async ({ page }) => {
   const id = await seedLead(`E2E Abordado ${stamp()}`, 'to_contact');
 
   await query("update leads set phone_e164 = '5541999990000' where id = $1", [id]);
@@ -180,7 +184,7 @@ test('"Registrar como abordado?" passa pela confirmação', async ({ page }) => 
   expect(await state(id)).toEqual({ interactions: '1', stage: 'contacted', status: 'contacted' });
 });
 
-test('concluir lembrete com interação confirma; cancelar mantém o lembrete aberto', async ({
+test('completing a reminder with an interaction confirms; canceling keeps the reminder open', async ({
   page,
 }) => {
   const tag = stamp();
@@ -210,7 +214,7 @@ test('concluir lembrete com interação confirma; cancelar mantém o lembrete ab
   expect((await state(id)).interactions).toBe('0');
 });
 
-// --- #34: status do lead ao mover a negociação (stageLeadStatus em ask) ---
+// --- #34: lead status when moving the deal (stageLeadStatus in ask) ---
 
 const statusDialog = (page: Page): ReturnType<Page['getByRole']> =>
   page.getByRole('dialog', { name: 'Atualizar o status do lead?' });
@@ -256,7 +260,9 @@ async function seedMove(
   return { id, name };
 }
 
-test('ask: mover para etapa que muda o status pergunta e "Atualizar" aplica', async ({ page }) => {
+test('ask: moving to a stage that changes the status asks and "Atualizar" applies', async ({
+  page,
+}) => {
   const { id, name } = await seedMove(page, 'Atualizar');
 
   await moveVia(page, name, 'Em conversa');
@@ -279,7 +285,7 @@ test('ask: mover para etapa que muda o status pergunta e "Atualizar" aplica', as
   expect(await mode('stageLeadStatus')).toBe('ask');
 });
 
-test('ask: "Só mover a negociação" mantém o status', async ({ page }) => {
+test('ask: "Só mover a negociação" keeps the status', async ({ page }) => {
   const { id, name } = await seedMove(page, 'Só mover');
 
   await moveVia(page, name, 'Em conversa');
@@ -289,7 +295,7 @@ test('ask: "Só mover a negociação" mantém o status', async ({ page }) => {
   expect(await state(id)).toMatchObject({ stage: 'talking', status: 'to_contact' });
 });
 
-test('ask: Esc vale como só mover e não grava o modo', async ({ page }) => {
+test('ask: Esc counts as only moving and does not store the mode', async ({ page }) => {
   const { id, name } = await seedMove(page, 'Esc');
 
   await moveVia(page, name, 'Em conversa');
@@ -300,7 +306,7 @@ test('ask: Esc vale como só mover e não grava o modo', async ({ page }) => {
   expect(await mode('stageLeadStatus')).toBe('ask');
 });
 
-test('ask: "Não mostrar novamente" com Atualizar grava auto e a próxima move sem perguntar', async ({
+test('ask: "Não mostrar novamente" with Atualizar stores auto and the next move happens without asking', async ({
   page,
 }) => {
   const { id, name } = await seedMove(page, 'Auto');
@@ -317,7 +323,7 @@ test('ask: "Não mostrar novamente" com Atualizar grava auto e a próxima move s
   await expect.poll(async () => (await state(id)).status).toBe('negotiating');
 });
 
-test('ask: "Não mostrar novamente" com Só mover grava off e a próxima não muda o status', async ({
+test('ask: "Não mostrar novamente" with Só mover stores off and the next move does not change the status', async ({
   page,
 }) => {
   const { id, name } = await seedMove(page, 'Off');
@@ -336,7 +342,7 @@ test('ask: "Não mostrar novamente" com Só mover grava off e a próxima não mu
     .toMatchObject({ stage: 'negotiating', status: 'to_contact' });
 });
 
-test('ask: sem mudança de status não abre o diálogo', async ({ page }) => {
+test('ask: no status change does not open the dialog', async ({ page }) => {
   const name = `E2E Mover Sem mudança ${stamp()}`;
   const id = await seedLead(name, 'talking');
 
@@ -349,7 +355,7 @@ test('ask: sem mudança de status não abre o diálogo', async ({ page }) => {
   expect((await state(id)).status).toBe('replied');
 });
 
-test('auto aplica e off não muda o status, sem diálogo', async ({ page }) => {
+test('auto applies and off does not change the status, without a dialog', async ({ page }) => {
   for (const [stage, status] of [
     ['auto', 'replied'],
     ['off', 'to_contact'],
@@ -363,10 +369,10 @@ test('auto aplica e off não muda o status, sem diálogo', async ({ page }) => {
   }
 });
 
-test('ask: arrastar com o mouse abre o diálogo e o "Desfazer" aparece depois da resposta', async ({
+test('ask: dragging with the mouse opens the dialog and "Desfazer" shows up after the response', async ({
   page,
 }) => {
-  // colunas vizinhas: um arrasto longo aciona o auto-scroll horizontal do quadro
+  // neighboring columns: a long drag triggers the board horizontal auto-scroll
   const name = `E2E Mover Arrastar ${stamp()}`;
   const id = await seedLead(name, 'to_contact');
 
@@ -378,7 +384,7 @@ test('ask: arrastar com o mouse abre o diálogo e o "Desfazer" aparece depois da
     page.getByRole('list', { name: 'Cartões de Abordado' }),
   );
   await expect(statusDialog(page)).toBeVisible();
-  await expect(page.getByText('Desfazer')).toHaveCount(0); // o toast só vem depois da resposta
+  await expect(page.getByText('Desfazer')).toHaveCount(0); // the toast only comes after the response
   await statusDialog(page).getByRole('button', { name: 'Atualizar status do lead' }).click();
   await expect(cardIn(page, 'Abordado', name)).toBeVisible();
   await expect(page.getByText('Desfazer')).toBeVisible();
@@ -387,7 +393,7 @@ test('ask: arrastar com o mouse abre o diálogo e o "Desfazer" aparece depois da
     .toMatchObject({ stage: 'contacted', status: 'contacted' });
 });
 
-test('ask: Ganho segue com o diálogo de ganho, não com o do status', async ({ page }) => {
+test('ask: Ganho goes on with the won dialog, not the status one', async ({ page }) => {
   const { id, name } = await seedMove(page, 'Ganho');
 
   await moveVia(page, name, 'Ganho');
@@ -402,14 +408,14 @@ test('ask: Ganho segue com o diálogo de ganho, não com o do status', async ({ 
   await expect.poll(async () => (await state(id)).status).toBe('client');
 });
 
-// #36: depois de mover pelo menu, o foco volta ao cartão mesmo com o diálogo do status no meio
-// (um teste por resposta: duas movimentações seguidas se pisam com o refresh da primeira)
+// #36: after moving through the menu, the focus goes back to the card even with the status dialog in between
+// (one test per answer: two moves in a row step on each other with the first one's refresh)
 for (const [title, answer] of [
   ['"Atualizar status do lead"', 'Atualizar status do lead'],
   ['"Só mover a negociação"', 'Só mover a negociação'],
   ['Esc', null],
 ] as const) {
-  test(`ask: mover pelo teclado e responder ${title} deixa o foco no cartão`, async ({
+  test(`ask: moving by keyboard and answering ${title} leaves the focus on the card`, async ({
     page,
     isMobile,
   }) => {

@@ -11,11 +11,11 @@ pointToE2eDatabase();
 type McpTool = Awaited<ReturnType<Client['listTools']>>['tools'][number];
 
 /**
- * HTTP real contra o app: autenticação, escopos e conectores do MCP. Cria
- * tokens próprios e, nos testes de escrita, altera leads fixture do `<db>_e2e`
- * (recriado a cada execução; cada projeto usa um lead diferente).
+ * Real HTTP against the app: authentication, scopes and MCP connectors. Creates
+ * its own tokens and, in the write tests, changes fixture leads of the
+ * `<db>_e2e` (recreated on every run; each project uses a different lead).
  */
-// sem afterAll/end(): o mesmo worker roda o arquivo nos dois projetos; o pool ocioso fecha sozinho
+// no afterAll/end(): the same worker runs the file in both projects; the idle pool closes on its own
 const db = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 1,
@@ -23,7 +23,7 @@ const db = new Pool({
   allowExitOnIdle: true,
 });
 
-// limpa tokens de execuções anteriores (não os desta: há dois workers em paralelo)
+// cleans up tokens from earlier runs (not this one's: there are two workers in parallel)
 test.beforeAll(() =>
   db.query(
     "delete from api_tokens where name like 'e2e-%' and created_at < now() - interval '10 minutes'",
@@ -61,7 +61,9 @@ const H = (
   ...(token ? { authorization: `Bearer ${token}` } : {}),
 });
 
-test('sem token: 401 com WWW-Authenticate apontando o resource metadata', async ({ request }) => {
+test('without a token: 401 with WWW-Authenticate pointing at the resource metadata', async ({
+  request,
+}) => {
   for (const path of ['/api/mcp', '/api/mcp/prospecting']) {
     const r = await request.post(path, { headers: H(), data: rpc('crm_search_leads') });
 
@@ -81,7 +83,7 @@ test('token revogado: 401', async ({ request }) => {
   expect(r.status()).toBe(401);
 });
 
-test('token de prospecção não chama crm_update_lead: 403', async ({ request }) => {
+test('a prospecting token does not call crm_update_lead: 403', async ({ request }) => {
   const r = await request.post('/api/mcp', {
     headers: H(await pat(['prospecting'])),
     data: rpc('crm_update_lead', { id: '00000000-0000-4000-8000-000000000000', patch: {} }),
@@ -91,7 +93,7 @@ test('token de prospecção não chama crm_update_lead: 403', async ({ request }
   expect(r.headers()['www-authenticate']).toContain('insufficient_scope');
 });
 
-test('REST: sem token 401, escopo errado 403, formato de erro', async ({ request }) => {
+test('REST: 401 without a token, 403 with the wrong scope, error format', async ({ request }) => {
   const none = await request.get('/api/v1/leads');
 
   expect(none.status()).toBe(401);
@@ -105,7 +107,7 @@ test('REST: sem token 401, escopo errado 403, formato de erro', async ({ request
   expect((await wrong.json()).error.code).toBe('forbidden');
 });
 
-test('SDK oficial lista as ferramentas: completo e só prospecção', async () => {
+test('the official SDK lists the tools: full and prospecting only', async () => {
   const listTools = async (path: string, token: string): Promise<McpTool[]> => {
     const client = new Client({ name: 'e2e', version: '1.0.0' });
 
@@ -191,7 +193,7 @@ test('a read-only token cannot call crm_update_deal: 403', async ({ request }) =
   expect(res.headers()['www-authenticate']).toContain('insufficient_scope');
 });
 
-test('crm_dashboard_summary pelo SDK oficial: {}, 7, 30, 90, "all" e "30"', async () => {
+test('crm_dashboard_summary through the official SDK: {}, 7, 30, 90, "all" and "30"', async () => {
   const client = new Client({ name: 'e2e', version: '1.0.0' });
 
   await client.connect(
@@ -225,7 +227,7 @@ test('crm_dashboard_summary pelo SDK oficial: {}, 7, 30, 90, "all" e "30"', asyn
   await client.close();
 });
 
-test('metadados OAuth: recurso protegido e servidor de autorização (CIMD, sem DCR)', async ({
+test('OAuth metadata: protected resource and authorization server (CIMD, no DCR)', async ({
   request,
 }) => {
   for (const path of ['/api/mcp', '/api/mcp/prospecting']) {
@@ -242,7 +244,7 @@ test('metadados OAuth: recurso protegido e servidor de autorização (CIMD, sem 
   expect(as.registration_endpoint).toBeUndefined();
 });
 
-test('REST com PAT: lista leads, openapi público e job de follow-ups com escopo write', async ({
+test('REST with a PAT: lists leads, public openapi and the follow-ups job with the write scope', async ({
   request,
 }) => {
   const full = { authorization: `Bearer ${await pat(['read', 'write', 'prospecting'])}` };
@@ -276,7 +278,7 @@ test('REST com PAT: lista leads, openapi público e job de follow-ups com escopo
     expect.arrayContaining(['advance_deal', 'sync_lead_status']),
   );
 
-  // nullable vira anyOf: [string com maxLength, null]
+  // nullable becomes anyOf: [string with maxLength, null]
   expect(JSON.stringify(bodySchema)).toContain('"maxLength":5000');
 
   const tooLong = await request.post(`/api/v1/leads/${randomUUID()}/interactions`, {
@@ -300,7 +302,9 @@ test('REST com PAT: lista leads, openapi público e job de follow-ups com escopo
   expect(job.status()).toBe(200);
 });
 
-test('bearer que não é PAT segue para o OAuth: JWT inválido dá 401', async ({ request }) => {
+test('a bearer that is not a PAT goes on to OAuth: an invalid JWT gives 401', async ({
+  request,
+}) => {
   const r = await request.post('/api/mcp', { headers: H('a.b.c'), data: rpc('crm_search_leads') });
 
   expect(r.status()).toBe(401);
@@ -325,12 +329,12 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
     const r = await request.post('/api/mcp', { headers: H(token), data: rpc(name, args) });
 
     const body = await r.text();
-    // a resposta vem como SSE (`event: message\ndata: {...}`) ou JSON puro
+    // the response comes as SSE (`event: message\ndata: {...}`) or plain JSON
     const data = body.split('\n').find((l) => l.startsWith('data:'));
 
     return JSON.parse(data ? data.slice(5) : body);
   };
-  // um lead por projeto: os dois projetos rodam este arquivo em paralelo
+  // one lead per project: both projects run this file in parallel
   const leadId = async (projectName: string): Promise<string> => {
     const { rows } = await db.query<{ id: string }>(
       'select id from leads order by name_normalized, id limit 4',
@@ -339,7 +343,7 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
     return rows[projectName === 'mobile' ? 1 : 0]!.id;
   };
 
-  test('um campo grava, patch vazio é no-op e diagnóstico grava campos e nota', async ({
+  test('one field writes, an empty patch is a no-op and a diagnosis writes fields and a note', async ({
     request,
   }, info) => {
     const token = await pat(['read', 'write']);
@@ -373,7 +377,7 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
     expect(diag.result.structuredContent?.dealMoved).toMatchObject({ moved: false });
   });
 
-  test('diagnóstico só sugere por padrão e move com advance e sync_lead_status', async ({
+  test('a diagnosis only suggests by default and moves with advance and sync_lead_status', async ({
     request,
   }) => {
     const token = await pat(['read', 'write']);
@@ -422,7 +426,7 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
     }
   });
 
-  test('patch inválido é erro e o caminho do campo aparece', async ({ request }, info) => {
+  test('an invalid patch is an error and the field path shows up', async ({ request }, info) => {
     const token = await pat(['read', 'write']);
     const id = await leadId(info.project.name);
 
@@ -432,13 +436,13 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
     ] as const) {
       const r = await callTool(request, token, 'crm_update_lead', { id, patch });
 
-      // o SDK pode recusar antes do nosso handler; nos dois casos o campo recusado aparece
+      // the SDK may refuse before our handler; in both cases the refused field shows up
       expect(r.result.isError).toBe(true);
       expect(JSON.stringify(r)).toContain(field);
     }
   });
 
-  test('patch enviado como string JSON é recusado', async ({ request }, info) => {
+  test('a patch sent as a JSON string is refused', async ({ request }, info) => {
     const token = await pat(['read', 'write']);
     const id = await leadId(info.project.name);
     const r = await callTool(request, token, 'crm_update_lead', {
