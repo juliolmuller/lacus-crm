@@ -167,7 +167,7 @@ Flow notes:
 
 ### Contract change (#35)
 
-`crm_log_interaction`, `crm_save_diagnosis` and `crm_move_deal` no longer move the deal or change the lead status by default (details in [OPERATIONS.md](OPERATIONS.md#efeitos-explícitos-mudança-incompatível-35)). The prospecting routine only uses the prospecting connector and is **not affected**, but any routine, skill or instruction kept in claude.ai that calls these three tools must be updated by hand: pass `advance_deal`/`sync_lead_status` (or `advance`/`sync_lead_status` for the diagnosis), or propose the effects to the owner and apply them with `crm_move_deal` / `crm_update_lead`. The up-to-date reference to paste into claude.ai is `docs/skills/diagnose-lead.md`.
+`crm_log_interaction`, `crm_save_diagnosis` and `crm_move_deal` no longer move the deal or change the lead status by default (details in [OPERATIONS.md](OPERATIONS.md#explicit-effects-breaking-change-35)). The prospecting routine only uses the prospecting connector and is **not affected**, but any routine, skill or instruction kept in claude.ai that calls these three tools must be updated by hand: pass `advance_deal`/`sync_lead_status` (or `advance`/`sync_lead_status` for the diagnosis), or propose the effects to the owner and apply them with `crm_move_deal` / `crm_update_lead`. The up-to-date reference to paste into claude.ai is `docs/skills/diagnose-lead.md`.
 
 ## 3. Lead-diagnosis skill
 
@@ -182,7 +182,7 @@ To install it, upload the file as a skill in claude.ai (the file's front matter 
 - **The prompt block in section 2 changes:** open the scheduled task in claude.ai and replace its prompt with the new block, substituting `<CHAVE_PLACES_API>` with the real key again.
 - **`docs/skills/diagnose-lead.md` changes:** re-upload it to claude.ai, replacing the existing `diagnosticar-lead` skill.
 - **The front matter `name` changes** (only with the owner's agreement): delete the old skill in claude.ai before uploading the new one, otherwise both stay active.
-- **The #95 rename itself** (from `docs/ROTINA.md` and `docs/skills/diagnosticar-lead.md`): neither file's Claude-facing content changed, so no action is needed in claude.ai.
+- **The #95 rename itself** (from `docs/ROUTINE.md` and `docs/skills/diagnosticar-lead.md`): neither file's Claude-facing content changed, so no action is needed in claude.ai.
 
 ## 5. What only you can test (⏳)
 
