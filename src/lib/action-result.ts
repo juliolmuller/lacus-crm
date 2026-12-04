@@ -3,8 +3,8 @@ import { LeadError } from '@/lib/services/leads';
 import { ReminderError } from '@/lib/services/reminders';
 
 /**
- * Retorno padrão das Server Actions: erros de regra viram mensagem; o resto vai
- * para o log.
+ * Standard return of the Server Actions: rule errors become a message; the rest
+ * goes to the log.
  */
 export type Result<T = object> = { error: string; ok: false } | ({ ok: true } & T);
 

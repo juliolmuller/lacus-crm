@@ -9,7 +9,7 @@ const ymdOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 const msOf = (ymd: string): number => Date.parse(`${ymd}T00:00:00Z`);
 
 /**
- * Domingo de Páscoa (algoritmo gregoriano anônimo), como "AAAA-MM-DD".
+ * Easter Sunday (anonymous Gregorian algorithm), as "YYYY-MM-DD".
  */
 export function easterSunday(year: number): string {
   const a = year % 19;
@@ -43,7 +43,7 @@ const FIXED: Array<[string, string]> = [
   ['11-20', 'Consciência Negra'],
   ['12-25', 'Natal'],
 ];
-// Móveis, em dias a partir da Páscoa.
+// Movable ones, in days from Easter.
 const MOVING: Array<[number, string]> = [
   [-48, 'Carnaval (segunda)'],
   [-47, 'Carnaval (terça)'],
@@ -52,7 +52,7 @@ const MOVING: Array<[number, string]> = [
 ];
 
 /**
- * Feriados do ano: data → nome.
+ * Holidays of the year: date → name.
  */
 export function holidaysOf(year: number, cal?: BusinessCalendar): Map<string, string> {
   const map = new Map<string, string>();
@@ -74,8 +74,8 @@ export function isBusinessDay(ymd: string, cal?: BusinessCalendar): boolean {
 }
 
 /**
- * Soma (ou subtrai, se negativo) `n` dias úteis a uma data "AAAA-MM-DD". n = 0
- * devolve a própria data.
+ * Adds (or subtracts, if negative) `n` business days to a "YYYY-MM-DD" date. n
+ * = 0 returns the date itself.
  */
 export function addBusinessDays(ymd: string, n: number, cal?: BusinessCalendar): string {
   const step = n < 0 ? -1 : 1;
@@ -90,8 +90,8 @@ export function addBusinessDays(ymd: string, n: number, cal?: BusinessCalendar):
 }
 
 /**
- * Dias úteis entre duas datas (quantos dias úteis depois de `from` até `to`,
- * inclusive `to`).
+ * Business days between two dates (how many business days after `from` up to
+ * `to`, inclusive `to`).
  */
 export function businessDaysBetween(from: string, to: string, cal?: BusinessCalendar): number {
   let n = 0;
@@ -101,7 +101,7 @@ export function businessDaysBetween(from: string, to: string, cal?: BusinessCale
 }
 
 /**
- * Data de calendário em São Paulo de um instante.
+ * Calendar date in São Paulo of an instant.
  */
 export const spYmd = (d: Date): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: TZ, dateStyle: 'short' }).format(d);
@@ -127,7 +127,7 @@ const offsetMs = (t: number): number => {
 };
 
 /**
- * "AAAA-MM-DD" + "HH:MM" em São Paulo → instante UTC.
+ * "YYYY-MM-DD" + "HH:MM" in São Paulo → UTC instant.
  */
 export function spDateTime(ymd: string, hhmm: string): Date {
   const guess = Date.parse(`${ymd}T${hhmm}:00Z`);
@@ -136,8 +136,8 @@ export function spDateTime(ymd: string, hhmm: string): Date {
 }
 
 /**
- * Valor de <input type="datetime-local"> ("AAAA-MM-DDTHH:MM") de um instante,
- * em São Paulo.
+ * Value of <input type="datetime-local"> ("YYYY-MM-DDTHH:MM") for an instant,
+ * in São Paulo.
  */
 export const spInputValue = (d: Date): string => {
   const p = Object.fromEntries(

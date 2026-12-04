@@ -43,8 +43,8 @@ const summary = (r: unknown): string => {
 };
 
 /**
- * Uma ferramenta = uma operação de negócio (`src/lib/api/ops.ts`); o MCP só
- * valida, chama e formata.
+ * One tool = one business operation (`src/lib/api/ops.ts`); MCP only valida,
+ * chama e formata.
  */
 function buildServer(kind: Kind, p: Principal): McpServer {
   const server = new McpServer({ name: 'lacus-crm', version: '1.0.0' });
@@ -80,7 +80,7 @@ const handlerFor = (kind: Kind): McpHttpHandler => {
   let h = handlers.get(kind);
 
   if (!h) {
-    // legacy padrão ('stateless'): atende também clientes 2025 (claude.ai, Claude Code) sem sessão
+    // default legacy ('stateless'): also serves 2025 clients (claude.ai, Claude Code) without a session
     h = createMcpHandler((ctx) =>
       buildServer(kind, {
         actor: String(ctx.authInfo?.extra?.actor ?? 'mcp:unknown'),
@@ -111,8 +111,8 @@ const rpcError = (status: number, message: string, headers: HeadersInit = {}): R
   );
 
 /**
- * 403 se o corpo chama uma ferramenta que o token não pode usar (SPEC 9: 401
- * sem token, 403 sem escopo).
+ * 403 if the body calls a tool the token cannot use (SPEC 9: 401 without a
+ * token, 403 without a scope).
  */
 async function scopeGate(
   req: Request,
@@ -127,7 +127,7 @@ async function scopeGate(
 
     calls = Array.isArray(j) ? j : [j];
   } catch {
-    // corpo inválido: o handler do MCP responde o erro de protocolo
+    // invalid body: the MCP handler responds with the protocol error
   }
 
   for (const c of calls) {
@@ -170,8 +170,8 @@ const safeJson = (t: string): unknown => {
 };
 
 /**
- * PAT primeiro (hash no banco); qualquer outro bearer segue para a validação do
- * token OAuth (JWT).
+ * PAT first (hash in the database); any other bearer goes on to token OAuth
+ * (JWT).
  */
 export function mcpPost(kind: Kind) {
   let oauth: ((req: Request) => Promise<Response>) | undefined;
@@ -194,7 +194,7 @@ export function mcpPost(kind: Kind) {
     }
 
     oauth ??= requireMcpAuth(
-      getAuth() as unknown as Parameters<typeof requireMcpAuth>[0], // tipo do `verification.modelName` do app
+      getAuth() as unknown as Parameters<typeof requireMcpAuth>[0], // type of the app's `verification.modelName`
       (r, claims) =>
         serve(r, kind, {
           actor: `mcp:oauth:${String(claims.azp ?? claims.client_id ?? claims.sub)}`,

@@ -22,7 +22,7 @@ export const regions = pgTable(
     state: char('state', { length: 2 }).notNull(),
     city: text('city').notNull(),
     neighborhood: text('neighborhood'),
-    // "PR - Curitiba - Xaxim"; sem bairro: "PR - <Cidade>"
+    // "PR - Curitiba - Xaxim"; without a neighborhood: "PR - <City>"
     label: text('label').notNull(),
     sourceSheetId: text('source_sheet_id'),
   },

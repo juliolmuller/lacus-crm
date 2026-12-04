@@ -1,6 +1,6 @@
-// Única fonte de verdade para "o banco está atrás do código?": usada por `db:status`,
-// pelo aviso em desenvolvimento (instrumentation) e pelo passo de migration do deploy.
-// Sem `server-only` e sem imports `@/`, para scripts Bun e instrumentation poderem importar.
+// Single source of truth for "is the database behind the code?": used by `db:status`,
+// by the development warning (instrumentation) and by the deploy migration step.
+// No `server-only` and no `@/` imports, so Bun scripts and instrumentation can import it.
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -23,14 +23,14 @@ export type MigrationStatus =
 export type CheckedMigrationStatus = { kind: 'unreachable'; reason: string } | MigrationStatus;
 
 /**
- * Chave do advisory lock que serializa migrations entre deploys simultâneos.
+ * Advisory lock key that serializes migrations between simultaneous deploys.
  */
 export const MIGRATIONS_LOCK_ID = 7_283_104_592_017_361n;
 
 /**
- * Migrations anteriores ao marcador `-- lacus:manual` que precisam de passo
- * manual. A 0005 reescreve dados e é incompatível com o código anterior; editar
- * migrations existentes está fora de questão.
+ * Migrations that predate the `-- lacus:manual` marker and need a manual step.
+ * 0005 rewrites data and is incompatible with the previous code; editing
+ * existing migrations is out of the question.
  */
 export const LEGACY_MANUAL_MIGRATIONS: readonly string[] = ['0005_english_enum_values'];
 
@@ -66,8 +66,7 @@ function ident(name: string): string {
 }
 
 /**
- * Espelha o drizzle: pendente = entrada do journal mais nova que a última
- * aplicada.
+ * Mirrors drizzle: pending = journal entry newer than the last aplicada.
  */
 export async function getMigrationStatus(
   client: ClientBase,
@@ -103,7 +102,7 @@ export async function getMigrationStatus(
 }
 
 /**
- * Motivo seguro para mostrar: só código/mensagem do erro, nunca URL nem
+ * Safe reason to show: only the error code/message, never the URL or
  * credenciais.
  */
 function safeReason(err: unknown): string {
@@ -117,7 +116,7 @@ function safeReason(err: unknown): string {
 }
 
 /**
- * Abre e fecha a própria conexão; nunca lança.
+ * Opens and closes its own connection; never throws.
  */
 export async function checkMigrationStatus(
   url: string | undefined,
@@ -136,13 +135,13 @@ export async function checkMigrationStatus(
   let client: Client | undefined;
 
   try {
-    // A construção também pode lançar (URL malformada), então fica dentro do try.
+    // Construction can also throw (malformed URL), so it stays inside the try.
     client = new Client({
       connectionString: withExplicitSslMode(url),
       connectionTimeoutMillis: timeoutMs,
       query_timeout: timeoutMs,
     });
-    client.on('error', () => {}); // queda de conexão ociosa não pode derrubar o processo
+    client.on('error', () => {}); // an idle connection drop must not take the process down
     await client.connect();
 
     return await getMigrationStatus(client, { folder });
@@ -173,8 +172,8 @@ export function formatMigrationStatus(status: CheckedMigrationStatus): string {
 }
 
 /**
- * Tags pendentes que o deploy não aplica sozinho (marcador `-- lacus:manual` ou
- * lista legada).
+ * Pending tags that the deploy does not apply on its own (`-- lacus:manual`
+ * marker or lista legada).
  */
 export function findManualMigrations(pending: JournalEntry[], folder = 'drizzle'): string[] {
   return pending
@@ -184,7 +183,7 @@ export function findManualMigrations(pending: JournalEntry[], folder = 'drizzle'
       try {
         return MANUAL_MARKER.test(readFileSync(join(folder, `${entry.tag}.sql`), 'utf8'));
       } catch {
-        return false; // sem o .sql o próprio migrator falha com mensagem melhor
+        return false; // without the .sql, the migrator itself fails with a better message
       }
     })
     .map((entry) => entry.tag);
@@ -226,8 +225,8 @@ export type DeployAction =
   | { action: 'skip'; reason: 'not-production'; vercelEnv: string | undefined };
 
 /**
- * Decide, sem tocar no banco, o que o passo de migration do build faz. Só
- * produção migra.
+ * Decides, without touching the database, what the build's migration step does.
+ * Only production migrates.
  */
 export function resolveDeployAction(env: Record<string, string | undefined>): DeployAction {
   if (env.VERCEL_ENV !== 'production') {
@@ -248,7 +247,7 @@ export function resolveDeployAction(env: Record<string, string | undefined>): De
 }
 
 /**
- * Aplica as migrations pendentes sob lock. Devolve as tags aplicadas.
+ * Applies the pending migrations under a lock. Returns the applied tags.
  */
 export async function runMigrations(opts: {
   deploy: boolean;
@@ -281,7 +280,7 @@ export async function runMigrations(opts: {
           import('drizzle-orm/node-postgres/migrator'),
         ]);
 
-        // O migrator do drizzle aplica todas as pendentes numa única transação.
+        // The drizzle migrator applies all pending ones in a single transaction.
         await migrate(drizzle(client), { migrationsFolder: folder });
 
         const after = await getMigrationStatus(client, { folder });

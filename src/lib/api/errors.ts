@@ -26,7 +26,7 @@ const STATUS: Record<ApiErrorCode, number> = {
 };
 
 /**
- * Erro de aplicação com o formato público `{error: {code, message, details?}}`
+ * Application error with the public format `{error: {code, message, details?}}`
  * (SPEC 9.3).
  */
 export class ApiError extends Error {
@@ -52,13 +52,14 @@ export interface IssueDetail {
 }
 
 /**
- * Issues do Zod na forma compacta e pública: `path` com pontos (raiz = '').
+ * Zod issues in the compact public shape: `path` with dots (root = '').
  */
 export const zodDetails = (issues: ReadonlyArray<ZodError['issues'][number]>): IssueDetail[] =>
   issues.map((i) => ({ path: i.path.map(String).join('.'), code: i.code, message: i.message }));
 
 /**
- * Erros dos serviços e do Zod → ApiError; o resto vira 500 sem vazar detalhes.
+ * Service and Zod errors → ApiError; anything else becomes a 500 without
+ * leaking details.
  */
 export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;

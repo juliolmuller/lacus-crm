@@ -5,7 +5,7 @@ import { type CalendarEvent } from './calendar-api';
 const TZ = 'America/Sao_Paulo';
 
 /**
- * Mapeamento lembrete → evento (SPEC 10).
+ * Reminder → event mapping (SPEC 10).
  */
 export function buildEvent(
   r: {

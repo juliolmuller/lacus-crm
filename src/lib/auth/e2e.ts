@@ -1,4 +1,4 @@
-// Instância só para testes E2E (mesmo secret e banco, mais o plugin testUtils). Nunca importada em produção.
+// Instance for E2E tests only (same secret and database, plus the testUtils plugin). Never imported in production.
 import { betterAuth } from 'better-auth';
 import { type LoginResult, testUtils } from 'better-auth/plugins';
 
@@ -7,7 +7,7 @@ import { E2E_EMAIL, E2E_SUB } from './bypass';
 
 async function setup() {
   const options = authOptions();
-  // Sem a allowlist do OAuth: o usuário de teste é criado direto no banco.
+  // Without the OAuth allowlist: the test user is created directly in the database.
   const testAuth = betterAuth({
     ...options,
     user: { ...options.user, validateUserInfo: undefined },
@@ -30,7 +30,7 @@ async function setup() {
   return { ctx, userId: user.id };
 }
 
-// Uma preparação por processo: requisições paralelas dos testes não disputam a criação do usuário.
+// One setup per process: parallel test requests do not race to create the user.
 let ready: ReturnType<typeof setup> | undefined;
 
 export async function e2eLogin(): Promise<LoginResult> {

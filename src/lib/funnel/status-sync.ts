@@ -1,7 +1,7 @@
 import { type ContactStatus } from '@/lib/leads/labels';
 
 /**
- * PLAN D3: ordem em que o status só avança.
+ * PLAN D3: order in which the status only moves forward.
  */
 const ORDER: ContactStatus[] = [
   'new',
@@ -13,14 +13,14 @@ const ORDER: ContactStatus[] = [
   'client',
 ];
 /**
- * Sempre aplicados, em qualquer ordem.
+ * Always applied, in any order.
  */
 const ALWAYS: ContactStatus[] = ['lost', 'client', 'discarded'];
 
 /**
- * Status que o lead deve ter ao entrar numa etapa cujo `lead_status` é
- * `target`; null = não muda. `force` (reabrir uma negociação encerrada): o
- * status volta para o da etapa mesmo que retroceda.
+ * Status the lead must have on entering a stage whose `lead_status` is
+ * `target`; null = no change. `force` (reopening a closed deal): the status
+ * goes back to the stage's even if it moves backward.
  */
 export function syncedStatus(
   current: ContactStatus,
@@ -54,7 +54,7 @@ export const noEffects: InteractionEffects = Object.freeze({ deal: null, leadSta
 type Direction = 'inbound' | 'internal' | 'outbound';
 
 /**
- * Alvo de uma interação (PLAN D3); null para nota, sistema e internas.
+ * Target of an interaction (PLAN D3); null for note, system and internal ones.
  */
 export function interactionTarget(
   type: string,
@@ -70,7 +70,7 @@ export function interactionTarget(
 }
 
 /**
- * Efeitos propostos por uma interação, sem tocar no banco.
+ * Effects proposed by an interaction, without touching the database.
  */
 export function previewInteractionEffects(input: {
   direction: Direction;
@@ -112,7 +112,7 @@ export const lossReasons = [
 export const DNC_REASON = 'Não contatar';
 
 /**
- * Tokens de cor das etapas (globals.css).
+ * Stage color tokens (globals.css).
  */
 export const stageColors = [
   'stage-1',

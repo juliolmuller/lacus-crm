@@ -1,8 +1,8 @@
 import { type ApiError } from '@/lib/api/errors';
 
 /**
- * Resultado de erro de ferramenta: `código: mensagem` e, só em
- * `validation_error`, as issues (com `path`) em JSON e em `structuredContent`.
+ * Tool error result: `code: message` and, only on `validation_error`, the
+ * issues (with `path`) as JSON and in `structuredContent`.
  */
 export function toolError(err: ApiError): {
   content: Array<{ text: string; type: 'text' }>;

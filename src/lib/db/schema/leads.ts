@@ -66,7 +66,7 @@ export const leads = pgTable(
     sourceSheet: text('source_sheet'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
-    // acréscimos permitidos pelo contrato
+    // additions allowed by the contract
     phoneE164: text('phone_e164'),
     nameNormalized: text('name_normalized'),
     scoreBreakdown: jsonb('score_breakdown'),

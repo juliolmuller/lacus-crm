@@ -5,8 +5,8 @@ import { type DashboardFilters, type Period } from '@/lib/services/dashboard';
 export const PERIODS = ['7', '30', '90', 'all'] as const;
 
 /**
- * Normaliza o período recebido como texto (URL, MCP) ou número para `Period`.
- * Fica aqui, e não em `services/dashboard`, para o bundle do navegador não
+ * Normalizes the period received as text (URL, MCP) or number into `Period`. It
+ * lives here, and not in `services/dashboard`, so the browser bundle does not
  * puxar o banco.
  */
 export const toPeriod = (p: '30' | '7' | '90' | 'all' | 30 | 7 | 90): Period =>
@@ -20,8 +20,8 @@ export const periodLabel = {
 } as const;
 
 /**
- * Filtros da tela inicial na URL (SPEC 6.1): cliente (nuqs) e servidor
- * (createLoader) usam o mesmo desenho.
+ * Home screen filters in the URL (SPEC 6.1): client (nuqs) and server
+ * (createLoader) use the same design.
  */
 export const dashboardSearchParams = {
   period: parseAsStringLiteral(PERIODS).withDefault('30'),

@@ -1,8 +1,8 @@
 import { normalizeName } from '@/lib/normalize';
 
 /**
- * Frases que indicam recusa explícita. Só gera candidatos: quem aplica é o
- * Júlio (PLAN, decisão 4).
+ * Phrases that indicate an explicit refusal. It only generates candidates:
+ * whoever applies them is Júlio (PLAN, decision 4).
  */
 const REFUSAL =
   /nao (?:contat|abord|me procure|quero|tenho interesse|faz sentido)|recus|pare de|parar de|opt out|me remov|nao precisa|sem interesse/;

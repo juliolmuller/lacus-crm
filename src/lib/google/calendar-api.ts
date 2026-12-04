@@ -1,11 +1,11 @@
-// Calendar v3 por fetch (sem `googleapis`). Só os cinco endpoints que o CRM usa.
+// Calendar v3 through fetch (no `googleapis`). Only the five endpoints the CRM uses.
 const BASE = 'https://www.googleapis.com/calendar/v3';
 
 export interface GoogleDeps {
   fetch: typeof fetch;
   /**
-   * Troca o refresh token por um access token novo; lança `invalid_grant` se
-   * revogado/expirado.
+   * Exchanges the refresh token for a new access token; throws `invalid_grant`
+   * if revogado/expirado.
    */
   refresh: (refreshToken: string) => Promise<{ accessToken: string; expiresAt: Date }>;
 }
@@ -20,7 +20,7 @@ export class GoogleApiError extends Error {
 }
 
 /**
- * Erro de refresh que exige reconectar (SPEC 10).
+ * Refresh error that requires reconnecting (SPEC 10).
  */
 export const isInvalidGrant = (e: unknown): boolean => {
   const x = e as { message?: string; response?: { data?: { error?: string } } };
@@ -40,7 +40,7 @@ export interface CalendarEvent {
 export interface CalendarApi {
   createCalendar: (summary: string, timeZone: string) => Promise<{ id: string }>;
   /**
-   * Eventos com `extendedProperties.private.crmReminderId = reminderId`
+   * Events with `extendedProperties.private.crmReminderId = reminderId`
    */
   findByReminder: (cal: string, reminderId: string) => Promise<Array<{ id: string }>>;
   getCalendar: (cal: string) => Promise<{ id: string }>;
@@ -68,7 +68,7 @@ export function calendarApi(
       body: body ? JSON.stringify(body) : undefined,
     });
 
-    if (res.status === 401 && retry) return call(method, path, body, false); // token vencido: renova uma vez
+    if (res.status === 401 && retry) return call(method, path, body, false); // expired token: renews once
 
     if (!res.ok)
       throw new GoogleApiError(
@@ -91,7 +91,7 @@ export function calendarApi(
       call('PUT', ev(cal, id), e) as Promise<{ id: string }>,
     remove: (cal: string, id: string) => call('DELETE', ev(cal, id)),
     /**
-     * Eventos com `extendedProperties.private.crmReminderId = reminderId`
+     * Events with `extendedProperties.private.crmReminderId = reminderId`
      */
     findByReminder: async (cal: string, reminderId: string) =>
       (

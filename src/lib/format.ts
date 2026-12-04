@@ -1,13 +1,13 @@
 const TZ = 'America/Sao_Paulo';
 
 /**
- * Ano corrente no fuso America/Sao_Paulo.
+ * Current year in the America/Sao_Paulo time zone.
  */
 export const currentYear = (now = new Date()): number =>
   Number(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric' }).format(now));
 
 /**
- * "19/11/2026 14:30" em São Paulo.
+ * "19/11/2026 14:30" in São Paulo.
  */
 export const formatWhen = (d: Date): string =>
   new Intl.DateTimeFormat('pt-BR', {
@@ -17,7 +17,7 @@ export const formatWhen = (d: Date): string =>
   }).format(d);
 
 /**
- * "R$ 1.500,00"; null/vazio vira "—".
+ * "R$ 1.500,00"; null/empty becomes "—".
  */
 export const formatMoney = (v: null | number | string | undefined): string =>
   v === null || v === undefined || v === ''
@@ -25,7 +25,7 @@ export const formatMoney = (v: null | number | string | undefined): string =>
     : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /**
- * 0,6667 vira "67%"; null (denominador zero) vira "—".
+ * 0.6667 becomes "67%"; null (zero denominator) becomes "—".
  */
 export const formatPercent = (rate: null | number): string =>
   rate === null ? '—' : `${Math.round(rate * 100)}%`;

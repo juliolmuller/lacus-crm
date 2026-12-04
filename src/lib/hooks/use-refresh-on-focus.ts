@@ -6,11 +6,11 @@ import { useEffect, useRef, useTransition } from 'react';
 import { bindRefreshSignals, createRefreshGate, type RefreshGate } from '@/lib/refresh-on-focus';
 
 /**
- * Atualiza os dados do Server Component (`router.refresh()`) quando a aba volta
- * ao foco ou fica visível, no máximo uma vez a cada `minIntervalMs` e nunca
- * duas ao mesmo tempo. Com `busy` (arrasto, diálogo, formulário aberto) espera
- * e roda uma vez quando liberar. Offline ou com erro, fica em silêncio. Outras
- * telas podem adotá-lo.
+ * Refreshes the Server Component data (`router.refresh()`) when the tab comes
+ * back to focus or becomes visible, at most once every `minIntervalMs` and
+ * never twice at the same time. With `busy` (drag, dialog, open form) it waits
+ * and runs once when released. Offline or on error, it stays silent. Other
+ * screens can adopt it.
  */
 export function useRefreshOnFocus({
   busy = false,

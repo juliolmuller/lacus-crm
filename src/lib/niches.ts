@@ -26,8 +26,8 @@ function pick<T extends Record<string, string>>(
 }
 
 /**
- * Lê o CSV da aba Nichos (cabeçalhos pt-BR da planilha). Nunca inventa valores
- * ausentes.
+ * Reads the CSV of the Nichos tab (pt-BR spreadsheet headers). Never invents
+ * values ausentes.
  */
 export interface NicheCsvRow {
   firstOffer: null | string;

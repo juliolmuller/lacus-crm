@@ -1,8 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 /**
- * Chaves por versão ({ v1: segredo }); a cifra nova usa a versão pedida, a
- * decifra lê o prefixo.
+ * Keys by version ({ v1: secret }); the new cipher uses the requested version,
+ * the decipher reads the prefix.
  */
 export type KeyRing = Record<string, string>;
 

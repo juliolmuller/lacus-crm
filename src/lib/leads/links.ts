@@ -1,6 +1,6 @@
 /**
- * Links das ações rápidas. Só http(s) vira link; o resto é descartado (valores
- * vêm de planilha e de IA).
+ * Quick action links. Only http(s) becomes a link; the rest is discarded
+ * (values come from a spreadsheet and from AI).
  */
 export function safeUrl(raw: null | string | undefined): null | string {
   const v = (raw ?? '').trim();
@@ -17,7 +17,7 @@ export function safeUrl(raw: null | string | undefined): null | string {
 }
 
 /**
- * "@perfil", "perfil" ou URL → https://instagram.com/perfil.
+ * "@profile", "profile" or URL → https://instagram.com/profile.
  */
 export function instagramUrl(raw: null | string | undefined): null | string {
   const v = (raw ?? '').trim();
@@ -32,7 +32,7 @@ export function instagramUrl(raw: null | string | undefined): null | string {
 }
 
 /**
- * E.164 (+5541...) → wa.me sem o "+".
+ * E.164 (+5541...) → wa.me without the "+".
  */
 export const whatsappUrl = (e164: null | string | undefined, text?: string): null | string =>
   e164

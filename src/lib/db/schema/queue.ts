@@ -18,9 +18,9 @@ export const prospectingQueue = pgTable(
     executedAt: tstz('executed_at'),
     leadsAdded: integer('leads_added').default(0),
     notes: text('notes'),
-    sortOrder: integer('sort_order').notNull(), // ordem de execução; reordenar mexe aqui, nunca em position
+    sortOrder: integer('sort_order').notNull(), // execution order; reordering touches this, never position
     skippedAt: tstz('skipped_at'),
-    claimedAt: tstz('claimed_at'), // lease de 30 min
+    claimedAt: tstz('claimed_at'), // 30 min lease
     claimedRunId: text('claimed_run_id'), // `runId` da rotina que pegou o item: refazer o claim devolve o mesmo
     attempts: integer('attempts').default(0),
   },
@@ -40,7 +40,7 @@ export const apiUsageLog = pgTable(
     requests: integer('requests').notNull().default(0),
     leadsSaved: integer('leads_saved').notNull().default(0),
     note: text('note'),
-    runId: text('run_id').unique(), // idempotência
+    runId: text('run_id').unique(), // idempotency
   },
   (t) => [index('api_usage_log_day_idx').on(t.day)],
 );

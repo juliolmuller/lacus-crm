@@ -11,8 +11,8 @@ import { withExplicitSslMode } from './connection';
 import * as schema from './schema';
 
 /**
- * Neon usa o driver serverless (WebSocket, com transações); Postgres local usa
- * node-postgres.
+ * Neon uses the serverless driver (WebSocket, with transactions); local
+ * Postgres uses node-postgres.
  */
 export const isNeon = (url: string): boolean => new URL(url).hostname.endsWith('.neon.tech');
 
@@ -31,15 +31,15 @@ function create() {
 }
 
 /**
- * Banco ou transação: os serviços aceitam os dois (transaction() dentro de uma
- * transação vira SAVEPOINT).
+ * Database or transaction: the services accept both (transaction() inside a
+ * transaction becomes a SAVEPOINT).
  */
 export type Db = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
 const globalForDb = globalThis as unknown as { __db?: Db };
 
 /**
- * Singleton (sobrevive ao HMR em dev). Os dois drivers expõem a mesma API do
+ * Singleton (survives HMR in dev). Both drivers expose the same API of the
  * Drizzle.
  */
 export const getDb = (): Db => (globalForDb.__db ??= create() as unknown as Db);

@@ -17,8 +17,8 @@ export type TemplateVar = (typeof templateVars)[number];
 export type TemplateValues = Partial<Record<TemplateVar, null | string | undefined>>;
 
 /**
- * "Bom dia" até 11h59, "Boa tarde" até 17h59, "Boa noite" depois (hora de São
- * Paulo).
+ * "Bom dia" until 11:59, "Boa tarde" until 17:59, "Boa noite" afterwards (São
+ * Paulo Paulo).
  */
 export function greeting(now: Date): string {
   const h = Number(
@@ -33,9 +33,9 @@ export function greeting(now: Date): string {
 }
 
 /**
- * Troca `{{variavel}}` pelos valores. Variável ausente (ou desconhecida) fica
- * no texto e entra em `missing`; com qualquer `{{` sobrando, `blocked` é true e
- * o app não abre o WhatsApp.
+ * Replaces `{{variable}}` with the values. A missing (or unknown) variable
+ * stays in the text and goes into `missing`; with any `{{` left over, `blocked`
+ * is true and the app does not open WhatsApp.
  */
 export function renderTemplate(
   body: string,

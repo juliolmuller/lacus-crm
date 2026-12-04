@@ -33,7 +33,7 @@ function buildOptions() {
         auth_sessions: schema.auth_sessions,
         auth_accounts: schema.auth_accounts,
         auth_verifications: schema.auth_verifications,
-        // plugins jwt e mcp (OAuth do MCP, PLAN D1): o adaptador procura pelo nome do modelo
+        // jwt and mcp plugins (MCP OAuth, PLAN D1): the adapter looks them up by model name
         jwks: schema.jwks,
         oauthClient: schema.oauthClient,
         oauthResource: schema.oauthResource,
@@ -46,7 +46,7 @@ function buildOptions() {
     }),
     user: {
       modelName: 'auth_users',
-      // Recebe o perfil bruto do provedor (com `sub`) em create-user, link-account e a cada sign-in.
+      // Receives the provider's raw profile (with `sub`) on create-user, link-account and every sign-in.
       validateUserInfo: ({ user, source }) => {
         const sub =
           typeof source.oauth?.profile?.sub === 'string' ? source.oauth.profile.sub : undefined;
@@ -59,7 +59,7 @@ function buildOptions() {
 
         if (ok) return;
 
-        // Em dev, mostra o sub recebido para preencher OWNER_VERCEL_USER_ID.
+        // In dev, shows the received sub to fill in OWNER_VERCEL_USER_ID.
         return {
           error: 'access_denied',
           errorDescription: dev
@@ -87,7 +87,7 @@ function buildOptions() {
           }
         : {},
     advanced: { database: { generateId: 'uuid' } },
-    // `/token` da sessão fica fechado: só o `/oauth2/token` do provedor emite tokens para o MCP.
+    // The session's `/token` stays closed: only the provider's `/oauth2/token` issues tokens for MCP.
     disabledPaths: ['/token'],
     plugins: [
       nextCookies(),
@@ -97,12 +97,12 @@ function buildOptions() {
         consentPage: '/consent',
         resource: resources.main,
         resources: [resources.prospecting],
-        // CIMD não pede recursos: sem isto o cliente (claude.ai) só é vinculado ao principal e o
-        // conector de prospecção falha com `invalid_target`. O principal o plugin já acrescenta.
+        // CIMD does not ask for resources: without this the client (claude.ai) is only bound to the principal and the
+        // prospecting connector fails with `invalid_target`. The plugin already adds the principal.
         clientRegistrationDefaultResources: [resources.prospecting],
         scopes: [...SCOPES, 'offline_access'],
-        accessTokenExpiresIn: 900, // revogar um conector vale em até 15 min (o JWT é verificado sem ir ao banco)
-        // DCR desligado: o claude.ai e o Claude Code usam CIMD (docs da Anthropic).
+        accessTokenExpiresIn: 900, // revoking a connector takes effect within 15 min (the JWT is verified without hitting the database)
+        // DCR is off: claude.ai and Claude Code use CIMD (Anthropic docs).
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     ],
@@ -115,6 +115,7 @@ const globalForAuth = globalThis as unknown as { __auth?: ReturnType<typeof crea
 const create = () => betterAuth(buildOptions());
 
 /**
- * Singleton lazy: evita validar env/abrir pool durante imports em build.
+ * Lazy singleton: avoids validating env/opening a pool during imports at build
+ * time.
  */
 export const getAuth = () => (globalForAuth.__auth ??= create());

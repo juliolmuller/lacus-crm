@@ -1,9 +1,10 @@
 /**
- * Normalização pura (SPEC 14): telefone, nome e "Cidade / bairro".
+ * Pure normalization (SPEC 14): phone, name and "Cidade / bairro".
  */
 
 /**
- * Telefone BR → E.164 (+55DDNNNNNNNNN). Sem DDD ou com tamanho inválido → null.
+ * BR phone → E.164 (+55DDNNNNNNNNN). Without an area code or with an invalid
+ * length → null.
  */
 export function normalizePhone(raw: null | string | undefined): null | string {
   let d = (raw ?? '').replace(/\D/g, '');
@@ -21,7 +22,7 @@ export function normalizePhone(raw: null | string | undefined): null | string {
 }
 
 /**
- * Minúsculas, sem acentos, só letras e números separados por um espaço.
+ * Lowercase, no accents, only letters and numbers separated by a single space.
  */
 export const normalizeName = (name: string): string =>
   name
@@ -40,8 +41,8 @@ export interface ParsedPlace {
 
 /**
  * "Xaxim, Curitiba/PR" → { PR, Curitiba, Xaxim, "PR - Curitiba - Xaxim" }.
- * "Curitiba/PR" → "PR - Curitiba". Aceita "PR - Curitiba - Xaxim" (o próprio
- * label). Inválido → null.
+ * "Curitiba/PR" → "PR - Curitiba". Accepts "PR - Curitiba - Xaxim" (the label
+ * itself). Invalid → null.
  */
 export function parseCityNeighborhood(raw: null | string | undefined): null | ParsedPlace {
   const v = (raw ?? '').trim().replace(/\s+/g, ' ');
@@ -71,7 +72,7 @@ export function parseCityNeighborhood(raw: null | string | undefined): null | Pa
 }
 
 /**
- * Inverso de parseCityNeighborhood, para exportar no formato da planilha.
+ * Inverse of parseCityNeighborhood, to export in the spreadsheet format.
  */
 export const formatCityNeighborhood = (r: {
   city: string;

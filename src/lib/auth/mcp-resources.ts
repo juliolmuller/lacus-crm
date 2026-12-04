@@ -1,4 +1,4 @@
-// Identificadores (RFC 8707/9728) dos dois servidores MCP e os escopos do app. Sem imports do servidor.
+// Identifiers (RFC 8707/9728) of the two MCP servers and the app scopes. No server imports.
 export const mcpResources = (baseUrl: string): { main: string; prospecting: string } => {
   const base = baseUrl.replace(/\/$/, '');
 
@@ -6,7 +6,7 @@ export const mcpResources = (baseUrl: string): { main: string; prospecting: stri
 };
 
 /**
- * Escopos de PAT e de OAuth: os mesmos, para o mesmo `hasScope` valer nos dois.
+ * PAT and OAuth scopes: the same ones, so the same `hasScope` works for both.
  */
 export const SCOPES = ['read', 'write', 'prospecting'] as const;
 export type Scope = (typeof SCOPES)[number];

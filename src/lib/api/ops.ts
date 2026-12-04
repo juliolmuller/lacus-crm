@@ -55,23 +55,23 @@ export interface OpCtx {
 }
 
 /**
- * Uma operação de negócio: serve de ferramenta MCP e de endpoint REST
- * (adaptadores finos).
+ * A business operation: serves as an MCP tool and a REST endpoint (thin
+ * adapters).
  */
 export interface Op<S extends z.ZodType = z.ZodType> {
   description: string;
   input: S;
   /**
-   * Nome da ferramenta MCP.
+   * MCP tool name.
    */
   name: string;
   /**
-   * Também exposta em `/api/mcp/prospecting`
+   * Also exposed on `/api/mcp/prospecting`
    */
   prospecting?: boolean;
   run: (args: z.infer<S>, ctx: OpCtx) => Promise<unknown>;
   /**
-   * Basta um destes escopos (`write` cobre `read`)
+   * One of these scopes is enough (`write` covers `read`)
    */
   scopes: Scope[];
 }
@@ -79,14 +79,14 @@ const op = <S extends z.ZodType>(o: Op<S>): Op<S> => o;
 
 const id = z.uuid();
 /**
- * ISO 8601 com fuso; texto puro para o JSON Schema do MCP.
+ * ISO 8601 with time zone; plain text for the MCP JSON Schema.
  */
 const when = z.iso.datetime({ offset: true });
 const limit = z.number().int().min(1).max(50).default(50);
 const cursor = z.string().optional().describe('`nextCursor` da página anterior');
 
 /**
- * Cursor de offset para listas já carregadas (lembretes, nichos, regiões).
+ * Offset cursor for already loaded lists (reminders, niches, regions).
  */
 const page = <T>(
   rows: T[],
@@ -427,9 +427,9 @@ interface EffectsWithKeys {
 }
 
 /**
- * Acrescenta as chaves das etapas (`fromStageKey`/`toStageKey`) aos efeitos
- * propostos e aplicados, para o assistente chamar `crm_move_deal` com
- * `stageKey`. Uma consulta só para os dois.
+ * Adds the stage keys (`fromStageKey`/`toStageKey`) to the proposed and applied
+ * effects, so the assistant can call `crm_move_deal` with `stageKey`. A single
+ * query for both.
  */
 async function withStageKeys(
   db: Db,
@@ -766,7 +766,7 @@ export const snoozeReminderOp = op({
   },
 });
 
-// ---------- prospecção ----------
+// ---------- prospecting ----------
 export const upsertLeadsOp = op({
   name: 'crm_upsert_leads',
   description:

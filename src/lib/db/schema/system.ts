@@ -22,7 +22,7 @@ export const settings = pgTable('settings', {
 export const apiTokens = pgTable('api_tokens', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
-  tokenPrefix: text('token_prefix').notNull(), // 8 caracteres, exibível
+  tokenPrefix: text('token_prefix').notNull(), // 8 characters, displayable
   tokenHash: text('token_hash').notNull().unique(), // SHA-256 hex
   scopes: text('scopes').array().notNull(), // read | write | prospecting
   lastUsedAt: tstz('last_used_at'),

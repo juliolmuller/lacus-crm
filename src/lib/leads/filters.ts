@@ -11,7 +11,7 @@ import { contactStatuses, type LeadOrigin, leadOrigins, websiteStatuses } from '
 export const SORTS = ['score', 'name', 'updated', 'included', 'contact', 'priority'] as const;
 
 /**
- * Colunas da tabela (id → rótulo). `name` é sempre visível.
+ * Table columns (id → label). `name` is always visible.
  */
 export const TABLE_COLUMNS = {
   score: 'Score',
@@ -30,7 +30,7 @@ export type TableColumn = keyof typeof TABLE_COLUMNS;
 export const tableColumnIds = Object.keys(TABLE_COLUMNS) as TableColumn[];
 
 /**
- * Estado da lista na URL (SPEC 6.2). Usado pelo cliente (nuqs) e pelo servidor
+ * List state in the URL (SPEC 6.2). Used by the client (nuqs) and the server
  * (createLoader).
  */
 export const leadSearchParams = {
@@ -60,7 +60,8 @@ export interface LeadFilters {
   dnc: 'hide' | 'only' | 'show';
   from: null | string;
   /**
-   * Só MCP: filtra por ter (true) ou não (false) prioridade / link de sessão.
+   * MCP only: filters by having (true) or not having (false) a priority /
+   * session link.
    */
   hasPriority?: boolean;
   hasSession?: boolean;
@@ -79,7 +80,7 @@ export interface LeadFilters {
 }
 
 /**
- * Chaves que formam o filtro (o resto é só apresentação).
+ * Keys that make up the filter (the rest is just presentation).
  */
 export const FILTER_KEYS = [
   'q',

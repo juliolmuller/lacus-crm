@@ -12,13 +12,14 @@ import { getAuth } from './auth';
 import { E2E_SUB, isE2EBypassActive } from './bypass';
 
 /**
- * Sessão atual ou null (sem checar o dono).
+ * Current session or null (without checking the owner).
  */
 export const getSession = cache(async () => getAuth().api.getSession({ headers: await headers() }));
 
 /**
- * Exige sessão válida de dono, a cada chamada (o proxy só olha o cookie). Toda
- * Server Action, Route Handler e Server Component com dados chama isto.
+ * Requires a valid owner session, on every call (the proxy only looks at the
+ * cookie). Every Server Action, Route Handler and Server Component with data
+ * calls this.
  */
 export const requireOwner = cache(async () => {
   const session = await getSession();

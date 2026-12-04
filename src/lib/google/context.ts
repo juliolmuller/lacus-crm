@@ -14,8 +14,8 @@ export const syncContext = (): SyncContext => ({
 });
 
 /**
- * Outbox: depois da resposta, tenta sincronizar o que ficou `pending` (SPEC
- * 10). Só em request.
+ * Outbox: after the response, tries to sync whatever stayed `pending` (SPEC
+ * 10). Only inside a request.
  */
 export const syncAfterResponse = (): void =>
   after(async () => {
@@ -27,9 +27,9 @@ export const syncAfterResponse = (): void =>
   });
 
 /**
- * Escritas por MCP e REST: a UI sincroniza ao fim da resposta
- * (`syncAfterResponse`); sem isto o lembrete ficaria `pending` até o próximo
- * job horário. Falha aqui nunca derruba a ferramenta.
+ * Writes through MCP and REST: the UI syncs at the end of the response
+ * (`syncAfterResponse`); without this the reminder would stay `pending` until
+ * the next hourly job. A failure here never takes the tool down.
  */
 export function syncAfterWrite(scopes: readonly string[]): void {
   if (!scopes.includes('write')) return;
