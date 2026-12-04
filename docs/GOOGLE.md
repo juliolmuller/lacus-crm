@@ -1,63 +1,63 @@
-# Google Calendar: configuração e teste manual
+# Google Calendar: setup and manual test
 
-O CRM cria um calendário próprio, "Lacus CRM – Follow-ups", na conta Google do Júlio e mantém nele um evento por lembrete aberto. Lembrete concluído ou cancelado apaga o evento. O CRM nunca lê nem altera outros calendários.
+The CRM creates its own calendar, "Lacus CRM – Follow-ups", in Júlio's Google account and keeps one event in it per open reminder. A completed or canceled reminder deletes its event. The CRM never reads or changes other calendars.
 
-## Escopos (verificado na documentação do Google em 19/11/2026)
+## Scopes (checked against Google's documentation on 2026-11-19)
 
-- `https://www.googleapis.com/auth/calendar.app.created`: segundo a página de autorização da Calendar API, "faz calendários secundários e vê, cria, altera e apaga eventos neles". As referências de `calendars.insert`, `calendars.get` e `events.*` listam esse escopo.
-- `openid email`: só para mostrar a conta conectada.
-- Limite conhecido: `calendarList.list` **não** aceita `calendar.app.created` (só `calendar`, `calendar.readonly`, `calendar.calendarlist` e `calendar.calendarlist.readonly`). Por isso o CRM guarda o `calendar_id` e o reaproveita ao reconectar; ele não procura o calendário pelo nome.
-  Se a linha de `google_connections` for apagada do banco, a próxima conexão cria um calendário novo e o antigo fica órfão (apague-o à mão em calendar.google.com).
-- **Renomear o calendário** em calendar.google.com é seguro: o CRM usa o `calendar_id` guardado, grava o nome só ao criar o calendário e nunca o altera depois. Só a exclusão do calendário (ou da linha de `google_connections`) faz o CRM criar um novo, com o nome padrão "Lacus CRM – Follow-ups".
+- `https://www.googleapis.com/auth/calendar.app.created`: according to the Calendar API authorization page, "Make secondary calendars, and see, create, change, and delete events on them". The references for `calendars.insert`, `calendars.get` and `events.*` list this scope.
+- `openid email`: only to show the connected account.
+- Known limit: `calendarList.list` does **not** accept `calendar.app.created` (only `calendar`, `calendar.readonly`, `calendar.calendarlist` and `calendar.calendarlist.readonly`). That is why the CRM stores the `calendar_id` and reuses it on reconnect; it does not look the calendar up by name.
+  If the `google_connections` row is deleted from the database, the next connection creates a new calendar and the old one is orphaned (delete it by hand at calendar.google.com).
+- **Renaming the calendar** at calendar.google.com is safe: the CRM uses the stored `calendar_id`, writes the name only when it creates the calendar and never changes it afterwards. Only deleting the calendar (or the `google_connections` row) makes the CRM create a new one, with the default name "Lacus CRM – Follow-ups".
 
-## Passo a passo no Google Cloud
+## Step by step in Google Cloud
 
-Use o projeto Google Cloud que você já tem (não crie outro).
+Use the Google Cloud project you already have (do not create another one).
 
-1. **APIs e serviços → Biblioteca**: procure por "Google Calendar API" e clique em **Ativar**.
-2. **Google Auth Platform** (menu do console). Se for a primeira vez, clique em **Primeiros passos**.
-   - **Identidade visual (Branding)**: nome do app ("Lacus CRM"), e-mail de suporte e e-mail do desenvolvedor.
-   - **Público-alvo (Audience)**: tipo de usuário **Externo**. Em "Usuários de teste", adicione o seu Gmail enquanto o app estiver em teste.
-   - **Acesso a dados (Data Access)**: **Adicionar ou remover escopos** e marque `.../auth/calendar.app.created`. Os escopos `openid` e `email` já são básicos.
-3. **Clientes (Clients) → Criar cliente**: tipo **Aplicativo da Web**, nome "Lacus CRM". Em **URIs de redirecionamento autorizados** informe exatamente:
+1. **APIs & Services → Library**: search for "Google Calendar API" and click **Enable**.
+2. **Google Auth Platform** (console menu). If it is the first time, click **Get started**.
+   - **Branding**: app name ("Lacus CRM"), support email and developer email.
+   - **Audience**: user type **External**. Under "Test users", add your Gmail while the app is in testing.
+   - **Data Access**: **Add or remove scopes** and check `.../auth/calendar.app.created`. The `openid` and `email` scopes are already basic.
+3. **Clients → Create client**: type **Web application**, name "Lacus CRM". Under **Authorized redirect URIs** enter exactly:
    - `http://localhost:3000/api/google/callback`
    - `https://lacuscrm.juliolmuller.com/api/google/callback`
 
-   Sem curinga: por isso a conexão só funciona em local e em produção (em preview a tela mostra "Disponível apenas em produção").
+   No wildcard: that is why the connection only works locally and in production (in preview the screen shows "Disponível apenas em produção", meaning "Only available in production").
 
-4. Copie o **ID do cliente** e a **chave secreta** para as variáveis `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (`.env.local` e, em produção, as variáveis do projeto na Vercel). Nunca commite esses valores.
-5. **Publicar o app** (Público-alvo → **Publicar app** / "In production"). Veja a seção seguinte.
+4. Copy the **Client ID** and the **Client secret** into the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` variables (`.env.local` and, in production, the project variables on Vercel). Never commit these values.
+5. **Publish the app** (Audience → **Publish app** / "In production"). See the next section.
 
-## Por que publicar em "In production"
+## Why publish to "In production"
 
-Política do Google (Google Auth Platform, "Publishing status", consultada em 19/11/2026):
+Google policy (Google Auth Platform, "Publishing status", consulted on 2026-11-19):
 
-- Em **Testing**, a autorização de um usuário de teste expira em **7 dias**, e o refresh token também (a exceção é o app que pede só nome, e-mail e perfil, o que não é o caso). Na prática o Calendar pararia de sincronizar toda semana, com `invalid_grant`.
-- Em **In production**, o app fica disponível para qualquer conta Google e o refresh token não expira por prazo. Para uso pessoal, a tela "O Google não verificou este app" é aceitável: clique em **Avançado → Acessar Lacus CRM (não seguro)**. Apps não verificados têm teto de 100 usuários novos; aqui é 1.
-- A verificação do Google é exigida para escopos sensíveis/restritos e para exibir nome/logo; não é necessária para uso pessoal.
+- In **Testing**, a test user's authorization expires in **7 days**, and so does the refresh token (the exception is an app that requests only name, email and profile, which is not the case here). In practice Calendar would stop syncing every week, with `invalid_grant`.
+- In **In production**, the app is available to any Google account and the refresh token does not expire by age. For personal use, the "Google hasn't verified this app" screen is acceptable: click **Advanced → Go to Lacus CRM (unsafe)**. Unverified apps are capped at 100 new users; here it is 1.
+- Google verification is required for sensitive/restricted scopes and to display a name/logo; it is not needed for personal use.
 
-Se mesmo assim o Google revogar o acesso (senha trocada, acesso removido em myaccount.google.com/permissions, 6 meses sem uso), o CRM detecta `invalid_grant`, marca a conexão como `needs_reauth` e mostra o banner "Reconectar".
+If Google revokes access anyway (password changed, access removed at myaccount.google.com/permissions, 6 months without use), the CRM detects `invalid_grant`, marks the connection as `needs_reauth` and shows the "Reconectar" (Reconnect) banner.
 
-## Variáveis de ambiente
+## Environment variables
 
-| Variável                                   | Uso                                                                                                    |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | credenciais do cliente OAuth                                                                           |
-| `TOKEN_ENCRYPTION_KEY`                     | cifra AES-256-GCM dos tokens (`openssl rand -base64 32`); os tokens ficam como `v1.<iv>.<tag>.<texto>` |
-| `NEXT_PUBLIC_APP_URL`                      | base do redirect (`<url>/api/google/callback`) e dos links dos eventos                                 |
-| `CRON_SECRET`                              | autentica `/api/jobs/*` (`followups`, `resume-deals`)                                                  |
+| Variable                                   | Use                                                                                                            |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client credentials                                                                                       |
+| `TOKEN_ENCRYPTION_KEY`                     | AES-256-GCM encryption of the tokens (`openssl rand -base64 32`); tokens are stored as `v1.<iv>.<tag>.<texto>` |
+| `NEXT_PUBLIC_APP_URL`                      | base of the redirect (`<url>/api/google/callback`) and of the event links                                      |
+| `CRON_SECRET`                              | authenticates `/api/jobs/*` (`followups`, `resume-deals`)                                                      |
 
-## Teste manual (⏳ depende das credenciais reais)
+## Manual test (⏳ depends on the real credentials)
 
-1. `bun run dev`, abra `/configuracoes#google` e clique em **Conectar Google Calendar**. Autorize (aceite a tela de app não verificado, se aparecer). Volta para `/configuracoes?google=connected`, com status "Conectado (seu e-mail)".
-2. No Google Calendar, confira que existe o calendário **Lacus CRM – Follow-ups** (fuso America/Sao_Paulo).
-3. **Criar**: em `/leads/<id>` → aba **Lembretes**, crie "Teste" com "Amanhã, 9h30". Em poucos segundos o evento "Follow-up: <lead> – Teste" aparece no calendário, com descrição (próxima ação, telefone, link do WhatsApp, link do lead) e avisos de 10 min e na hora. O ícone do lembrete em `/lembretes` fica verde (sincronizado).
-4. **Editar**: em `/lembretes` → **Editar**, mude o título e a hora. O evento muda de nome e horário no Calendar (sem duplicar).
-5. **Concluir**: **Concluir**. O evento some do Calendar e o lembrete vai para **Concluídos**.
-6. **Cancelar** (Editar → Cancelar lembrete) e **excluir o lead** também removem o evento.
-7. **Apagado no Google**: crie um lembrete, apague o evento direto no Calendar e edite o lembrete no CRM: o evento é recriado (404/410 → recria).
-8. **Re-sincronizar tudo** em `/configuracoes#google`: com eventos duplicados no calendário para o mesmo lembrete, sobra um só.
-9. **invalid_grant**: em myaccount.google.com/permissions remova o acesso do app, crie ou edite um lembrete e rode o job (ou espere). O banner "O Google Calendar precisa ser reconectado" aparece; **Reconectar** reativa e os lembretes pendentes sincronizam.
-10. **Job**: `curl -X POST -H "Authorization: Bearer $CRON_SECRET" -H "X-Run-Id: teste-1" http://localhost:3000/api/jobs/followups` devolve `duplicate:false`; repetir com o mesmo `X-Run-Id` devolve `{"duplicate":true}`.
+1. `bun run dev`, open `/configuracoes#google` and click **Conectar Google Calendar** (Connect Google Calendar). Authorize (accept the unverified app screen, if it appears). It returns to `/configuracoes?google=connected`, with the status "Conectado (seu e-mail)" (Connected, with your email).
+2. In Google Calendar, check that the **Lacus CRM – Follow-ups** calendar exists (time zone America/Sao_Paulo).
+3. **Create**: in `/leads/<id>` → **Lembretes** (Reminders) tab, create "Teste" with "Amanhã, 9h30" (tomorrow, 9:30). Within a few seconds the event "Follow-up: <lead> – Teste" appears in the calendar, with a description (next action, phone, WhatsApp link, lead link) and 10-minute and at-time alerts. The reminder's icon in `/lembretes` turns green (synced).
+4. **Edit**: in `/lembretes` → **Editar** (Edit), change the title and the time. The event changes name and time in Calendar (no duplicate).
+5. **Complete**: **Concluir** (Complete). The event disappears from Calendar and the reminder goes to **Concluídos** (Completed).
+6. **Cancel** (Editar → Cancelar lembrete) and **deleting the lead** also remove the event.
+7. **Deleted in Google**: create a reminder, delete the event directly in Calendar and edit the reminder in the CRM: the event is recreated (404/410 → recreate).
+8. **Re-sincronizar tudo** (Re-sync everything) in `/configuracoes#google`: with duplicate events in the calendar for the same reminder, only one is left.
+9. **invalid_grant**: at myaccount.google.com/permissions remove the app's access, create or edit a reminder and run the job (or wait). The banner "O Google Calendar precisa ser reconectado" (Google Calendar needs to be reconnected) appears; **Reconectar** reactivates it and the pending reminders sync.
+10. **Job**: `curl -X POST -H "Authorization: Bearer $CRON_SECRET" -H "X-Run-Id: teste-1" http://localhost:3000/api/jobs/followups` returns `duplicate:false`; repeating with the same `X-Run-Id` returns `{"duplicate":true}`.
 
-Os testes automatizados (`bun run test:int`) cobrem os mesmos passos contra um Google simulado (fetch em memória): criar, editar, concluir, 404/410, backoff, `invalid_grant` e re-sincronização.
+The automated tests (`bun run test:int`) cover the same steps against a simulated Google (in-memory fetch): create, edit, complete, 404/410, backoff, `invalid_grant` and re-sync.
