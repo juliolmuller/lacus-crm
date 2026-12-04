@@ -32,7 +32,7 @@ export function redactAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | 
 
 /**
  * The component is only rendered in production on Vercel (preview and dev are
- * left fora).
+ * left out).
  */
 export function analyticsEnabled(env: Readonly<Record<string, string | undefined>>): boolean {
   return env.VERCEL_ENV === 'production';
