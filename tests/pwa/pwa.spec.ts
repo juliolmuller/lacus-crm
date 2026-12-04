@@ -5,7 +5,8 @@ import { query, removeLeads, seedDeals } from '../e2e/db';
 const SNAPSHOT = '/api/offline/snapshot';
 
 /**
- * Entra, espera o service worker controlar a página e o snapshot cair no cache.
+ * Signs in, waits for the service worker to control the page and for the
+ * snapshot to land in the cache.
  */
 async function loginAndWarm(page: Page, next = '/'): Promise<void> {
   await page.goto(`/api/e2e/login?next=${next}`);
@@ -26,8 +27,8 @@ async function loginAndWarm(page: Page, next = '/'): Promise<void> {
     .toBe(true);
 }
 
-test('manifest público e válido, com link use-credentials', async ({ page, request }) => {
-  const res = await request.get('/manifest.webmanifest'); // sem cookie
+test('public and valid manifest, with a use-credentials link', async ({ page, request }) => {
+  const res = await request.get('/manifest.webmanifest'); // no cookie
 
   expect(res.status()).toBe(200);
   expect(res.headers()['content-type']).toContain('application/manifest+json');
@@ -74,7 +75,7 @@ test('snapshot exige login', async ({ request }) => {
   expect([307, 401]).toContain(res.status());
 });
 
-test('service worker registra e o app abre offline em /~offline com o snapshot', async ({
+test('the service worker registers and the app opens offline at /~offline with the snapshot', async ({
   page,
   context,
 }) => {
@@ -118,7 +119,7 @@ test('service worker registra e o app abre offline em /~offline com o snapshot',
   }
 });
 
-test('rotas proibidas e HTML autenticado nunca entram no cache; logout limpa o runtime', async ({
+test('forbidden routes and authenticated HTML never enter the cache; logout clears the runtime', async ({
   page,
 }) => {
   await loginAndWarm(page);
@@ -164,7 +165,7 @@ test('rotas proibidas e HTML autenticado nunca entram no cache; logout limpa o r
     .toEqual([]);
 });
 
-test('"Instalar app" aparece em Mais com beforeinstallprompt', async ({ page }) => {
+test('"Instalar app" shows up in Mais with beforeinstallprompt', async ({ page }) => {
   await page.goto('/api/e2e/login?next=/more');
   await expect(page.getByRole('heading', { name: 'Mais', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Instalar app' })).toHaveCount(0);
@@ -184,7 +185,7 @@ test('"Instalar app" aparece em Mais com beforeinstallprompt', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Instalar app' })).toHaveCount(0);
 });
 
-test('iOS: instruções aparecem uma vez quando não está standalone', async ({ browser }) => {
+test('iOS: instructions show once when not standalone', async ({ browser }) => {
   const ctx = await browser.newContext({
     userAgent:
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',

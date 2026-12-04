@@ -19,7 +19,7 @@ test.beforeEach(async ({}, info) => {
     [`E2E ${stamp}-${info.project.name}`, label],
   );
   regionId = r!.id;
-  // sort_order muito baixo: os 3 itens de teste aparecem no topo da lista
+  // very low sort_order: the 3 test items show up at the top of the list
   for (const i of [1, 2, 3]) {
     const [nn] = await query<{ id: number }>(`insert into niches (name) values ($1) returning id`, [
       `${niche}-${info.project.name}-${i}`,
@@ -50,13 +50,13 @@ const order = (page: Page): Promise<number[]> =>
 const mine = async (page: Page): Promise<number[]> =>
   (await order(page)).filter((p) => p > base && p <= base + 3);
 
-test('reordenar por teclado persiste; mover para o topo; pular e reativar; marcar pendente', async ({
+test('reordering by keyboard persists; move to the top; skip and reactivate; mark as pending', async ({
   page,
 }, info) => {
-  // reordenar regrava o sort_order da fila inteira: dois projetos em paralelo se atropelariam
+  // reordering rewrites the sort_order of the whole queue: two projects in parallel would trample each other
   test.skip(info.project.name !== 'desktop', 'só no desktop');
 
-  // ...e deixa a ordem real da fila como estava
+  // ...and leaves the real queue order as it was
   const saved = await query<{ position: number; sort_order: number }>(
     'select position, sort_order from prospecting_queue where position < 700000000',
   );
@@ -71,12 +71,12 @@ test('reordenar por teclado persiste; mover para o topo; pular e reativar; marca
   await expect(row(page, 1)).toBeVisible();
   expect(await mine(page)).toEqual([pos(1), pos(2), pos(3)]);
 
-  // Espaço levanta, seta move, Espaço solta
+  // Space picks up, arrow moves, Space drops
   const handle = row(page, 1).getByRole('button', { name: /^Reordenar/ });
 
   await handle.focus();
 
-  // o dnd-kit anuncia cada passo numa região aria-live: espera o anúncio antes da próxima tecla
+  // dnd-kit announces each step in an aria-live region: wait for the announcement before the next key
   const live = page.locator('[aria-live]');
 
   await page.keyboard.press('Space');
@@ -84,13 +84,13 @@ test('reordenar por teclado persiste; mover para o topo; pular e reativar; marca
   await page.keyboard.press('ArrowDown');
   await expect(live.first()).toContainText(`over droppable area ${pos(2)}`);
   await page.keyboard.press('Space');
-  await expect(page.getByText('Ordem salva')).toBeVisible(); // a ação terminou
+  await expect(page.getByText('Ordem salva')).toBeVisible(); // the action finished
   await expect.poll(() => mine(page)).toEqual([pos(2), pos(1), pos(3)]);
   await page.reload();
   await expect(row(page, 1)).toBeVisible();
   expect(await mine(page)).toEqual([pos(2), pos(1), pos(3)]);
 
-  // depois do reload o HTML do servidor já aparece, mas o clique só vale depois da hidratação: repete até pegar
+  // after the reload the server HTML already shows, but the click only counts after hydration: repeats until it lands
   await expect(async () => {
     await row(page, 3).getByRole('button', { name: 'Mover para o topo' }).click();
     await expect(page.getByText('Movido para o topo')).toBeVisible({ timeout: 3000 });
@@ -114,7 +114,7 @@ test('reordenar por teclado persiste; mover para o topo; pular e reativar; marca
   }).toPass();
 });
 
-test('filtros por status e nicho; painel de uso da API', async ({ page }) => {
+test('filters by status and niche; API usage panel', async ({ page }) => {
   await page.goto('/api/e2e/login?next=/queue');
   await expect(row(page, 1)).toBeVisible();
   await query(`update prospecting_queue set skipped_at = now() where position = $1`, [pos(2)]);

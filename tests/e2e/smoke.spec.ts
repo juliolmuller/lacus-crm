@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const copyright = /© \d{4} Lacus Solutions\. Todos os direitos reservados\./;
 
-test('login mostra logo, título e rodapé de copyright', async ({ page }) => {
+test('login shows the logo, title and copyright footer', async ({ page }) => {
   const response = await page.goto('/login');
 
   await expect(page).toHaveTitle('Entrar · Lacus CRM');
@@ -13,7 +13,7 @@ test('login mostra logo, título e rodapé de copyright', async ({ page }) => {
   expect(response?.headers()['x-content-type-options']).toBe('nosniff');
 });
 
-test('sem sessão, rotas protegidas redirecionam para /login', async ({ page }) => {
+test('without a session, protected routes redirect to /login', async ({ page }) => {
   await page.goto('/leads');
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -34,7 +34,7 @@ test('the English public pages open without a session', async ({ page }) => {
   }
 });
 
-test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMobile }) => {
+test('with the bypass, the shell renders and the footer shows', async ({ page, isMobile }) => {
   await page.goto('/api/e2e/login');
   await expect(page).toHaveURL('/');
 
@@ -61,7 +61,7 @@ test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMob
 
   if (isMobile) {
     await expect(async () => {
-      await nav.getByRole('link', { name: 'Mais' }).click(); // antes da hidratação o clique pode se perder
+      await nav.getByRole('link', { name: 'Mais' }).click(); // before hydration the click may be lost
       await expect(page).toHaveURL(/\/more$/, { timeout: 3000 });
     }).toPass();
 
@@ -75,13 +75,13 @@ test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMob
   await expect(page.getByText(copyright).locator('visible=true')).toBeVisible();
 });
 
-test('/design-system abre atrás do login e mostra a marca', async ({ page }) => {
+test('/design-system opens behind the login and shows the brand', async ({ page }) => {
   await page.goto('/api/e2e/login?next=/design-system');
   await expect(page.getByRole('heading', { name: 'Marca' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Botões' })).toBeVisible();
 });
 
-test('Configurações > Aparência leva ao Design System', async ({ page, isMobile }) => {
+test('Configurações > Aparência leads to the Design System', async ({ page, isMobile }) => {
   await page.goto('/api/e2e/login?next=/settings');
 
   const link = page
@@ -93,7 +93,7 @@ test('Configurações > Aparência leva ao Design System', async ({ page, isMobi
 
   await expect(async () => {
     if (isMobile) {
-      await link.click(); // antes da hidratação o clique pode se perder
+      await link.click(); // before hydration the click may be lost
     } else {
       await link.focus();
       await page.keyboard.press('Enter');
@@ -104,7 +104,7 @@ test('Configurações > Aparência leva ao Design System', async ({ page, isMobi
   await expect(page.getByRole('heading', { name: 'Design System', level: 1 })).toBeVisible();
 });
 
-test('login e páginas públicas sem erros de console, sem violação de CSP e sem Web Analytics local', async ({
+test('login and public pages without console errors, without a CSP violation and without local Web Analytics', async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -130,7 +130,7 @@ test('login e páginas públicas sem erros de console, sem violação de CSP e s
   for (const path of ['/login', '/privacy']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
-    // dá tempo de a hidratação e de scripts tardios rodarem antes de checar
+    // leaves time for hydration and late scripts to run before checking
     await page.waitForLoadState('networkidle');
     expect(
       await page.evaluate(
@@ -144,11 +144,11 @@ test('login e páginas públicas sem erros de console, sem violação de CSP e s
   expect(insights).toEqual([]);
 });
 
-test('navegação completa de uma página interna para uma pública não leva o caminho nem a query no referrer', async ({
+test('full navigation from an internal page to a public one carries neither the path nor the query in the referrer', async ({
   page,
 }) => {
-  // O script do Web Analytics lê `document.referrer` por conta própria (fora do `beforeSend`),
-  // então a política de referrer é o que impede que /leads/<id>?q=… chegue a um terceiro.
+  // The Web Analytics script reads `document.referrer` on its own (outside `beforeSend`),
+  // so the referrer policy is what keeps /leads/<id>?q=… from reaching a third party.
   await page.goto('/api/e2e/login');
   await page.goto('/leads?q=Padaria%20X');
   await expect(page).toHaveURL(/\/leads\?q=/);
@@ -156,7 +156,7 @@ test('navegação completa de uma página interna para uma pública não leva o 
   const origin = new URL(page.url()).origin;
 
   await page.evaluate(() => {
-    // clique num <a> comum: carga completa, como o redirect de uma sessão expirada
+    // click on a plain <a>: full load, like the redirect of an expired session
     const link = document.createElement('a');
 
     link.href = '/privacy';

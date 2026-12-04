@@ -33,7 +33,7 @@ const addReminder = (
 const item = (page: Page, title: string): Locator =>
   page.getByTestId('reminder').filter({ hasText: title });
 
-test('lembretes: adiar leva para Próximos; concluir leva para Concluídos', async ({ page }) => {
+test('reminders: postponing goes to Próximos; completing goes to Concluídos', async ({ page }) => {
   const tag = stamp();
   const lead = await seedLead(`E2E Lembrete ${tag}`);
 
@@ -44,7 +44,7 @@ test('lembretes: adiar leva para Próximos; concluir leva para Concluídos', asy
   await expect(page.getByRole('heading', { name: 'Lembretes', level: 1 })).toBeVisible();
   await expect(item(page, `Ligar ${tag}`)).toContainText('Atrasado');
 
-  // adiar: amanhã, 9h30
+  // postpone: tomorrow, 9:30
   await item(page, `Ligar ${tag}`).getByRole('button', { name: 'Adiar' }).click();
   await page.getByRole('button', { name: 'Amanhã, 9h30' }).click();
   await expect(item(page, `Ligar ${tag}`)).toHaveCount(0);
@@ -59,7 +59,7 @@ test('lembretes: adiar leva para Próximos; concluir leva para Concluídos', asy
   await page.getByRole('link', { name: 'Próximos' }).click();
   await expect(item(page, `Ligar ${tag}`)).toBeVisible();
 
-  // concluir, sem interação
+  // complete, without an interaction
   await page.getByRole('link', { name: /Atrasados/ }).click();
   await item(page, `Enviar ${tag}`).getByRole('button', { name: 'Concluir' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Concluir', exact: true }).click();
@@ -74,7 +74,7 @@ test('lembretes: adiar leva para Próximos; concluir leva para Concluídos', asy
   expect(done!.status).toBe('done');
 });
 
-test('lembretes: atalho da sessão do Claude só com link do lead', async ({ page }) => {
+test('reminders: the Claude session shortcut only with a lead link', async ({ page }) => {
   const tag = stamp();
   const withSession = await seedLead(`E2E Com sessão ${tag}`);
   const without = await seedLead(`E2E Sem sessão ${tag}`);
@@ -99,7 +99,7 @@ test('lembretes: atalho da sessão do Claude só com link do lead', async ({ pag
   await expect(link(`Sem ${tag}`, without.name)).toHaveCount(0);
 });
 
-test('concluir registrando uma interação', async ({ page }) => {
+test('completing while recording an interaction', async ({ page }) => {
   const tag = stamp();
   const lead = await seedLead(`E2E Concluir ${tag}`);
 
@@ -110,7 +110,7 @@ test('concluir registrando uma interação', async ({ page }) => {
   const dialog = page.getByRole('dialog');
 
   await dialog.getByLabel('Registrar uma interação junto').check();
-  // nota não muda etapa nem status: o teste não depende do modo de automação (confirm-effects.spec.ts cobre o diálogo)
+  // a note changes neither stage nor status: the test does not depend on the automation mode (confirm-effects.spec.ts covers the dialog)
   await dialog.getByLabel('Tipo').selectOption('note');
   await dialog.getByLabel('Resumo').fill(`Falei por telefone ${tag}`);
   await dialog.getByRole('button', { name: 'Concluir', exact: true }).click();
@@ -124,7 +124,7 @@ test('concluir registrando uma interação', async ({ page }) => {
   expect(rows[0]!.n).toBe('1');
 });
 
-test('interação Proposta no lead cria 3 lembretes e a aba mostra os atalhos de data', async ({
+test('a Proposta interaction on the lead creates 3 reminders and the tab shows the date shortcuts', async ({
   page,
 }) => {
   const tag = stamp();
@@ -145,12 +145,12 @@ test('interação Proposta no lead cria 3 lembretes e a aba mostra os atalhos de
 
   expect(rows[0]!.n).toBe('3');
 
-  // lembrete manual por atalho
+  // manual reminder by shortcut
   await page.getByLabel('Novo lembrete').fill(`Ligar ${tag}`);
   await page.getByRole('button', { name: 'Amanhã, 9h30' }).click();
   await expect(item(page, `Ligar ${tag}`)).toBeVisible();
 
-  // um inbound cancela os pendentes das regras
+  // an inbound cancels the rules' pending ones
   await page.getByRole('tab', { name: /Interações/ }).click();
   await page.getByLabel('Direção').selectOption('inbound');
   await page.getByRole('textbox', { name: 'Resumo', exact: true }).fill(`Respondeu ${tag}`);
@@ -169,7 +169,7 @@ test('interação Proposta no lead cria 3 lembretes e a aba mostra os atalhos de
     .toBe('0');
 });
 
-test('o cartão do funil mostra o próximo follow-up, em vermelho se atrasado', async ({ page }) => {
+test('the funnel card shows the next follow-up, in red if overdue', async ({ page }) => {
   const tag = stamp();
   const lead = await seedLead(`E2E Cartão ${tag}`, 'to_contact');
 
@@ -191,7 +191,9 @@ test('o cartão do funil mostra o próximo follow-up, em vermelho se atrasado', 
 test.describe('somente desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'estado global (uma conexão Google; um job por vez)');
 
-  test('invalid_grant: o banner pede para reconectar e some ao conectar', async ({ page }) => {
+  test('invalid_grant: the banner asks to reconnect and goes away on connecting', async ({
+    page,
+  }) => {
     const [existing] = await query('select id from google_connections limit 1');
 
     test.skip(!!existing, 'já existe uma conexão Google real neste banco');
@@ -216,7 +218,7 @@ test.describe('somente desktop', () => {
     }
   });
 
-  test('job de follow-ups: exige CRON_SECRET e é idempotente por ce-id', async ({ request }) => {
+  test('follow-ups job: requires CRON_SECRET and is idempotent by ce-id', async ({ request }) => {
     const url = '/api/jobs/followups';
 
     expect((await request.post(url)).status()).toBe(401);

@@ -4,11 +4,11 @@ import { Client } from 'pg';
 
 import { pointToE2eDatabase } from './env';
 
-pointToE2eDatabase(); // nunca o banco de desenvolvimento
+pointToE2eDatabase(); // never the development database
 
 /**
- * Cria um lead (e, se pedido, uma negociação aberta no fim da etapa) direto no
- * banco: rápido e sem depender da UI.
+ * Creates a lead (and, if requested, an open deal at the end of the stage)
+ * straight in the database: fast and independent of the UI.
  */
 export async function seedDeals(
   names: string[],
@@ -73,7 +73,7 @@ export async function query<T = Record<string, unknown>>(
 }
 
 /**
- * Apaga os leads de teste (a cascata leva deals, histórico e interações).
+ * Deletes the test leads (the cascade takes deals, history and interactions).
  */
 export const removeLeads = (ids: string[]): Promise<Array<Record<string, unknown>>> =>
   query('delete from leads where id = any($1::uuid[])', [ids]);

@@ -1,4 +1,4 @@
-// O dev server compila cada rota na 1ª visita (lento neste disco); aquecer antes evita timeouts nos testes.
+// The dev server compiles each route on the 1st visit (slow on this disk); warming up before avoids timeouts in the tests.
 export default async function warmup(): Promise<void> {
   const base = process.env.E2E_BASE_URL ?? 'http://localhost:3100';
   const login = await fetch(`${base}/api/e2e/login`, { redirect: 'manual' });

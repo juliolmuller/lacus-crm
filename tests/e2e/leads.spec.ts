@@ -26,7 +26,7 @@ async function createLead(page: Page, name: string, tel: string): Promise<Locato
 }
 
 async function deleteOpenLead(page: Page, name: string, fullPage = false): Promise<void> {
-  // no celular, clicar no nome abre a rota cheia /leads/[id]; no desktop, o drawer
+  // on mobile, clicking the name opens the full /leads/[id] route; on desktop, the drawer
   const drawer = fullPage ? page.getByRole('main') : page.getByRole('dialog', { name });
 
   await drawer.getByRole('button', { name: 'Excluir' }).click();
@@ -38,7 +38,7 @@ async function deleteOpenLead(page: Page, name: string, fullPage = false): Promi
   await expect(page.getByText('Lead excluído')).toBeVisible();
 }
 
-test('criar → editar → marcar Não contatar → excluir', async ({ page }) => {
+test('create → edit → mark Não contatar → delete', async ({ page }) => {
   const name = `Clínica E2E ${stamp()}`;
 
   await login(page);
@@ -49,13 +49,13 @@ test('criar → editar → marcar Não contatar → excluir', async ({ page }) =
   await expect(page.getByText('Lead criado')).toBeVisible();
   await expect(page).toHaveURL(/lead=/);
 
-  // score: site desconhecido (0) + nota 4,8 com 50 avaliações (20) = 20 + ticket do nicho
+  // score: unknown site (0) + rating 4.8 with 50 reviews (20) = 20 + the niche ticket
   const lead = page.getByRole('dialog', { name });
 
   await expect(lead.getByRole('heading', { name, level: 1 })).toBeVisible();
   await expect(lead.getByText('Reputação', { exact: false }).first()).toBeVisible();
 
-  // editar na aba Dados
+  // edit in the Dados tab
   await lead.getByRole('tab', { name: 'Dados' }).click();
   await lead.getByLabel('Próxima ação').fill('Ligar na segunda');
   await lead.getByLabel('Situação do site').selectOption('Só rede social');
@@ -65,7 +65,7 @@ test('criar → editar → marcar Não contatar → excluir', async ({ page }) =
   await expect(lead.getByText('Ligar na segunda')).toBeVisible();
   await expect(lead.getByText('Site fraco ou ausente')).toBeVisible();
 
-  // marcar Não contatar
+  // mark Não contatar
   await lead.getByRole('button', { name: 'Não contatar' }).click();
 
   const dnc = page.getByRole('dialog', { name: 'Marcar como Não contatar' });
@@ -79,7 +79,7 @@ test('criar → editar → marcar Não contatar → excluir', async ({ page }) =
   await deleteOpenLead(page, name);
 });
 
-test('origem: escolher na criação, filtrar a lista e editar no detalhe', async ({
+test('origin: choose on creation, filter the list and edit in the detail', async ({
   page,
   isMobile,
 }) => {
@@ -89,7 +89,7 @@ test('origem: escolher na criação, filtrar a lista e editar no detalhe', async
 
   const dialog = await createLead(page, name, phone());
 
-  // a origem vem preselecionada em "Prospecção (manual)" e é obrigatória
+  // the origin comes preselected as "Prospecção (manual)" and is required
   await expect(dialog.getByLabel('Origem', { exact: true })).toHaveValue('Prospecção (manual)');
   await dialog.getByLabel('Origem', { exact: true }).selectOption('Indicação de outros clientes');
   await dialog.getByRole('button', { name: 'Criar lead' }).click();
@@ -105,7 +105,7 @@ test('origem: escolher na criação, filtrar a lista e editar no detalhe', async
       .filter({ hasText: /^Indicação de outros clientes$/ }),
   ).toBeVisible();
 
-  // filtro: só o lead novo, não os de base (Prospecção manual)
+  // filter: only the new lead, not the baseline ones (Prospecção manual)
   await page.goto('/leads?origin=referral');
   await expect(page.getByTestId('lead-row').filter({ hasText: name })).toHaveCount(1);
   await expect(page.getByTestId('lead-row').filter({ hasText: 'Base ' })).toHaveCount(0);
@@ -113,7 +113,7 @@ test('origem: escolher na criação, filtrar a lista e editar no detalhe', async
   await expect(page.getByLabel('Origem', { exact: true })).toHaveValue('referral');
   await expect(page.getByLabel('Origem', { exact: true }).getByRole('option')).toHaveCount(9); // Todas + 8
 
-  // editar no detalhe, aba Dados
+  // edit in the detail, Dados tab
   await page
     .getByTestId('lead-row')
     .filter({ hasText: name })
@@ -151,7 +151,7 @@ test('detecta duplicata e oferece abrir o existente', async ({ page }) => {
   await expect(page.getByText('Lead criado')).toBeVisible();
 
   await page.goto('/leads');
-  dialog = await createLead(page, name, phone()); // mesmo nome + região, outro telefone
+  dialog = await createLead(page, name, phone()); // same name + region, another phone
   await dialog.getByRole('button', { name: 'Criar lead' }).click();
   await expect(dialog.getByText('Já existe um lead parecido.')).toBeVisible();
   await expect(dialog.getByRole('list', { name: 'Leads parecidos' })).toContainText(name);
@@ -164,7 +164,7 @@ test('detecta duplicata e oferece abrir o existente', async ({ page }) => {
   await deleteOpenLead(page, name);
 });
 
-test('tabela virtualizada, busca e edição inline persistem', async ({ page, isMobile }) => {
+test('virtualized table, search and inline edit persist', async ({ page, isMobile }) => {
   const name = `Inline E2E ${stamp()}`;
 
   await login(page);
@@ -182,7 +182,7 @@ test('tabela virtualizada, busca e edição inline persistem', async ({ page, is
 
   await expect(row).toHaveCount(1);
 
-  // antes da hidratação a edição não dispara a Server Action: repete até o banco refletir
+  // before hydration the edit does not fire the Server Action: repeats until the database reflects it
   const saves = (edit: () => Promise<unknown>, col: string, want: unknown): Promise<void> =>
     expect(async () => {
       await edit();
@@ -220,7 +220,7 @@ test('tabela virtualizada, busca e edição inline persistem', async ({ page, is
   await deleteOpenLead(page, name, isMobile);
 });
 
-test('importação mostra a simulação sem gravar e a exportação traz os 40 cabeçalhos', async ({
+test('import shows the simulation without writing and the export carries the 40 headers', async ({
   page,
 }) => {
   await login(page, '/leads/import');

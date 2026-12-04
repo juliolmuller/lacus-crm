@@ -3,7 +3,7 @@ import { config } from 'dotenv';
 config({ path: '.env.local', quiet: true });
 
 /**
- * Banco dedicado dos e2e: `<banco>_e2e`, recriado a cada execução. Nunca o de
+ * Dedicated e2e database: `<db>_e2e`, recreated on every run. Never the
  * desenvolvimento.
  */
 export function e2eDatabaseUrl(base = process.env.DATABASE_URL): string {
@@ -17,8 +17,7 @@ export function e2eDatabaseUrl(base = process.env.DATABASE_URL): string {
 }
 
 /**
- * Aponta este processo (e os workers e servidores que herdam) para o banco dos
- * e2e.
+ * Points this process (and the workers and servers that inherit it) to the e2e.
  */
 export function pointToE2eDatabase(): { DATABASE_URL: string; DATABASE_URL_UNPOOLED: string } {
   const url = e2eDatabaseUrl();

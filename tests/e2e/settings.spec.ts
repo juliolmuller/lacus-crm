@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { query } from './db';
 
-test('automação de status: salva os modos e mantém após recarregar', async ({ page }) => {
+test('status automation: saves the modes and keeps them after reloading', async ({ page }) => {
   try {
     await page.goto('/api/e2e/login?next=/settings');
 
@@ -22,7 +22,7 @@ test('automação de status: salva os modos e mantém após recarregar', async (
       await expect(outbound.getByRole('radio', { name: 'Aplicar automaticamente' })).toBeChecked({
         timeout: 1000,
       });
-    }).toPass(); // o clique só vale depois da hidratação
+    }).toPass(); // the click only counts after hydration
     await inbound.getByText('Não aplicar').click();
     await stage.getByText('Perguntar').click();
 

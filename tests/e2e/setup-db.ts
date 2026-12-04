@@ -7,16 +7,16 @@ import { e2eDatabaseUrl } from './env';
 
 /**
  * Recria `<banco>_e2e`: migra, roda o seed (etapas, settings, modelos, regras)
- * e grava só dados de fixture. O banco de desenvolvimento (com a planilha real)
- * nunca é lido nem escrito. Roda antes do servidor: `tsx tests/e2e/setup-db.ts
- * && next dev`.
+ * and writes fixture data only. The development database (with the real
+ * spreadsheet) is never read nor written. Runs before the server: `tsx
+ * tests/e2e/setup-db.ts && next dev`.
  */
 const url = e2eDatabaseUrl();
 const name = new URL(url).pathname.slice(1);
 
 if (!name.endsWith('_e2e')) throw new Error('banco e2e inválido');
 
-// conecta no banco de manutenção, não no de desenvolvimento
+// connects to the maintenance database, not the development one
 const maintenance = new URL(url);
 maintenance.pathname = '/postgres';
 const admin = new Client({ connectionString: maintenance.toString() });
@@ -40,8 +40,8 @@ const seed = spawnSync('bun', ['scripts/seed.ts'], { env, stdio: 'inherit' });
 
 if (seed.status !== 0) throw new Error('seed falhou');
 
-// fixtures mínimas: leads, 1 negociação e 2 itens de fila tiram painel, lista, funil e fila do estado vazio;
-// o resto cada teste cria e remove
+// minimal fixtures: leads, 1 deal and 2 queue items take the dashboard, list, funnel and queue out of the empty state;
+// the rest each test creates and removes
 await pool.query(`
   insert into niches (name, ticket) values ('Clínicas odontológicas', 'high'), ('Escritórios de advocacia', 'medium');
   insert into regions (state, city, neighborhood, label)

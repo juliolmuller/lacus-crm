@@ -44,7 +44,7 @@ async function openFunnel(page: Page): Promise<void> {
 }
 
 /**
- * Arrasta com o mouse do centro de `from` ao centro de `to`.
+ * Drags with the mouse from the center of `from` to the center of `to`.
  */
 async function mouseDrag(page: Page, from: Locator, to: Locator): Promise<void> {
   await from.scrollIntoViewIfNeeded();
@@ -59,7 +59,7 @@ async function mouseDrag(page: Page, from: Locator, to: Locator): Promise<void> 
   await page.mouse.up();
 }
 
-test('cartão mostra o atalho da sessão do Claude só com link http(s)', async ({ page }) => {
+test('the card shows the Claude session shortcut only with an http(s) link', async ({ page }) => {
   const s = stamp();
   const [a, b, c] = await seed(
     [`E2E Sessão A ${s}`, `E2E Sessão B ${s}`, `E2E Sessão C ${s}`],
@@ -73,7 +73,7 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
     a!.id,
   ]);
   await query('update leads set session_url = $1 where id = $2', ['javascript:alert(1)', b!.id]);
-  // o link abre outra aba: só a rota do contexto alcança o popup
+  // the link opens another tab: only the context route reaches the popup
   await page
     .context()
     .route('https://claude.ai/**', (route) =>
@@ -90,7 +90,7 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
 
   const box = (await la.boundingBox())!;
 
-  // 32 px visuais (a área de toque de 44 px vem de um pseudo-elemento); o piso do WCAG 2.5.8 é 24 px
+  // 32 visual px (the 44 px touch area comes from a pseudo-element); the WCAG 2.5.8 floor is 24 px
   expect(box.width).toBeGreaterThanOrEqual(24);
   expect(box.height).toBeGreaterThanOrEqual(24);
 
@@ -100,7 +100,7 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
   await (await popup).close();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // alcançável por teclado: o Tab sai do corpo arrastável direto para o atalho
+  // keyboard reachable: Tab leaves the draggable body straight to the shortcut
   await card(page, a!.name).focus();
   await page.keyboard.press('Tab');
   await expect(la).toBeFocused();
@@ -108,7 +108,7 @@ test('cartão mostra o atalho da sessão do Claude só com link http(s)', async 
   await expect(link(c!.name)).toHaveCount(0);
 });
 
-test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
+test('create a deal from the lead → move → win', async ({ page }) => {
   const [lead] = await seed([`E2E Funil ${stamp()}`], null);
 
   await page.goto(`/api/e2e/login?next=/leads/${lead!.id}`);
@@ -122,7 +122,7 @@ test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
   await drawer.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).not.toHaveURL(/deal=/);
 
-  // o lead saiu de "Novo/A abordar" para o status da etapa (D3) e a negociação abriu em A diagnosticar
+  // the lead left "Novo/A abordar" for the stage status (D3) and the deal opened in A diagnosticar
   await expect(cardIn(page, 'A diagnosticar', lead!.name)).toBeVisible();
 
   await moveVia(page, lead!.name, 'Em negociação');
@@ -136,7 +136,7 @@ test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
     )[0]!.contact_status,
   ).toBe('negotiating');
 
-  // Ganho exige o diálogo (valor e data)
+  // Ganho requires the dialog (value and date)
   await moveVia(page, lead!.name, 'Ganho');
 
   const dialog = page.getByRole('dialog', { name: 'Negociação ganha' });
@@ -154,7 +154,7 @@ test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
   expect(row).toEqual({ status: 'won', value: '1500.00', contact_status: 'client' });
 });
 
-test('mouse: arrastar para outra etapa persiste depois do reload', async ({ page, isMobile }) => {
+test('mouse: dragging to another stage persists after reload', async ({ page, isMobile }) => {
   test.skip(isMobile, 'o arraste com mouse é do desktop; o celular tem o teste de toque');
 
   const [a] = await seed([`E2E Mouse ${stamp()}`], 'to_contact');
@@ -168,10 +168,10 @@ test('mouse: arrastar para outra etapa persiste depois do reload', async ({ page
 
   const hist = await query('select 1 from deal_stage_history where deal_id = $1', [a!.dealId]);
 
-  expect(hist.length).toBe(1); // o seed não grava histórico; só o movimento
+  expect(hist.length).toBe(1); // the seed writes no history; only the move
 });
 
-test('teclado: Espaço pega, setas movem, Espaço solta (com anúncio em pt-BR)', async ({
+test('keyboard: Space picks up, arrows move, Space drops (with a pt-BR announcement)', async ({
   page,
   isMobile,
 }) => {
@@ -189,7 +189,7 @@ test('teclado: Espaço pega, setas movem, Espaço solta (com anúncio em pt-BR)'
   await expect(
     page.getByRole('status').filter({ hasText: new RegExp(`artão ${a!.name}`) }),
   ).toBeAttached();
-  await page.waitForTimeout(300); // o dnd-kit mede as colunas depois de pegar
+  await page.waitForTimeout(300); // dnd-kit measures the columns after picking up
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(500);
   await page.keyboard.press('Space');
@@ -206,7 +206,7 @@ test('teclado: Espaço pega, setas movem, Espaço solta (com anúncio em pt-BR)'
   await expect(page.getByRole('button', { name: new RegExp(`^${a!.name}`) })).toBeVisible();
 });
 
-test('toque (Pixel 7): long-press de 250 ms reordena e a ordem sobrevive ao reload', async ({
+test('touch (Pixel 7): a 250 ms long press reorders and the order survives the reload', async ({
   page,
   isMobile,
 }) => {
@@ -249,7 +249,7 @@ test('toque (Pixel 7): long-press de 250 ms reordena e a ordem sobrevive ao relo
       (await names(list)).filter((n) => n?.includes(tag)).map((n) => n!.match(/Toque (\w)/)![1]),
     )
     .toEqual(['C', 'A', 'B']);
-  await page.waitForTimeout(500); // a ação grava depois do soltar
+  await page.waitForTimeout(500); // the action writes after the drop
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Etapas' })
@@ -317,7 +317,7 @@ test('postponed deals are hidden by default, shown by the switch, and keep the p
   await expect(card(page, a!.name)).toHaveCount(0);
 });
 
-test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) => {
+test('a simulated server error undoes the move and warns', async ({ page }) => {
   const [a] = await seed([`E2E Erro ${stamp()}`], 'to_diagnose');
 
   await openFunnel(page);
@@ -334,9 +334,7 @@ test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) =>
   await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
 });
 
-test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento', async ({
-  page,
-}) => {
+test('Perdido with "Não contatar" flags the lead and Desfazer reverts a move', async ({ page }) => {
   const [a, b] = await seed([`E2E Perda ${stamp()}`, `E2E Volta ${stamp()}`], 'to_diagnose');
 
   await openFunnel(page);
@@ -359,7 +357,7 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
         )[0]!.do_not_contact,
     )
     .toBe(true);
-  // espera o refresh do Perdido: ele chegando com o menu do outro cartão aberto o fecha
+  // wait for the Perdido refresh: it arriving with the other card's menu open closes it
   await expect(cardIn(page, 'Perdido', a!.name)).toBeVisible();
 
   await moveVia(page, b!.name, 'A abordar');
@@ -367,13 +365,13 @@ test('Perdido com "Não contatar" marca o lead e Desfazer reverte um movimento',
   await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
   await expect(cardIn(page, 'A diagnosticar', b!.name)).toBeVisible();
   await expect(cardIn(page, 'A abordar', b!.name)).toHaveCount(0);
-  // o Desfazer foi clicado com o mouse: o foco estava no toast e não é puxado para o cartão
-  await page.waitForLoadState('networkidle'); // o refresh do persist já terminou: uma asserção negativa não pode passar cedo demais
+  // Desfazer was clicked with the mouse: the focus was on the toast and is not pulled to the card
+  await page.waitForLoadState('networkidle'); // the persist refresh has already finished: a negative assertion cannot pass too early
   await expect(moveBtn(page, 'A diagnosticar', b!.name)).not.toBeFocused();
   await expect(card(page, b!.name)).not.toBeFocused();
 });
 
-test('teclado: mover pelo menu deixa o foco no cartão na coluna nova', async ({
+test('keyboard: moving through the menu leaves the focus on the card in the new column', async ({
   page,
   isMobile,
 }) => {
@@ -394,7 +392,7 @@ test('teclado: mover pelo menu deixa o foco no cartão na coluna nova', async ({
   await expect(moveBtn(page, 'Abordado', a!.name)).toBeFocused();
   await expect(page.locator('body')).not.toBeFocused();
 
-  // o menu segue a coluna em que o cartão está, mesmo antes de o servidor responder
+  // the menu follows the column the card is in, even before the server answers
   await page.keyboard.press('Enter');
 
   const labels = await menu.getByRole('menuitem').allTextContents();
@@ -403,7 +401,7 @@ test('teclado: mover pelo menu deixa o foco no cartão na coluna nova', async ({
   expect(labels).not.toContain('Abordado');
 });
 
-test('Ganho/Perdido pelo menu: cancelar e confirmar devolvem o foco ao cartão', async ({
+test('Ganho/Perdido through the menu: canceling and confirming give the focus back to the card', async ({
   page,
 }) => {
   const [a] = await seed([`E2E FocoGanho ${stamp()}`], 'to_diagnose');
@@ -426,7 +424,7 @@ test('Ganho/Perdido pelo menu: cancelar e confirmar devolvem o foco ao cartão',
   await expect(moveBtn(page, 'Ganho', a!.name)).toBeFocused();
 });
 
-test('teclado: o menu "Mover para…" abre, navega e fecha devolvendo o foco', async ({
+test('keyboard: the "Mover para…" menu opens, navigates and closes giving the focus back', async ({
   page,
   isMobile,
 }) => {
@@ -462,7 +460,7 @@ test('teclado: o menu "Mover para…" abre, navega e fecha devolvendo o foco', a
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
 
-  // Tab fecha o menu e segue a partir do botão, sem jogar o foco para fora da página
+  // Tab closes the menu and goes on from the button, without throwing the focus out of the page
   await page.keyboard.press('Enter');
   await expect(menu).toBeVisible();
   await page.keyboard.press('Tab');
@@ -477,7 +475,7 @@ test('teclado: o menu "Mover para…" abre, navega e fecha devolvendo o foco', a
   await expect(page.getByText(/movida para /)).toBeVisible();
 });
 
-test('o botão de mover não abre o detalhe nem arrasta', async ({ page }) => {
+test('the move button neither opens the detail nor drags', async ({ page }) => {
   const [a] = await seed([`E2E Sem Detalhe ${stamp()}`], 'to_diagnose');
 
   await openFunnel(page);
@@ -493,7 +491,7 @@ test('o botão de mover não abre o detalhe nem arrasta', async ({ page }) => {
   await expect(page).not.toHaveURL(/deal=/);
 });
 
-test('o menu cabe na janela e não é cortado pela coluna', async ({ page }) => {
+test('the menu fits the window and is not clipped by the column', async ({ page }) => {
   const [a] = await seed([`E2E Janela ${stamp()}`], 'to_diagnose');
 
   await openFunnel(page);
@@ -514,7 +512,8 @@ test('o menu cabe na janela e não é cortado pela coluna', async ({ page }) => 
 });
 
 /**
- * Simula sair da aba e voltar: visibilitychange (oculta → visível) e focus.
+ * Simulates leaving the tab and coming back: visibilitychange (hidden →
+ * visible) and focus.
  */
 async function refocus(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -531,16 +530,16 @@ async function refocus(page: Page): Promise<void> {
 }
 
 /**
- * Tempo para um refresh indevido aparecer antes de uma asserção negativa ("nada
- * mudou"): só protege essas asserções, não sincroniza nada.
+ * Time for an unwanted refresh to show up before a negative assertion ("nothing
+ * changed"): it only protects those assertions, it synchronizes nothing.
  */
 const QUIET_MS = 1000;
 
 const rename = (id: string, name: string): Promise<unknown> =>
   query('update leads set name = $1 where id = $2', [name, id]);
 
-test.describe('atualização ao voltar para a aba', () => {
-  test('mostra o que mudou fora da página, sem interação', async ({ page }) => {
+test.describe('refresh on returning to the tab', () => {
+  test('shows what changed outside the page, without interaction', async ({ page }) => {
     const s = stamp();
     const [a, b] = await seed([`E2E Foco A ${s}`, `E2E Foco B ${s}`], 'to_diagnose');
 
@@ -552,8 +551,8 @@ test.describe('atualização ao voltar para a aba', () => {
       `update deals set stage_id = (select id from deal_stages where key = 'to_contact') where id = $1`,
       [b!.dealId],
     );
-    // o SSR já mostra os cartões antes da hidratação: um sinal que sai cedo demais se perde
-    // (ninguém escutava ainda), então repete até o hook responder
+    // SSR already shows the cards before hydration: a signal sent too early is lost
+    // (nobody was listening yet), so it repeats until the hook answers
     await expect(async () => {
       await refocus(page);
       await expect(card(page, `E2E Foco Novo ${s}`)).toBeVisible({ timeout: 2000 });
@@ -561,7 +560,7 @@ test.describe('atualização ao voltar para a aba', () => {
     await expect(cardIn(page, 'A abordar', b!.name)).toBeVisible();
   });
 
-  test('não atualiza durante um arrasto e atualiza ao soltar', async ({ page, isMobile }) => {
+  test('does not refresh during a drag and refreshes on drop', async ({ page, isMobile }) => {
     test.skip(isMobile, 'arrasto com mouse só no desktop');
 
     const s = stamp();
@@ -583,7 +582,7 @@ test.describe('atualização ao voltar para a aba', () => {
     await expect(card(page, `E2E Arrasto Novo ${s}`)).toBeVisible();
   });
 
-  test('não atualiza com o diálogo de Ganho aberto e atualiza ao fechar', async ({ page }) => {
+  test('does not refresh with the Ganho dialog open and refreshes on close', async ({ page }) => {
     const s = stamp();
     const [a, b] = await seed([`E2E Dialogo A ${s}`, `E2E Dialogo B ${s}`], 'to_diagnose');
 
@@ -603,7 +602,7 @@ test.describe('atualização ao voltar para a aba', () => {
     await expect(card(page, `E2E Dialogo Novo ${s}`)).toBeVisible();
   });
 
-  test('com o drawer aberto, o texto digitado é mantido', async ({ page }) => {
+  test('with the drawer open, the typed text is kept', async ({ page }) => {
     const s = stamp();
     const [a, b] = await seed([`E2E Drawer A ${s}`, `E2E Drawer B ${s}`], 'to_diagnose');
 
@@ -625,7 +624,7 @@ test.describe('atualização ao voltar para a aba', () => {
     await expect(card(page, `E2E Drawer Novo ${s}`)).toBeVisible();
   });
 
-  test('mobile: mantém a etapa atual depois de atualizar', async ({ page, isMobile }) => {
+  test('mobile: keeps the current stage after refreshing', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'só no mobile');
 
     const s = stamp();
@@ -657,7 +656,7 @@ test.describe('atualização ao voltar para a aba', () => {
   });
 });
 
-test.describe('adiar negociação', () => {
+test.describe('postpone deal', () => {
   const today = (): string =>
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
