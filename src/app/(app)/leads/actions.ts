@@ -36,7 +36,7 @@ const toRow = (fd: FormData): Record<string, string> =>
   >;
 
 /**
- * Próxima página da tabela (mesmos filtros da URL).
+ * Next page of the table (same filters as the URL).
  */
 export async function loadMoreLeads(qs: string, cursor: string): ReturnType<typeof listLeads> {
   await requireOwner();
@@ -51,7 +51,7 @@ const inlineSchema = z.discriminatedUnion('field', [
 ]);
 
 /**
- * Edição inline: Status, Próxima ação e Prioridade.
+ * Inline edit: Status, Next action and Priority.
  */
 export async function updateInline(id: string, input: unknown): Promise<Result> {
   await requireOwner();
@@ -121,7 +121,7 @@ export async function createLeadAction(
 }
 
 /**
- * Aba Dados: grava só o que mudou.
+ * Data tab: writes only what changed.
  */
 export async function updateLeadAction(id: string, fd: FormData): Promise<Result> {
   await requireOwner();
@@ -211,8 +211,8 @@ export async function deleteLeadAction(id: string, typedName: string): Promise<R
 }
 
 /**
- * "Registrar como abordado?": outbound por WhatsApp, com o modelo e o texto
- * usados (se houve).
+ * "Registrar como abordado?": outbound via WhatsApp, with the template and text
+ * used (if any).
  */
 export async function registerApproachAction(
   id: string,

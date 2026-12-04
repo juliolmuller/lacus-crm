@@ -5,8 +5,8 @@ import { isE2EBypassActive } from '@/lib/auth/bypass';
 export const runtime = 'nodejs';
 
 /**
- * Login para testes E2E. Responde 404 em qualquer ambiente fora de
- * E2E_AUTH_BYPASS=1 sem produção/Vercel.
+ * Login for E2E tests. Responds 404 in any environment outside
+ * E2E_AUTH_BYPASS=1 without production/Vercel.
  */
 export async function GET(request: Request): Promise<NextResponse<unknown>> {
   if (!isE2EBypassActive()) return new NextResponse(null, { status: 404 });

@@ -10,7 +10,7 @@ import { getLeadDetail } from '@/lib/services/lead-detail';
 export const metadata: Metadata = { title: 'Lead' };
 
 /**
- * Rota cheia do lead (usada no celular; no desktop o mesmo conteúdo abre no
+ * Full lead route (used on mobile; on desktop the same content opens in the
  * drawer).
  */
 export default async function Page({

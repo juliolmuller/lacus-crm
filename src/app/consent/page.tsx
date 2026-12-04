@@ -19,8 +19,8 @@ const SCOPE_TEXT: Record<string, string> = {
 type SearchParams = Promise<{ client_id?: string; scope?: string }>;
 
 /**
- * Tela de consentimento do OAuth do MCP (PLAN D1): só o dono (requireOwner)
- * chega até aqui.
+ * MCP OAuth consent screen (PLAN D1): only the owner (requireOwner) gets this
+ * far.
  */
 export default async function ConsentPage({
   searchParams,

@@ -1,6 +1,6 @@
 /**
- * Só avisa, nunca migra nem bloqueia: o banco de desenvolvimento é do
- * desenvolvedor.
+ * Only warns, never migrates nor blocks: the development database belongs to
+ * the desenvolvedor.
  */
 async function warnIfMigrationsPending(): Promise<void> {
   const m = await import('./lib/db/migrations');
@@ -16,9 +16,9 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { getEnv } = await import('./lib/env');
 
-    getEnv(); // falha cedo, com mensagem clara, se faltar variável
+    getEnv(); // fails early, with a clear message, if a variable is missing
 
-    // Cobre `bun run dev` e `bunx next dev` (Playwright). Sem await: não atrasa a subida do servidor.
+    // Covers `bun run dev` and `bunx next dev` (Playwright). No await: does not delay the server start.
     if (process.env.NODE_ENV === 'development') warnIfMigrationsPending().catch(() => {});
   }
 }

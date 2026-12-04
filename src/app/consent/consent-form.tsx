@@ -24,7 +24,7 @@ export function ConsentForm({ scope }: { scope: string }): React.JSX.Element {
       return;
     }
 
-    window.location.href = data.url; // redirect em tela cheia, também no app instalado
+    window.location.href = data.url; // full-screen redirect, also in the installed app
   }
 
   return (

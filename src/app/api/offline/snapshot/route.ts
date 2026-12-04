@@ -5,8 +5,8 @@ import { offlineSnapshot } from '@/lib/services/offline';
 export const dynamic = 'force-dynamic';
 
 /**
- * JSON mínimo para o modo offline. `no-store` no HTTP: só o cache do service
- * worker guarda isto.
+ * Minimal JSON for offline mode. `no-store` over HTTP: only the service worker
+ * guarda isto.
  */
 export async function GET(): Promise<Response> {
   try {

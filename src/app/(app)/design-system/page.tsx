@@ -119,8 +119,8 @@ const Section = ({
 );
 
 /**
- * Mostra o conteúdo nos dois temas lado a lado (data-theme local, sem depender
- * do tema ativo).
+ * Shows the content in both themes side by side (local data-theme, without
+ * depending on the active theme).
  */
 const BothThemes = ({ children }: { children: ReactNode }): React.JSX.Element => (
   <div className="grid gap-4 md:grid-cols-2">

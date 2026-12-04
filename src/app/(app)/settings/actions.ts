@@ -200,7 +200,7 @@ const tokenInput = z.object({
 });
 
 /**
- * Devolve o token completo só desta vez; no banco fica apenas o hash.
+ * Returns the full token this once only; only the hash stays in the database.
  */
 export async function createTokenAction(input: unknown): Promise<Result<{ token: string }>> {
   await requireOwner();
@@ -276,7 +276,7 @@ export async function saveScoreAction(input: unknown): Promise<Result> {
 }
 
 /**
- * Recalcula o score de todos os leads (lotes de 500 por transação).
+ * Recomputes the score of all leads (batches of 500 per transaction).
  */
 export async function recomputeScoresAction(): Promise<Result<{ changed: number }>> {
   await requireOwner();

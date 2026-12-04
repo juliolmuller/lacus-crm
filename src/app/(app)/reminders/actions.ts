@@ -23,7 +23,7 @@ import { interactionEffectsFor, rememberInteractionMode } from '@/lib/services/s
 import { interactionDecision } from '@/lib/validation/settings';
 
 const uuid = z.string().uuid();
-// "2026-11-20T09:30" (datetime-local) é sempre horário de São Paulo
+// "2026-11-20T09:30" (datetime-local) is always São Paulo time
 const localDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Data e hora inválidas');
 const when = z.union([z.enum(snoozePresets), z.object({ at: localDateTime })]);
 type When = z.infer<typeof when>;
@@ -182,7 +182,7 @@ export async function cancelReminderAction(id: string): Promise<Result> {
 }
 
 /**
- * Sugestão depois do 3º follow-up sem resposta (SPEC 11).
+ * Suggestion after the 3rd follow-up without a reply (SPEC 11).
  */
 export async function markNoResponseAction(leadId: string): Promise<Result> {
   await requireOwner();
@@ -197,7 +197,7 @@ export async function markNoResponseAction(leadId: string): Promise<Result> {
 }
 
 /**
- * "Tentar de novo" do status de sincronização: roda o outbox na hora.
+ * "Tentar de novo" for the sync status: runs the outbox right away.
  */
 export async function syncNowAction(): Promise<Result<{ errors: number; synced: number }>> {
   await requireOwner();

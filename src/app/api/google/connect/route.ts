@@ -9,7 +9,7 @@ import { googleAvailable, googleConfigured, startAuth } from '@/lib/google/oauth
 export const dynamic = 'force-dynamic';
 
 /**
- * Inicia o OAuth: `state` e verificador PKCE em cookies httpOnly de 10 min.
+ * Starts the OAuth: `state` and PKCE verifier in 10 min httpOnly cookies.
  */
 export async function GET(): Promise<void> {
   await requireOwner();

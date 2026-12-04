@@ -17,7 +17,7 @@ export function LoginButton({ disabled }: { disabled?: boolean }): React.JSX.Ele
       onClick={async () => {
         setLoading(true);
 
-        // redirect em tela cheia (nunca popup), também no app instalado
+        // full-screen redirect (never a popup), also in the installed app
         const { error } = await authClient.signIn.social({
           provider: 'vercel',
           callbackURL: '/',

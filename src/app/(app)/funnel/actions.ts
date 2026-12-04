@@ -38,8 +38,8 @@ const money = (s: string): null | string => (s.trim() ? parseNumber(s).toFixed(2
 const uuid = z.string().uuid();
 
 /**
- * Erros de parse de data/número (mensagem já em pt-BR) vão para o usuário; o
- * resto, para o log.
+ * Date/number parse errors (message already in pt-BR) go to the user; the rest
+ * goes to the log.
  */
 const formError = (e: unknown): { error: string; ok: false } =>
   e instanceof Error && /inválid|inexistente/.test(e.message)
@@ -89,9 +89,9 @@ const stageStatusSchema = z.object({
 });
 
 /**
- * Resposta do diálogo do modo `ask` ao mover uma negociação: aplica (ou não) o
- * status da etapa ao lead e, com "não mostrar novamente", grava o modo, tudo na
- * mesma transação.
+ * Response of the `ask` mode dialog when moving a deal: applies (or not) the
+ * stage status to the lead and, with "não mostrar novamente", writes the mode,
+ * all in the same transaction.
  */
 export async function applyStageLeadStatusAction(
   input: unknown,
@@ -236,8 +236,8 @@ const interactionSchema = z.object({
 const previewSchema = interactionSchema.pick({ leadId: true, type: true, direction: true });
 
 /**
- * Mudanças que o modo `ask` pede para confirmar antes de registrar (null = sem
- * diálogo). Só lê.
+ * Changes that the `ask` mode asks to confirm before recording (null = no
+ * dialog). Read only.
  */
 export async function previewInteractionAction(
   input: unknown,
@@ -256,7 +256,7 @@ export async function previewInteractionAction(
 }
 
 /**
- * Criação rápida de interação (drawer do lead e da negociação).
+ * Quick interaction creation (lead and deal drawer).
  */
 export async function logInteractionAction(input: unknown): Promise<Result<{ reminders: number }>> {
   await requireOwner();

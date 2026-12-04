@@ -6,8 +6,8 @@ import { exportLeadsCsv } from '@/lib/services/export';
 export const dynamic = 'force-dynamic';
 
 /**
- * CSV dos leads (40 cabeçalhos, BOM) com os filtros da tela. `?sep=,` troca o
- * `;` padrão.
+ * CSV of the leads (40 headers, BOM) with the screen filters. `?sep=,` replaces
+ * the default `;`.
  */
 export async function GET(req: Request): Promise<Response> {
   try {
