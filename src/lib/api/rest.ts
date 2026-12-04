@@ -58,7 +58,7 @@ export const routes: Route[] = [
   {
     method: 'GET',
     path: '/leads',
-    summary: 'Busca leads (até 50 por página, com cursor)',
+    summary: 'Searches leads (up to 50 per page, with a cursor)',
     scopes: ['read'],
     op: searchLeads,
     input: ({ query: q }) => ({
@@ -75,7 +75,7 @@ export const routes: Route[] = [
   {
     method: 'POST',
     path: '/leads/upsert',
-    summary: 'Cria ou atualiza leads da prospecção (idempotente por runId)',
+    summary: 'Creates or updates leads from prospecting (idempotent by runId)',
     scopes: ['write', 'prospecting'],
     op: upsertLeadsOp,
     input: ({ body }) => body,
@@ -83,7 +83,7 @@ export const routes: Route[] = [
   {
     method: 'GET',
     path: '/leads/:id',
-    summary: 'Lead completo com negociação, interações e lembretes',
+    summary: 'Full lead with deal, interactions and reminders',
     scopes: ['read'],
     op: getLeadFull,
     input: ({ params }) => ({ id: params.id }),
@@ -100,7 +100,7 @@ export const routes: Route[] = [
     method: 'POST',
     path: '/leads/:id/interactions',
     summary:
-      'Registra uma interação (sem mover negociação nem status, salvo advance_deal/sync_lead_status)',
+      'Logs an interaction (does not move the deal or the status, unless advance_deal/sync_lead_status)',
     scopes: ['write'],
     op: logInteractionOp,
     input: ({ params, body }) => ({ ...obj(body), leadId: params.id }),
@@ -108,7 +108,7 @@ export const routes: Route[] = [
   {
     method: 'POST',
     path: '/queue/claim',
-    summary: 'Pega o próximo item da fila (lease de 30 min)',
+    summary: 'Claims the next queue item (30 min lease)',
     scopes: ['prospecting'],
     op: queueClaimNext,
     input: ({ body }) => body,
@@ -132,7 +132,7 @@ export const routes: Route[] = [
   {
     method: 'POST',
     path: '/api-usage',
-    summary: 'Registra o uso da API (único por runId)',
+    summary: 'Logs API usage (unique per runId)',
     scopes: ['prospecting'],
     op: apiUsageLog,
     input: ({ body }) => body,
@@ -152,7 +152,7 @@ export const routes: Route[] = [
   {
     method: 'POST',
     path: '/jobs/followups',
-    summary: 'Dispara o job de follow-ups (cabeçalho X-Run-Id torna a chamada idempotente)',
+    summary: 'Triggers the follow-ups job (the X-Run-Id header makes the call idempotent)',
     scopes: ['write'],
     run: ({ req }) =>
       runFollowupsJob(getDb(), syncContext(), { executionId: req.headers.get('x-run-id') }),
@@ -170,17 +170,17 @@ export async function authenticate(req: Request, need: Scope[]): Promise<Verifie
   const bearer = /^Bearer\s+(\S.*)$/i.exec(req.headers.get('authorization') ?? '')?.[1];
 
   if (!bearer || !looksLikePat(bearer))
-    throw new ApiError('unauthorized', 'Token ausente ou inválido');
+    throw new ApiError('unauthorized', 'Missing or invalid token');
 
   const v = await verifyToken(getDb(), bearer);
 
-  if (!v.ok) throw new ApiError('unauthorized', 'Token inválido, revogado ou expirado');
+  if (!v.ok) throw new ApiError('unauthorized', 'Invalid, revoked or expired token');
 
   if (!withinRateLimit(v.token.id))
-    throw new ApiError('rate_limited', 'Limite de 120 requisições por minuto');
+    throw new ApiError('rate_limited', 'Limit of 120 requests per minute');
 
   if (!allows(v.token.scopes, need))
-    throw new ApiError('forbidden', `Escopo necessário: ${need.join(' ou ')}`);
+    throw new ApiError('forbidden', `Required scope: ${need.join(' or ')}`);
 
   return v.token;
 }
@@ -203,9 +203,9 @@ export async function handleRest(req: Request, path: string): Promise<Response> 
     }
 
     if (!hit) {
-      if (pathMatched) throw new ApiError('validation_error', 'Método não permitido');
+      if (pathMatched) throw new ApiError('validation_error', 'Method not allowed');
 
-      throw new ApiError('not_found', 'Rota não encontrada');
+      throw new ApiError('not_found', 'Route not found');
     }
 
     const token = await authenticate(req, hit.r.scopes);
@@ -283,7 +283,7 @@ export function openApi(baseUrl: string) {
       },
       responses: {
         Error: {
-          description: 'Erro',
+          description: 'Error',
           content: {
             'application/json': {
               schema: {

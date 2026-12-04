@@ -13,9 +13,11 @@ export const dealValueInput = z
   .nullable()
   .refine((v) => v === null || DEAL_VALUE_PATTERN.test(typeof v === 'number' ? String(v) : v), {
     message:
-      'Valor em reais com ponto decimal e sem separador de milhar (ex.: 1500.00), ou null para limpar.',
+      'Amount in BRL with a dot as decimal separator and no thousands separator (e.g. 1500.00), or null to clear it.',
   })
-  .describe('Valor em reais, ponto decimal, sem separador de milhar (ex.: 1500.50); null limpa');
+  .describe(
+    'Amount in BRL, dot as decimal separator, no thousands separator (e.g. 1500.50); null clears it',
+  );
 
 /**
  * Normalizes a validated deal amount to the 2-decimal string stored in

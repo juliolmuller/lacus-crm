@@ -12,12 +12,12 @@ export const leadInput = z.object({
   id: z.uuid().optional(),
   name: text.max(200),
   nicheName: text.max(100),
-  regionLabel: text.max(200).describe('"PR - Curitiba - Xaxim" ou "Xaxim, Curitiba/PR"'),
+  regionLabel: text.max(200).describe('"PR - Curitiba - Xaxim" or "Xaxim, Curitiba/PR"'),
   // placeId and mapsUrl have no correction tool: rejects provisional values on input (there was once a "PLACEHOLDER")
   placeId: text
     .max(300)
     .refine((v) => !/placeholder|provis|^(?:tbd|todo|n\/?a|null|undefined|x+)$/i.test(v), {
-      message: 'placeId deve ser o `id` real da Places API, sem valores provisórios',
+      message: 'placeId must be the real Places API `id`, not a placeholder value',
     })
     .optional(),
   phone: text.max(50).optional(),
@@ -41,7 +41,7 @@ export const leadInput = z.object({
   origin: z
     .enum(leadOrigins)
     .optional()
-    .describe('Origem do lead; só vale na criação. Padrão: prospecting_automatic'),
+    .describe('Lead origin; only applies on creation. Default: prospecting_automatic'),
 });
 export type LeadInput = z.infer<typeof leadInput>;
 

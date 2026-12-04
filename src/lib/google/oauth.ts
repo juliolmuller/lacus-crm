@@ -33,7 +33,7 @@ export const redirectUri = (): string => `${getEnv().NEXT_PUBLIC_APP_URL}/api/go
 function client(): OAuth2Client {
   const e = getEnv();
 
-  if (!e.GOOGLE_CLIENT_ID || !e.GOOGLE_CLIENT_SECRET) throw new Error('Google não configurado');
+  if (!e.GOOGLE_CLIENT_ID || !e.GOOGLE_CLIENT_SECRET) throw new Error('Google is not configured');
 
   return new OAuth2Client({
     clientId: e.GOOGLE_CLIENT_ID,
@@ -75,7 +75,7 @@ export async function finishAuth(code: string, verifier: string): Promise<Google
 
   if (!tokens.refresh_token || !tokens.access_token || !tokens.id_token)
     throw new Error(
-      'O Google não devolveu o refresh token. Revogue o acesso em myaccount.google.com/permissions e conecte de novo.',
+      'Google did not return a refresh token. Revoke access at myaccount.google.com/permissions and connect again.',
     );
 
   const ticket = await c.verifyIdToken({

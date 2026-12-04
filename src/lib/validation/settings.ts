@@ -90,7 +90,7 @@ export class SettingError extends Error {
     public key: SettingKey,
     public issues: z.ZodError['issues'],
   ) {
-    super(`Configuração inválida no banco: ${key}`);
+    super(`Invalid setting in the database: ${key}`);
   }
 }
 

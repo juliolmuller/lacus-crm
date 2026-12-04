@@ -122,7 +122,7 @@ describe('checkMigrationStatus', () => {
   it('without a URL, it warns instead of throwing', async () => {
     expect(await checkMigrationStatus(undefined)).toEqual({
       kind: 'unreachable',
-      reason: 'DATABASE_URL não definida',
+      reason: 'DATABASE_URL is not set',
     });
   });
 

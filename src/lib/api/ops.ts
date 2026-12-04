@@ -83,7 +83,7 @@ const id = z.uuid();
  */
 const when = z.iso.datetime({ offset: true });
 const limit = z.number().int().min(1).max(50).default(50);
-const cursor = z.string().optional().describe('`nextCursor` da página anterior');
+const cursor = z.string().optional().describe('`nextCursor` from the previous page');
 
 /**
  * Offset cursor for already loaded lists (reminders, niches, regions).
@@ -102,7 +102,7 @@ const page = <T>(
 };
 
 const found = <T>(v: null | T | undefined, what = 'Lead'): T => {
-  if (!v) throw new ApiError('not_found', `${what} não encontrado`);
+  if (!v) throw new ApiError('not_found', `${what} not found`);
 
   return v;
 };
@@ -111,7 +111,7 @@ const found = <T>(v: null | T | undefined, what = 'Lead'): T => {
 export const searchLeads = op({
   name: 'crm_search_leads',
   description:
-    'Busca leads por texto, status, nicho, região, score, negociação aberta, origem, prioridade (Top leads) ou link de sessão (até 50, com cursor). Cada item traz origem, prioridade e sessionUrl.',
+    'Searches leads by text, status, niche, region, score, open deal, origin, priority (Top leads) or session link (up to 50, with a cursor). Each item carries origin, priority and sessionUrl.',
   scopes: ['read'],
   input: z.object({
     query: z.string().optional(),
@@ -120,19 +120,19 @@ export const searchLeads = op({
     regionLabel: z.string().optional(),
     minScore: z.number().int().optional(),
     hasOpenDeal: z.boolean().optional(),
-    origin: z.enum(leadOrigins).optional().describe('Só leads com esta origem'),
+    origin: z.enum(leadOrigins).optional().describe('Only leads with this origin'),
     hasPriority: z
       .boolean()
       .optional()
-      .describe('true: só leads da lista "Top leads" (com prioridade)'),
+      .describe('true: only leads from the "Top leads" list (with a priority)'),
     hasSessionUrl: z
       .boolean()
       .optional()
-      .describe('false: só leads sem link de sessão (ainda não diagnosticados)'),
+      .describe('false: only leads without a session link (not diagnosed yet)'),
     sort: z
       .enum(['score', 'priority'])
       .default('score')
-      .describe('score: maior primeiro; priority: menor primeiro (use com hasPriority: true)'),
+      .describe('score: highest first; priority: lowest first (use with hasPriority: true)'),
     limit,
     cursor,
   }),
@@ -177,12 +177,12 @@ export const searchLeads = op({
 export const getLeadFull = op({
   name: 'crm_get_lead',
   description:
-    'Lead completo, negociação aberta, 20 últimas interações e lembretes abertos. Informe `id` ou `placeId`.',
+    'Full lead, open deal, last 20 interactions and open reminders. Provide `id` or `placeId`.',
   scopes: ['read'],
   input: z
     .object({ id: id.optional(), placeId: z.string().optional() })
     .refine((v) => v.id || v.placeId, {
-      message: 'Informe id ou placeId',
+      message: 'Provide id or placeId',
     }),
   async run(a, { db }) {
     const leadId =
@@ -222,7 +222,7 @@ export const getLeadFull = op({
 
 export const listRemindersOp = op({
   name: 'crm_list_reminders',
-  description: 'Lembretes abertos: atrasados, de hoje ou dos próximos 7 dias.',
+  description: 'Open reminders: overdue, due today or in the next 7 days.',
   scopes: ['read'],
   input: z.object({ range: z.enum(['overdue', 'today', 'next7']), limit, cursor }),
   async run(a, { db }) {
@@ -256,7 +256,7 @@ export const listRemindersOp = op({
 export const renderMessage = op({
   name: 'crm_render_message',
   description:
-    'Renderiza um modelo de mensagem para o lead e devolve o texto e o link do WhatsApp. Nunca envia.',
+    'Renders a message template for the lead and returns the text and the WhatsApp link. Never sends anything.',
   scopes: ['read'],
   input: z.object({ leadId: id, templateKey: z.string() }),
   async run(a, { db }) {
@@ -266,7 +266,7 @@ export const renderMessage = op({
       .from(messageTemplates)
       .where(eq(messageTemplates.key, a.templateKey));
 
-    found(tpl, 'Modelo');
+    found(tpl, 'Template');
 
     const profile = await getSetting(db, 'owner_profile');
     const m = renderTemplate(
@@ -286,17 +286,17 @@ export const renderMessage = op({
 export const dashboardSummary = op({
   name: 'crm_dashboard_summary',
   description:
-    'KPIs, follow-ups, funil, distribuições, prospecção e alertas do painel. Período: 7, 30 ou 90 dias, ou "all" (padrão 30). Negociações adiadas ficam de fora dos números de negociações abertas (KPIs, funil e follow-ups ligados a elas), a menos que include_snoozed seja true.',
+    'Dashboard KPIs, follow-ups, funnel, distributions, prospecting and alerts. Period: 7, 30 or 90 days, or "all" (default 30). Snoozed deals are left out of the open-deal numbers (KPIs, funnel and the follow-ups tied to them) unless include_snoozed is true.',
   scopes: ['read'],
   input: z.object({
     period: z
       .union([z.literal(7), z.literal(30), z.literal(90), z.enum(['7', '30', '90', 'all'])])
       .default(30)
-      .describe('Dias (7, 30 ou 90) ou "all"; padrão 30'),
+      .describe('Days (7, 30 or 90) or "all"; default 30'),
     include_snoozed: z
       .boolean()
       .default(false)
-      .describe('true: conta também as negociações adiadas (padrão false)'),
+      .describe('true: also counts the snoozed deals (default false)'),
   }),
   run: (a, { db }) =>
     getDashboard(db, { period: toPeriod(a.period), includeSnoozed: a.include_snoozed }),
@@ -304,7 +304,7 @@ export const dashboardSummary = op({
 
 export const nichesList = op({
   name: 'niches_list',
-  description: 'Nichos cadastrados (com os dados usados no score).',
+  description: 'Registered niches (with the data used in the score).',
   scopes: ['read', 'prospecting'],
   prospecting: true,
   input: z.object({ cursor, limit }),
@@ -317,7 +317,7 @@ export const nichesList = op({
 
 export const regionsList = op({
   name: 'regions_list',
-  description: 'Regiões cadastradas (label "UF - Cidade - Bairro").',
+  description: 'Registered regions (label "UF - City - Neighborhood").',
   scopes: ['read', 'prospecting'],
   prospecting: true,
   input: z.object({ cursor, limit }),
@@ -392,7 +392,7 @@ const leadValues = (p: z.infer<typeof patch>): LeadValues => ({
 export const updateLeadOp = op({
   name: 'crm_update_lead',
   description:
-    'Atualiza campos permitidos do lead: session_url, next_action, pitch, priority, contact_status, notes, channel, response_or_objection, origin (enum de origem do lead) e os campos do diagnóstico (website_url, website_status, instagram, other_socials, email, decision_maker_contact, has_whatsapp, has_active_ads, instagram_active, owner_replies_reviews, complaints, strong_local_competition). Recalcula o score. patch vazio não grava nada e devolve o lead atual.',
+    'Updates the allowed lead fields: session_url, next_action, pitch, priority, contact_status, notes, channel, response_or_objection, origin (lead origin enum) and the diagnosis fields (website_url, website_status, instagram, other_socials, email, decision_maker_contact, has_whatsapp, has_active_ads, instagram_active, owner_replies_reviews, complaints, strong_local_competition). Recalculates the score. An empty patch writes nothing and returns the current lead.',
   scopes: ['write'],
   input: z.object({ id, patch }),
   async run(a, { db, actor }) {
@@ -461,7 +461,7 @@ async function withStageKeys(
 export const saveDiagnosisOp = op({
   name: 'crm_save_diagnosis',
   description:
-    'Salva o diagnóstico de um lead de uma vez: grava os campos confirmados em `patch` (mesmos de crm_update_lead, incluindo session_url, pitch e next_action), registra `diagnosis` como nota interna na linha do tempo e, por padrão NÃO move a negociação nem muda o status do lead. Com advance: true, move a negociação aberta de "A diagnosticar" para "A abordar"; com sync_lead_status: true, o status do lead acompanha a etapa. dealMoved.suggested indica que a negociação estava elegível e leadStatus.proposed traz a mudança de status que ocorreria; ofereça ao Júlio. Se o lead não tem negociação aberta ou ela já passou dessa etapa, só grava e informa o motivo em dealMoved.',
+    'Saves a lead diagnosis in one go: writes the confirmed fields in `patch` (the same as crm_update_lead, including session_url, pitch and next_action), records `diagnosis` as an internal note on the timeline and, by default, does NOT move the deal or change the lead status. With advance: true, it moves the open deal from "A diagnosticar" to "A abordar"; with sync_lead_status: true, the lead status follows the stage. dealMoved.suggested says the deal was eligible and leadStatus.proposed carries the status change that would happen; offer it to the owner. If the lead has no open deal or it is already past that stage, it only writes and gives the reason in dealMoved.',
   scopes: ['write'],
   input: z.object({
     id,
@@ -470,11 +470,11 @@ export const saveDiagnosisOp = op({
     advance: z
       .boolean()
       .default(false)
-      .describe('true: move a negociação de "A diagnosticar" para "A abordar"'),
+      .describe('true: moves the deal from "A diagnosticar" to "A abordar"'),
     sync_lead_status: z
       .boolean()
       .default(false)
-      .describe('true: o status do lead acompanha a etapa de destino (só vale com advance)'),
+      .describe('true: the lead status follows the target stage (only applies with advance)'),
   }),
   run: (a, { db, actor }) =>
     saveDiagnosis(db, {
@@ -490,7 +490,7 @@ export const saveDiagnosisOp = op({
 export const setDnc = op({
   name: 'crm_set_do_not_contact',
   description:
-    'Marca o lead como "Não contatar" (cancela lembretes, perde negociações e, com optOut, suprime).',
+    'Marks the lead as "Não contatar" (cancels reminders, loses deals and, with optOut, suppresses it).',
   scopes: ['write'],
   input: z.object({ id, reason: z.string().min(1), optOut: z.boolean().default(false) }),
   async run(a, { db, actor }) {
@@ -512,7 +512,7 @@ export const setDnc = op({
 export const logInteractionOp = op({
   name: 'crm_log_interaction',
   description:
-    'Registra uma interação e aplica as regras de follow-up. Por padrão NÃO move a negociação nem muda o status do lead: a resposta traz em effects.proposed o que mudaria (etapa e status) e em effects.applied o que foi feito. Ofereça as mudanças ao Júlio e aplique com crm_move_deal / crm_update_lead (contact_status), ou peça já com advance_deal e sync_lead_status. `summary` é o título curto que aparece na linha do tempo (até ~120 caracteres); o detalhe (texto completo, links, diagnóstico) vai em `body`, até 5000 caracteres.',
+    'Logs an interaction and applies the follow-up rules. By default it does NOT move the deal or change the lead status: the response carries in effects.proposed what would change (stage and status) and in effects.applied what was done. Offer the changes to the owner and apply them with crm_move_deal / crm_update_lead (contact_status), or ask for them right away with advance_deal and sync_lead_status. `summary` is the short title shown on the timeline (up to ~120 characters); the detail (full text, links, diagnosis) goes in `body`, up to 5000 characters.',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -534,23 +534,23 @@ export const logInteractionOp = op({
     summary: z
       .string()
       .min(1)
-      .describe('Título curto da interação (recomendado até ~120 caracteres)'),
+      .describe('Short interaction title (recommended up to ~120 characters)'),
     body: z
       .string()
       .trim()
       .max(5000)
       .nullable()
       .optional()
-      .describe('Detalhe da interação (até 5000 caracteres); vazio vira null'),
+      .describe('Interaction detail (up to 5000 characters); empty becomes null'),
     occurredAt: when.optional(),
     advance_deal: z
       .boolean()
       .default(false)
-      .describe('true: leva a negociação aberta para a etapa da interação (Abordado/Em conversa)'),
+      .describe('true: takes the open deal to the interaction stage (Abordado/Em conversa)'),
     sync_lead_status: z
       .boolean()
       .default(false)
-      .describe('true: muda o status do lead (Abordado/Respondeu e o da etapa de destino)'),
+      .describe('true: changes the lead status (Abordado/Respondeu and that of the target stage)'),
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
@@ -586,7 +586,7 @@ export const logInteractionOp = op({
 
 export const createDealOp = op({
   name: 'crm_create_deal',
-  description: 'Cria uma negociação para o lead (etapa padrão: A diagnosticar).',
+  description: 'Creates a deal for the lead (default stage: "A diagnosticar").',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -618,7 +618,7 @@ export const createDealOp = op({
 export const updateDealOp = op({
   name: 'crm_update_deal',
   description:
-    'Altera o valor (R$) de uma negociação em qualquer situação (aberta, ganha ou perdida). value em reais, com ponto como separador decimal e sem separador de milhar (ex.: 1500 ou "1500.50"); null limpa o valor. Não move a negociação nem muda o status do lead.',
+    'Changes the value (BRL) of a deal in any state (open, won or lost). value in reais, with a dot as the decimal separator and no thousands separator (e.g. 1500 or "1500.50"); null clears the value. Does not move the deal or change the lead status.',
   scopes: ['write'],
   input: z.object({ dealId: id, value: dealValueInput }),
   async run(a, { db, actor }) {
@@ -644,7 +644,7 @@ export const updateDealOp = op({
 export const moveDealOp = op({
   name: 'crm_move_deal',
   description:
-    'Move a negociação para outra etapa (topo ou fim da coluna). Entre etapas abertas, só muda o status do lead com sync_lead_status: true (a resposta dessas movimentações traz leadStatus.proposed e leadStatus.applied). Ganho/Perdido e reabrir uma negociação encerrada sempre atualizam o status. Perdido exige lostReason.',
+    'Moves the deal to another stage (top or bottom of the column). Between open stages, it only changes the lead status with sync_lead_status: true (the response of those moves carries leadStatus.proposed and leadStatus.applied). Ganho/Perdido and reopening a closed deal always update the status. Perdido requires lostReason.',
   scopes: ['write'],
   input: z.object({
     dealId: id,
@@ -654,20 +654,20 @@ export const moveDealOp = op({
     sync_lead_status: z
       .boolean()
       .default(false)
-      .describe('true: o status do lead acompanha a etapa de destino (etapas abertas)'),
+      .describe('true: the lead status follows the target stage (open stages)'),
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
       const [stage] = await tx.select().from(dealStages).where(eq(dealStages.key, a.stageKey));
 
-      found(stage, 'Etapa');
+      found(stage, 'Stage');
 
       let out;
 
       if (stage!.isWon) out = await winDeal(tx, { dealId: a.dealId });
       else if (stage!.isLost) {
         if (!a.lostReason)
-          throw new ApiError('validation_error', 'lostReason é obrigatório para Perdido');
+          throw new ApiError('validation_error', 'lostReason is required for "Perdido"');
 
         out = await loseDeal(tx, { dealId: a.dealId, reason: a.lostReason });
       } else {
@@ -711,7 +711,7 @@ export const moveDealOp = op({
 
 export const createReminderOp = op({
   name: 'crm_create_reminder',
-  description: 'Cria um lembrete para o lead.',
+  description: 'Creates a reminder for the lead.',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -734,7 +734,7 @@ export const createReminderOp = op({
 
 export const completeReminderOp = op({
   name: 'crm_complete_reminder',
-  description: 'Conclui um lembrete.',
+  description: 'Completes a reminder.',
   scopes: ['write'],
   input: z.object({ id }),
   async run(a, { db, actor }) {
@@ -750,11 +750,11 @@ export const completeReminderOp = op({
 
 export const snoozeReminderOp = op({
   name: 'crm_snooze_reminder',
-  description: 'Adia um lembrete: `preset` (1h, tomorrow, plus2bd) ou `until` (data/hora).',
+  description: 'Postpones a reminder: `preset` (1h, tomorrow, plus2bd) or `until` (date/time).',
   scopes: ['write'],
   input: z
     .object({ id, preset: z.enum(snoozePresets).optional(), until: when.optional() })
-    .refine((v) => v.preset || v.until, { message: 'Informe preset ou until' }),
+    .refine((v) => v.preset || v.until, { message: 'Provide preset or until' }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
       const r = await snoozeReminder(tx, a.id, a.until ? { at: new Date(a.until) } : a.preset!);
@@ -770,7 +770,7 @@ export const snoozeReminderOp = op({
 export const upsertLeadsOp = op({
   name: 'crm_upsert_leads',
   description:
-    'Cria ou atualiza leads vindos da prospecção (idempotente por runId; só campos de máquina em leads existentes). `origin` opcional (padrão prospecting_automatic), só vale na criação: lead existente mantém a origem.',
+    'Creates or updates leads coming from prospecting (idempotent by runId; only machine fields on existing leads). Optional `origin` (default prospecting_automatic) only applies on creation: an existing lead keeps its origin.',
   scopes: ['write', 'prospecting'],
   prospecting: true,
   input: upsertInput,
@@ -780,7 +780,7 @@ export const upsertLeadsOp = op({
 export const queueClaimNext = op({
   name: 'queue_claim_next',
   description:
-    'Pega o próximo item da fila (lease de 30 min). Repetir com o mesmo runId devolve o mesmo item. `null` se vazia.',
+    'Claims the next queue item (30 min lease). Repeating with the same runId returns the same item. `null` if the queue is empty.',
   scopes: ['prospecting'],
   prospecting: true,
   input: z.object({ runId: z.string().min(1).max(200) }),
@@ -791,7 +791,7 @@ export const queueClaimNext = op({
 
 export const queueComplete = op({
   name: 'queue_complete',
-  description: 'Conclui o item da fila (idempotente).',
+  description: 'Completes the queue item (idempotent).',
   scopes: ['prospecting'],
   prospecting: true,
   input: z.object({
@@ -802,13 +802,13 @@ export const queueComplete = op({
     notes: z.string().nullable().optional(),
   }),
   async run(a, { db }) {
-    return { item: found(await completeItem(db, a), 'Item da fila') };
+    return { item: found(await completeItem(db, a), 'Queue item') };
   },
 });
 
 export const apiUsageToday = op({
   name: 'api_usage_today',
-  description: 'Uso da API de Places hoje: `{requestsToday, budget, remaining}`.',
+  description: 'Places API usage today: `{requestsToday, budget, remaining}`.',
   scopes: ['prospecting'],
   prospecting: true,
   input: z.object({}),
@@ -817,7 +817,7 @@ export const apiUsageToday = op({
 
 export const apiUsageLog = op({
   name: 'api_usage_log',
-  description: 'Registra o uso da API (um registro por runId; repetir não soma de novo).',
+  description: 'Logs API usage (one record per runId; repeating does not add it up again).',
   scopes: ['prospecting'],
   prospecting: true,
   input: z.object({
@@ -833,13 +833,13 @@ export const apiUsageLog = op({
 export const snoozeDealOp = op({
   name: 'crm_snooze_deal',
   description:
-    'Adia uma negociação aberta até `resume_on` (AAAA-MM-DD, depois de hoje e no máximo daqui a um ano). Até essa data a negociação sai das métricas e da visão padrão do funil, mas continua aberta na mesma etapa. Os lembretes abertos dela são remarcados mantendo a distância em dias úteis; a resposta traz a negociação (snoozedUntil) e remindersMoved. Se já estiver adiada, troca a data. Negociação ganha ou perdida devolve conflict. Não move a negociação nem muda o status do lead.',
+    'Snoozes an open deal until `resume_on` (YYYY-MM-DD, after today and at most one year ahead). Until that date the deal leaves the metrics and the default funnel view, but stays open on the same stage. Its open reminders are rescheduled keeping the distance in business days; the response carries the deal (snoozedUntil) and remindersMoved. If it is already snoozed, it changes the date. A won or lost deal returns conflict. Does not move the deal or change the lead status.',
   scopes: ['write'],
   input: z.object({
     dealId: id,
     resume_on: z.iso
       .date()
-      .describe('Data de retomada, AAAA-MM-DD (São Paulo), depois de hoje e até um ano à frente'),
+      .describe('Resume date, YYYY-MM-DD (São Paulo), after today and up to one year ahead'),
   }),
   run: (a, { db, actor }) => snoozeDeal(db, { actor, dealId: a.dealId, until: a.resume_on }),
 });
@@ -847,7 +847,7 @@ export const snoozeDealOp = op({
 export const unsnoozeDealOp = op({
   name: 'crm_unsnooze_deal',
   description:
-    'Reativa agora uma negociação adiada: ela volta às métricas e à visão padrão do funil. Os lembretes não são remarcados. Se a negociação não está adiada, devolve-a sem mudanças.',
+    'Reactivates a snoozed deal now: it goes back to the metrics and the default funnel view. Reminders are not rescheduled. If the deal is not snoozed, it is returned unchanged.',
   scopes: ['write'],
   input: z.object({ dealId: id }),
   run: (a, { db, actor }) => unsnoozeDeal(db, { actor, dealId: a.dealId }),

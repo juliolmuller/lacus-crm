@@ -12,7 +12,7 @@ export async function GET(): Promise<Response> {
   try {
     await requireOwner();
   } catch {
-    return new Response('Não autorizado', {
+    return new Response('Unauthorized', {
       status: 401,
       headers: { 'Cache-Control': 'no-store' },
     });
