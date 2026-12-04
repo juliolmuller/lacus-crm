@@ -1,4 +1,4 @@
--- do_not_contact: bloqueia criação de negociações e lembretes para leads marcados.
+-- do_not_contact: blocks creating deals and reminders for flagged leads.
 CREATE FUNCTION lacus_block_do_not_contact() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM leads WHERE id = NEW.lead_id AND do_not_contact) THEN
@@ -9,7 +9,7 @@ END;
 $$;--> statement-breakpoint
 CREATE TRIGGER trg_deals_do_not_contact BEFORE INSERT ON deals
   FOR EACH ROW EXECUTE FUNCTION lacus_block_do_not_contact();--> statement-breakpoint
--- Prefixos 1_/2_ garantem a ordem: lead_id é forçado antes da checagem de do_not_contact.
+-- The 1_/2_ prefixes enforce the order: lead_id is set before the do_not_contact check.
 CREATE FUNCTION lacus_reminder_lead_from_deal() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.deal_id IS NOT NULL THEN
@@ -25,7 +25,7 @@ CREATE TRIGGER trg_reminders_1_lead_from_deal BEFORE INSERT OR UPDATE ON reminde
   FOR EACH ROW EXECUTE FUNCTION lacus_reminder_lead_from_deal();--> statement-breakpoint
 CREATE TRIGGER trg_reminders_2_do_not_contact BEFORE INSERT ON reminders
   FOR EACH ROW EXECUTE FUNCTION lacus_block_do_not_contact();--> statement-breakpoint
--- updated_at automático
+-- Automatic updated_at
 CREATE FUNCTION lacus_touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.updated_at = now();

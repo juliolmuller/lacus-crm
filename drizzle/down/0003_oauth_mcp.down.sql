@@ -1,4 +1,4 @@
--- Down de 0003_oauth_mcp: remove as tabelas dos plugins jwt/mcp.
+-- Down for 0003_oauth_mcp: drops the jwt/mcp plugin tables.
 DROP TABLE IF EXISTS "auth_jwks" CASCADE;
 DROP TABLE IF EXISTS "auth_oauth_access_token" CASCADE;
 DROP TABLE IF EXISTS "auth_oauth_client" CASCADE;

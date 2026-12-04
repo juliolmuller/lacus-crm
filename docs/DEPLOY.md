@@ -118,7 +118,7 @@ Full step by step in `docs/GOOGLE.md`. Summary of what to do for production:
 ## 7. claude.ai connectors and tokens
 
 1. At `https://lacuscrm.juliolmuller.com/configuracoes#tokens`, create a token (`read`+`write`) for Claude Code and test `claude mcp add` (commands in `docs/OPERATIONS.md`).
-2. Add the two claude.ai connectors and schedule the routine following `docs/ROTINA.md` (needs the public HTTPS URL).
+2. Add the two claude.ai connectors and schedule the routine following `docs/ROUTINE.md` (needs the public HTTPS URL).
 3. Check the connectors under **Configurações > Conectores autorizados** (Settings > Authorized connectors).
 
 ## 7.1. Web Analytics
@@ -139,7 +139,7 @@ Full step by step in `docs/GOOGLE.md`. Summary of what to do for production:
 - [ ] `curl -H "Authorization: Bearer <PAT>" https://lacuscrm.juliolmuller.com/api/v1/leads?limit=1` returns 200.
 - [ ] `POST /api/jobs/followups` and `POST /api/jobs/resume-deals` (step 6, each with its own `X-Run-Id`) respond 200.
 - [ ] On the phone: install the app (Android: "Instalar app" menu; iOS: Compartilhar > Adicionar à Tela de Início, i.e. Share > Add to Home Screen); opening it offline shows `/~offline` with the data from the last snapshot.
-- [ ] One manual run of the routine (`docs/ROTINA.md`): a queue item becomes "Concluído" and the API usage panel counts the requests.
+- [ ] One manual run of the routine (`docs/ROUTINE.md`): a queue item becomes "Concluído" and the API usage panel counts the requests.
 - [ ] Web Analytics (after enabling it in step 7.1), with the console open at `/login` and `/privacidade`: the Analytics script loads (by default `/_vercel/insights/script.js`; check in the Network tab which path the deploy actually uses, because Vercel may inject a project-specific path) and a pageview POST goes out with the URL without parameters and without a referrer path (at most the origin); there is no CSP error. On an internal page (`/leads`) no event is sent. The event shows up in the Analytics tab. If the real path is not `/_vercel/insights/*`, adjust the exclusion in `src/proxy.ts` and the `NEVER` rule in `src/lib/pwa/cache-rules.ts`.
 - [ ] Vercel > Logs without 5xx errors after those calls.
 
