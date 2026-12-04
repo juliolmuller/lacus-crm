@@ -1,5 +1,5 @@
-// Desfaz migrations aplicadas: `bun run db:rollback` (última), `bun run db:rollback 2` (duas) ou `bun run db:rollback all`.
-// Executa drizzle/down/<tag>.down.sql e remove o registro de drizzle.__drizzle_migrations, numa transação por migration.
+// Reverts applied migrations: `bun run db:rollback` (last one), `bun run db:rollback 2` (two) or `bun run db:rollback all`.
+// Runs drizzle/down/<tag>.down.sql and deletes the row from drizzle.__drizzle_migrations, one transaction per migration.
 import { config } from 'dotenv';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,11 +16,11 @@ const journal: { entries: Array<{ tag: string; when: number }> } = JSON.parse(
 const arg = process.argv[2] ?? '1';
 const steps = arg === 'all' ? Infinity : Number(arg);
 
-if (!(steps >= 1)) throw new Error(`Argumento inválido: "${arg}" (use um número ou "all")`);
+if (!(steps >= 1)) throw new Error(`Invalid argument: "${arg}" (use a number or "all")`);
 
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 
-if (!url) throw new Error('DATABASE_URL não definida');
+if (!url) throw new Error('DATABASE_URL is not set');
 
 const client = new Client({ connectionString: withExplicitSslMode(url) });
 
@@ -36,7 +36,7 @@ try {
 
     const entry = journal.entries.find((e) => e.when === Number(rows[0]!.created_at));
 
-    if (!entry) throw new Error(`Migration aplicada (${rows[0].created_at}) não existe no journal`);
+    if (!entry) throw new Error(`Applied migration (${rows[0].created_at}) is not in the journal`);
 
     const down = readFileSync(join(root, 'down', `${entry.tag}.down.sql`), 'utf8');
 

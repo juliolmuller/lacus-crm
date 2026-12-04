@@ -771,3 +771,19 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.** `package.json` overrides `@semantic-release/npm` with an empty local package (`tools/stubs/semantic-release-npm`). The real plugin, the npm CLI and the vulnerable `tar` are no longer installed. Checked with `semantic-release --dry-run` on Node 26.14: every plugin of `.releaserc` loads and the run only stops at GitHub authentication, as expected without a token.
 
 **Consequences.** `bun run audit:deps` passes (3 moderate and 1 low remain, below the `high` threshold). If the release ever needs the npm plugin (publishing, or a `.releaserc` without explicit `plugins`), remove the override and the stub, and fix the `tar` advisory another way (a newer `@semantic-release/npm`, or `bun audit --ignore`). The note in "Node 26 and semantic-release 26" about the bundled npm CLI is now moot.
+
+## English output in scripts and root config (#88)
+
+**Context.** Step 8 of the English translation (#8). The scripts in `scripts/` print messages to developers, to the Vercel build log and, in one case, to the owner (`.data/dnc-candidates.md`). Some of the text a script prints is not built in the script: `src/lib/db/migrations.ts` produces `formatMigrationStatus`, `MigrationLockTimeoutError`, the `DATABASE_URL_UNPOOLED é obrigatória…` error of `resolveDeployAction` and `ManualMigrationError`.
+
+**Decision.**
+
+1. Comments and developer-facing output of `scripts/*.ts`, `.env.example`, `next.config.ts`, `playwright*.config.ts` and `drizzle.config.ts` are in English. Line count and order, stdout/stderr channel, exit codes and `-- lacus:manual` handling are unchanged. The `migrate: <tag>` and `rollback: <tag>` prefixes are kept.
+2. Messages that come from `src/lib/db/migrations.ts` are **not** changed here. They belong to the `src/lib` translation step, together with `tests/int/migration-status.test.ts` (which asserts `'DATABASE_URL não definida'`). Until then the build log mixes English (script lines) and Portuguese (library messages).
+3. `.data/dnc-candidates.md` is in English, but the product term **"Não contatar"** stays because it matches the UI button.
+4. Input file names in `.data/` (`nichos.csv`, `cidades.csv`, `fila.csv`, `uso-da-api.csv`, `leads_PR-Curitiba.csv`, `top-leads.csv`) are not renamed: they are the owner's exported spreadsheets.
+5. The keys of `.data/import-report.json` and of the `db:import` console output become English (`nichos`→`niches`, `cidades`→`regions`, `fila`→`queue`, `usoApi`→`apiUsage`). Nothing reads that file; it is regenerated on every run.
+6. Config values are untouched, including the Portuguese Playwright project names (`painel-desktop`, `painel-mobile`) and the spec regexes. They are identifiers and file names for the renaming step.
+7. The older entry about the emergency skip keeps its Portuguese quote of the old output; the line now reads `WARNING: migrations skipped by SKIP_DB_MIGRATIONS…`.
+
+**Consequences.** `docs/DEPLOY.md` quotes the new output. Anyone grepping old Portuguese build-log lines must use the English ones. Seeded business data (stage, template and rule names and bodies) is byte-identical.
