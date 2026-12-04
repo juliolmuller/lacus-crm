@@ -18,9 +18,9 @@ interface Prompt {
 const dismissed: InteractionDecision = { apply: false, remember: false };
 
 /**
- * Modo `ask`: a negociação já foi movida; pergunta se o status do lead deve
- * acompanhar a etapa. Esc, fundo e ✕ valem como "só mover" sem gravar a
- * escolha.
+ * `ask` mode: the deal was already moved; asks whether the lead status should
+ * follow the stage. Esc, the backdrop and ✕ count as "only move" without saving
+ * the escolha.
  */
 export function useStageLeadStatusConfirm(): {
   ask: (p: Prompt) => Promise<InteractionDecision>;
@@ -35,7 +35,7 @@ export function useStageLeadStatusConfirm(): {
 
   useEffect(
     () => (): void => {
-      resolverRef.current?.(dismissed); // desmontou com o diálogo aberto: quem espera segue como "só mover"
+      resolverRef.current?.(dismissed); // unmounted with the dialog open: whoever is waiting goes on as "only move"
       resolverRef.current = null;
     },
     [],
@@ -51,7 +51,7 @@ export function useStageLeadStatusConfirm(): {
   const ask = useCallback(
     (p: Prompt): Promise<InteractionDecision> =>
       new Promise((resolve) => {
-        resolverRef.current?.(dismissed); // um diálogo pendente nunca fica sem resposta
+        resolverRef.current?.(dismissed); // a pending dialog is never left without an answer
         resolverRef.current = resolve;
         setRemember(false);
         setPrompt(p);

@@ -4,7 +4,7 @@ import { type ReminderRow } from '@/lib/services/reminders';
 import { type ReminderView } from './reminder-item';
 
 /**
- * Linha do banco → o que o componente de lembrete recebe (datas viram ISO).
+ * Database row → what the reminder component receives (dates become ISO).
  */
 export const toReminderView = (
   r: typeof schema.reminders.$inferSelect,
@@ -27,7 +27,7 @@ export const toReminderView = (
 });
 
 /**
- * Linha das listas (join com o lead) → o que o componente de lembrete recebe.
+ * List row (join with the lead) → what the reminder component receives.
  */
 export const rowToView = (r: ReminderRow, now: Date, whatsapp: null | string): ReminderView => ({
   id: r.id,

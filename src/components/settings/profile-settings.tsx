@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Field, TextareaField } from '@/components/ui/field';
 
 /**
- * Perfil: alimenta {{meu_nome}} e {{link_portfolio}} dos modelos.
+ * Profile: feeds {{meu_nome}} and {{link_portfolio}} of the templates.
  */
 export function ProfileSettings({
   profile,

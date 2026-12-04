@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Bloco pulsante (respeita prefers-reduced-motion pelo CSS global).
+ * Pulsing block (respects prefers-reduced-motion through the global CSS).
  */
 export const Skeleton = ({ className }: { className?: string }): React.JSX.Element => (
   <div aria-hidden className={cn('animate-pulse rounded-md bg-surface-3', className)} />

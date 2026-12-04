@@ -97,9 +97,9 @@ export function LeadsView(p: Props): React.JSX.Element {
   const search = useSearchParams();
   const [pending, start] = useTransition();
   const [f, setF] = useQueryStates(leadSearchParams, { shallow: false, startTransition: start });
-  const [draft, setDraft] = useState<null | string>(null); // texto em edição; null = segue a URL
+  const [draft, setDraft] = useState<null | string>(null); // text being edited; null = follows the URL
   const [showFilters, setShowFilters] = useState(false);
-  const [creating, setCreating] = useState(search.get('novo') === '1'); // atalho do PWA
+  const [creating, setCreating] = useState(search.get('novo') === '1'); // PWA shortcut
   const [saving, setSaving] = useState(false);
   const [viewName, setViewName] = useState('');
 

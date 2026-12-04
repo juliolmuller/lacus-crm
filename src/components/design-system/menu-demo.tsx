@@ -11,8 +11,8 @@ const items = ['Editar', 'Duplicar', 'Arquivar'].map((label) => ({
 }));
 
 /**
- * `MenuButton` isolado, com ações fictícias (as funções não passam de um Server
- * Component, por isso a demonstração é um Client Component).
+ * Standalone `MenuButton`, with fictional actions (functions cannot cross from
+ * a Server Component, hence the demo is a Client Component).
  */
 export function MenuDemo(): React.JSX.Element {
   return (

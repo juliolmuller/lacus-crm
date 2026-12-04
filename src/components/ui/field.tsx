@@ -18,7 +18,7 @@ const control =
   'rounded-md border border-border-strong bg-surface-3 px-3 text-body text-text placeholder:text-text-subtle read-only:bg-surface-1 disabled:cursor-not-allowed disabled:opacity-50';
 
 /**
- * Rótulo sempre visível; ajuda e erro ligados por aria-describedby; erro com
+ * Always visible label; help and error linked by aria-describedby; error with
  * borda danger e texto.
  */
 function Shell({
@@ -133,7 +133,6 @@ export function TextareaField({
 }
 
 /**
- * Estilo de select/input sem rótulo (células de tabela, filtros com
- * aria-label).
+ * Style of a label-less select/input (table cells, filters with aria-label).
  */
 export const bareControl = cn(control, 'h-8 text-table');

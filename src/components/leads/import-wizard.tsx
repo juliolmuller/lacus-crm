@@ -44,7 +44,7 @@ function download(name: string, rows: string[][]): void {
 }
 
 /**
- * Importação em 4 passos: arquivo → mapeamento → dry-run → confirmação.
+ * Import in 4 steps: file → mapping → dry-run → confirmation.
  */
 export function ImportWizard({
   defaultInsertOnly,
@@ -71,7 +71,7 @@ export function ImportWizard({
     );
 
     setMapping(autoMapHeaders(head.map((h) => h.replace(/^\uFEFF/, ''))));
-    setFile(f); // só depois do mapeamento: o botão de simular depende dele
+    setFile(f); // only after the mapping: the simulate button depends on it
   }
 
   async function run(dryRun: boolean): Promise<void> {

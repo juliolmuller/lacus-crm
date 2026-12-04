@@ -1,9 +1,9 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Símbolo do Claude (caminho do Simple Icons, CC0). `currentColor`, só
- * decorativo: quem usa dá o nome acessível ao link ou botão. O lucide não tem
- * ícones de marca e não entra dependência nova.
+ * Claude symbol (Simple Icons path, CC0). `currentColor`, decorative only:
+ * whoever uses it gives the link or button its accessible name. lucide has no
+ * brand icons and no new dependency is added.
  */
 export function ClaudeIcon({ className }: { className?: string }): React.JSX.Element {
   return (

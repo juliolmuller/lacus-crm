@@ -21,8 +21,8 @@ export function LogoutButton({ iconOnly }: { iconOnly?: boolean }): React.JSX.El
       className="w-full justify-start"
       onClick={async () => {
         setLoading(true);
-        await authClient.signOut(); // revoga a sessão no banco
-        // o service worker apaga os caches de runtime (snapshot com dados do usuário)
+        await authClient.signOut(); // revokes the session in the database
+        // the service worker clears the runtime caches (snapshot with user data)
         navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_CACHES' });
         router.replace('/login');
       }}

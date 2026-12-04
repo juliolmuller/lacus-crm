@@ -27,7 +27,7 @@ const card = (
   whatsapp,
   sessionUrl,
   daysInStage: i * 3,
-  // o primeiro vence no passado (vermelho), o segundo não tem follow-up
+  // the first is overdue (red), the second has no follow-up
   nextFollowupAt: i === 0 ? '2026-01-05T12:30:00.000Z' : null,
   followupOverdue: i === 0,
   status: 'open',
@@ -53,7 +53,7 @@ const stages = [
 ];
 
 /**
- * Coluna do funil e linha do tempo com dados fictícios (nada aqui toca o
+ * Funnel column and timeline with fictional data (nothing here touches the
  * banco).
  */
 export function FunnelDemo(): React.JSX.Element {

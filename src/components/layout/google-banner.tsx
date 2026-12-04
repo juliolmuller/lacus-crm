@@ -5,8 +5,8 @@ import { getDb } from '@/lib/db';
 import { syncOverview } from '@/lib/services/calendar-sync';
 
 /**
- * Aviso no shell: Google precisa reconectar (invalid_grant) ou há lembretes que
- * não sincronizaram.
+ * Shell notice: Google needs to reconnect (invalid_grant) or some reminders did
+ * not sync.
  */
 export async function GoogleBanner(): Promise<null | React.JSX.Element> {
   const o = await syncOverview(getDb());

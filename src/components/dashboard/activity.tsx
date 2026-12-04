@@ -23,7 +23,7 @@ const leadLink = (a: ActivityItem): React.JSX.Element => (
 );
 
 /**
- * Últimas interações, movimentações de deal e leads da prospecção automática.
+ * Latest interactions, deal moves and leads from the automatic prospecting.
  */
 export function ActivityTimeline({ items }: { items: ActivityItem[] }): React.JSX.Element {
   const entries: TimelineEntry[] = items.map((a, i) => {

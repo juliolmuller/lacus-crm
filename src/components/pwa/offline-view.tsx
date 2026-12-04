@@ -8,7 +8,7 @@ import { statusLabel } from '@/lib/leads/labels';
 import { type OfflineSnapshot } from '@/lib/services/offline';
 
 /**
- * "dd/mm hh:mm" em São Paulo.
+ * "dd/mm hh:mm" in São Paulo.
  */
 const stamp = (iso: string): string => {
   const w = formatWhen(new Date(iso));
@@ -22,7 +22,7 @@ export function OfflineView(): React.JSX.Element {
   useEffect(() => {
     const ctrl = new AbortController();
 
-    // o service worker responde com o último snapshot guardado quando a rede falha
+    // the service worker answers with the last stored snapshot when the network fails
     fetch('/api/offline/snapshot', { signal: ctrl.signal })
       .then((r) => (r.ok ? (r.json() as Promise<OfflineSnapshot>) : null))
       .then(setSnap, () => setSnap(null));

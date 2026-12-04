@@ -17,19 +17,19 @@ const ACTIONS: Array<{ href: string; icon: ReactNode; label: string }> = [
   { label: 'Leads', href: '/leads', icon: <Users className="size-4" aria-hidden /> },
 ];
 
-// Só no desktop e sem um drawer/diálogo nativo aberto: ele deixa o resto da página inerte (o campo da paleta não receberia digitação).
+// Desktop only and without a native drawer/dialog open: it leaves the rest of the page inert (the palette field would not receive typing).
 const canOpen = (): boolean =>
   matchMedia('(min-width: 1024px)').matches && !document.querySelector('dialog[open]');
 
 /**
- * Paleta ⌘K / Ctrl+K (desktop): busca de leads e ações rápidas.
+ * ⌘K / Ctrl+K palette (desktop): lead search and quick actions.
  */
 export function CommandPalette(): React.JSX.Element {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Hit[]>([]);
-  const [sel, setSel] = useState(''); // item destacado (controlado: Enter nunca age sobre um item que já saiu da lista)
+  const [sel, setSel] = useState(''); // highlighted item (controlled: Enter never acts on an item that already left the list)
   const seqRef = useRef(0);
 
   useEffect(() => {

@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 const MIN_SIZE = 16;
 const GRID = [40, 100, 160, 220];
-// A célula 3-3 (x=160, y=160) é o destaque, desenhado à parte.
+// The 3-3 cell (x=160, y=160) is the highlight, drawn separately.
 const CELLS = GRID.flatMap((y) => GRID.map((x) => [x, y] as const)).filter(
   ([x, y]) => !(x === 160 && y === 160),
 );
@@ -41,8 +41,8 @@ function Mark({ size, decorative }: { decorative: boolean; size: number }): Reac
 }
 
 /**
- * `mark`: só o símbolo. `lockup`: símbolo + "Lacus CRM". Área de respeito = 10%
- * do tamanho.
+ * `mark`: the symbol only. `lockup`: symbol + "Lacus CRM". Clear space = 10% of
+ * the size.
  */
 export function Logo({
   variant = 'mark',

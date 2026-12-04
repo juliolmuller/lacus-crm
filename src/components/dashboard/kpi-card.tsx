@@ -3,8 +3,8 @@ import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Card de KPI: rótulo, número grande com tabular-nums e uma linha de contexto
- * (nunca só cor).
+ * KPI card: label, large number with tabular-nums and a line of context (never
+ * color alone).
  */
 export function KpiCard({
   label,

@@ -33,7 +33,7 @@ export interface LeadsTableProps {
   onOpen: (id: string) => void;
   onSort: (s: Sort) => void;
   /**
-   * Query string dos filtros (sem `lead`), repassada ao carregar mais páginas.
+   * Filter query string (without `lead`), passed along when loading more pages.
    */
   qs: string;
   sort: Sort;
@@ -60,14 +60,15 @@ const SORT_OF: Partial<Record<TableColumn, Sort>> = {
   priority: 'priority',
 };
 /**
- * Estimativa (Confortável); as linhas reais usam `--row-h` (densidade) e
- * `measureElement` corrige. Fixa para não divergir entre servidor e cliente.
+ * Estimate (Confortável); the real rows use `--row-h` (density) and
+ * `measureElement` corrects it. Fixed so it does not diverge between server and
+ * client.
  */
 const ROW_H = 44;
 
 /**
- * Tabela virtualizada: só as linhas visíveis existem no DOM; o fim da rolagem
- * pede a próxima página (cursor).
+ * Virtualized table: only the visible rows exist in the DOM; the end of the
+ * scroll asks for the next page (cursor).
  */
 export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
   const [rows, setRows] = useState(p.initialRows);
@@ -92,7 +93,7 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
   useEffect(() => {
     if (!cursor || loading || lastIndex < rows.length - 15) return;
 
-    // eslint-disable-next-line @eslint-react/set-state-in-effect -- marca a página que este efeito começa a buscar
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- marks the page this effect starts fetching
     setLoading(true);
     p.loadMore(p.qs, cursor)
       .then((page) => {

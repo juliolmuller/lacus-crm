@@ -21,7 +21,7 @@ interface Props {
 }
 
 /**
- * Dados editáveis da negociação (SPEC 6.3).
+ * Editable deal data (SPEC 6.3).
  */
 export function DealForm({ id, deal }: Props): React.JSX.Element {
   const router = useRouter();

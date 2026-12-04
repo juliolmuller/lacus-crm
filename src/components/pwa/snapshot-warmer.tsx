@@ -3,8 +3,8 @@
 import { useEffect } from 'react';
 
 /**
- * Busca o snapshot offline com o app aberto; o service worker (NetworkFirst)
- * guarda a resposta.
+ * Fetches the offline snapshot with the app open; the service worker
+ * (NetworkFirst) guarda a resposta.
  */
 export function SnapshotWarmer(): null {
   useEffect(() => {
@@ -16,7 +16,7 @@ export function SnapshotWarmer(): null {
       fetch('/api/offline/snapshot').catch(() => undefined);
     };
 
-    // só vale depois que o worker controla a página; antes disso nada seria guardado
+    // only valid after the worker controls the page; before that nothing would be stored
     sw.ready.then(() =>
       sw.controller ? warm() : sw.addEventListener('controllerchange', warm, { once: true }),
     );

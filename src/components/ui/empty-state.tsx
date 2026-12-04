@@ -2,7 +2,8 @@ import { type LucideIcon } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /**
- * Estado vazio: ícone, título, explicação e (opcional) a ação que resolve.
+ * Empty state: icon, title, explanation and (optionally) the action that fixes
+ * it.
  */
 export function EmptyState({
   icon: Icon,

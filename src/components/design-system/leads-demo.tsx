@@ -39,7 +39,8 @@ const sample: LeadListRow[] = [
 }));
 
 /**
- * Os componentes da fase 2 com dados fictícios (nada aqui toca o banco).
+ * The phase 2 components with fictional data (nothing here touches the
+ * database).
  */
 export function LeadsDemo(): React.JSX.Element {
   const [side, setSide] = useState(false);

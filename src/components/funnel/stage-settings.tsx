@@ -57,8 +57,8 @@ const dot: Record<string, string> = {
 };
 
 /**
- * Uma linha por etapa: editar e salvar, arquivar e arrastar (ou Espaço + setas)
- * para reordenar.
+ * One row per stage: edit and save, archive and drag (or Space + arrows) to
+ * reorder.
  */
 function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JSX.Element {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({

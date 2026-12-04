@@ -2,7 +2,7 @@
 
 import { Toaster as Sonner } from 'sonner';
 
-// Vida de 5 s (8 s com ação, via `duration` no toast); sonner já usa aria-live="polite".
+// 5 s lifetime (8 s with an action, via `duration` on the toast); sonner already uses aria-live="polite".
 export function Toaster(): React.JSX.Element {
   return (
     <Sonner

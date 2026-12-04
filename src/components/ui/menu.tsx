@@ -24,8 +24,8 @@ interface Props {
 type Focus = 'first' | 'last';
 
 /**
- * Botão de ícone que abre um menu (`role="menu"`) em um portal no `body`, para
- * não ser cortado por colunas com rolagem nem preso a elementos transformados.
+ * Icon button that opens a menu (`role="menu"`) in a portal on `body`, so it is
+ * not clipped by scrolling columns nor trapped in transformed elements.
  */
 export function MenuButton({
   label,
@@ -62,8 +62,8 @@ export function MenuButton({
     if (returnFocus) triggerRef.current?.focus();
   }
 
-  // Fechamento por fora (clique, rolagem, redimensionamento): se o foco estava no menu, ele não
-  // pode se perder no `body` quando o menu desmonta; `preventScroll` para não brigar com a rolagem.
+  // Closing from outside (click, scroll, resize): if the focus was in the menu, it must not
+  // get lost on `body` when the menu unmounts; `preventScroll` so it does not fight the scroll.
   const dismiss = useCallback((): void => {
     const hadFocus = menuRef.current?.contains(document.activeElement) ?? false;
 
@@ -108,7 +108,7 @@ export function MenuButton({
 
       dismiss();
     };
-    // Só fecha se o botão de fato saiu do lugar (evita fechar por ajustes mínimos de rolagem).
+    // Only closes if the button actually moved (avoids closing on minimal scroll adjustments).
     const onScroll = (): void => {
       const now = triggerRef.current?.getBoundingClientRect();
 
@@ -147,8 +147,8 @@ export function MenuButton({
       e.preventDefault();
       close(true);
     } else if (e.key === 'Tab') {
-      // O menu vive no fim do `body`: devolve o foco ao botão (sem `preventDefault`) para que o Tab
-      // siga dali, na ordem lógica da página, em vez de sair do documento.
+      // The menu lives at the end of `body`: returns the focus to the button (without `preventDefault`) so Tab
+      // continues from there, in the page's logical order, instead of leaving the document.
       close(true);
     }
   }

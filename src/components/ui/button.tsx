@@ -28,8 +28,8 @@ type Props = {
   & VariantProps<typeof buttonVariants>;
 
 /**
- * `loading` mantém o texto, mostra o spinner e marca aria-busy (o clique fica
- * bloqueado).
+ * `loading` keeps the text, shows the spinner and sets aria-busy (the click
+ * stays bloqueado).
  */
 export function Button({
   className,

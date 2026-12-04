@@ -12,7 +12,7 @@ import { safeUrl, whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
 
-// 32 px visuais; a área de toque chega a 44 px por um pseudo-elemento.
+// 32 visual px; the touch area reaches 44 px through a pseudo-element.
 const ICON_CONTROL =
   "relative grid size-8 place-items-center rounded-md text-text-muted before:absolute before:-inset-1.5 before:content-[''] hover:bg-surface-3 hover:text-text";
 
@@ -22,7 +22,7 @@ export interface StageOption {
 }
 
 /**
- * Só o visual: serve ao cartão da coluna e ao DragOverlay.
+ * Visual only: serves both the column card and the DragOverlay.
  */
 export function CardBody({ card, today }: { card: BoardCard; today: string }): React.JSX.Element {
   return (
@@ -57,10 +57,10 @@ export function CardBody({ card, today }: { card: BoardCard; today: string }): R
 
 interface Props {
   card: BoardCard;
-  dragging: boolean; // algum cartão está sendo arrastado
+  dragging: boolean; // some card is being dragged
   onMoveTo: (id: string, stageId: number) => void;
   onOpen: (id: string) => void;
-  stageId: number; // a coluna em que o cartão está agora (o dado do servidor pode estar atrasado)
+  stageId: number; // the column the card is in now (the server data may be stale)
   stages: StageOption[];
   today: string; // São Paulo date (YYYY-MM-DD) from the server
 }
@@ -92,7 +92,7 @@ export function DealCard({
         isDragging && 'opacity-40',
       )}
     >
-      {/* O corpo é o arrastável (mouse, toque e teclado); os controles ficam fora dele, sem aninhar foco. */}
+      {/* The body is the draggable (mouse, touch and keyboard); the controls stay outside it, without nesting focus. */}
       {/* eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- dnd-kit `attributes` give it role="button" and tabIndex */}
       <div
         {...attributes}
@@ -109,7 +109,7 @@ export function DealCard({
         <CardBody card={card} today={today} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-2 py-1.5">
-        {/* Grupo dos atalhos do cartão (WhatsApp e o link da sessão do Claude). */}
+        {/* Group of the card shortcuts (WhatsApp and the Claude session link). */}
         <div className="flex items-center gap-1">
           {wa ? (
             <a

@@ -6,7 +6,7 @@ import { Button } from './button';
 import { EmptyState } from './empty-state';
 
 /**
- * Estado de erro de rota (`error.tsx`): mensagem curta e "Tentar novamente".
+ * Route error state (`error.tsx`): short message and "Tentar novamente".
  */
 export function RouteError({
   what,

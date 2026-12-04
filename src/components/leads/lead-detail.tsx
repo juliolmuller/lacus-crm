@@ -62,8 +62,7 @@ export function LeadNotFound(): React.JSX.Element {
 }
 
 /**
- * Conteúdo do lead (drawer e página cheia): cabeçalho, ações rápidas e as 5
- * abas.
+ * Lead content (drawer and full page): header, quick actions and the 5 abas.
  */
 export function LeadDetail({
   d,

@@ -80,8 +80,8 @@ function Item({
 }
 
 /**
- * Barra fixa do drawer (SPEC 6.2). WhatsApp e "Copiar mensagem" usam o modelo
- * escolhido.
+ * Fixed bar of the drawer (SPEC 6.2). WhatsApp and "Copiar mensagem" use the
+ * template escolhido.
  */
 export function QuickActions({ lead, templates, values }: Props): React.JSX.Element {
   const router = useRouter();
@@ -93,7 +93,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
   const [optOut, setOptOut] = useState(true);
   const [typed, setTyped] = useState('');
   const [session, setSession] = useState(lead.sessionUrl ?? '');
-  // 1º contato ainda não feito → modelo de primeiro contato; depois, o 1º follow-up
+  // 1st contact not made yet → first-contact template; afterwards, the 1st follow-up
   const first = lead.contacted ? 'followup_1' : 'first_contact';
   const [tplKey, setTplKey] = useState(templates.find((t) => t.key === first)?.key ?? '');
   const tpl = templates.find((t) => t.key === tplKey);
@@ -102,16 +102,16 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
   const icon = 'size-4';
 
   /**
-   * Texto final do modelo (a saudação usa a hora do clique); undefined sem
-   * modelo.
+   * Final template text (the greeting uses the time of the click); undefined
+   * without modelo.
    */
   const message = (): string | undefined =>
     tpl ? renderTemplate(tpl.body, values, new Date()).text : undefined;
 
-  // o convite depende do diálogo de confirmação deste componente: não sobrevive a ele
+  // the invitation depends on this component's confirmation dialog: it does not survive it
   useEffect((): (() => void) => {
     return () => {
-      // `toast.dismiss(undefined)` fecharia todos os toasts
+      // `toast.dismiss(undefined)` would close all toasts
       if (approachToastRef.current !== undefined) toast.dismiss(approachToastRef.current);
     };
   }, []);

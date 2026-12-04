@@ -9,8 +9,8 @@ import { createDealAction } from '@/app/(app)/funnel/actions';
 import { Button } from '@/components/ui/button';
 
 /**
- * "Criar negociação": abre em A diagnosticar e leva para o drawer da negociação
- * no funil.
+ * "Criar negociação": opens in A diagnosticar and takes you to the deal drawer
+ * in the funnel.
  */
 export function CreateDealButton({
   leadId,

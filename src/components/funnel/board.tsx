@@ -46,7 +46,7 @@ type Cols = Record<string, string[]>;
 
 type Part = 'body' | 'move';
 
-// foco a devolver a um cartão que acabou de mudar de coluna (e remontou)
+// focus to give back to a card that just changed column (and remounted)
 interface PendingFocus {
   col: string;
   id: string;
@@ -56,7 +56,7 @@ interface PendingFocus {
 
 const colId = (stageId: number): string => `col-${stageId}`;
 const stageOf = (id: string): number => Number(id.slice(4));
-// classes estáticas: o Tailwind só gera o que aparece literalmente
+// static classes: Tailwind only generates what appears literally
 const dot: Record<string, string> = {
   'stage-1': 'bg-stage-1',
   'stage-2': 'bg-stage-2',
@@ -74,8 +74,8 @@ const group = (stages: Stage[], cards: BoardCard[]): Cols =>
   );
 
 /**
- * Tira o cartão de onde está e o põe em `to`, depois de `prevId` (ou antes de
- * `nextId`, ou no fim).
+ * Takes the card out of where it is and puts it in `to`, after `prevId` (or
+ * before `nextId`, or at the end).
  */
 function place(
   cols: Cols,
@@ -101,14 +101,15 @@ function place(
 }
 
 const dealSelector = (id: string): string => `[data-deal-id="${CSS.escape(id)}"]`;
-// as partes do cartão que recebem o foco de volta ("Mover para…" é o único aria-haspopup do cartão)
+// the card parts that get the focus back ("Mover para…" is the card's only aria-haspopup)
 const PART_SELECTOR: Record<Part, string> = {
   body: '[data-card-body]',
   move: '[aria-haspopup="menu"]',
 };
 
 /**
- * Qual parte do cartão tem o foco agora: o botão "Mover para…" ou o corpo.
+ * Which part of the card has the focus now: the "Mover para…" button or the
+ * body.
  */
 function focusedPart(id: string): null | Part {
   const a = document.activeElement;
@@ -157,7 +158,7 @@ function Column({
     <section
       id={colId(stage.id)}
       aria-label={`${stage.name}, ${stage.count} negociações`}
-      tabIndex={-1} // alvo do foco quando o cartão não está na lista (ver o foco pendente no quadro)
+      tabIndex={-1} // focus target when the card is not in the list (see the pending focus on the board)
       className={cn(
         'flex w-[85vw] shrink-0 snap-center flex-col rounded-lg border border-border bg-surface-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary md:w-72',
         isOver && 'border-primary',
@@ -183,7 +184,7 @@ function Column({
           className="flex max-h-[calc(100dvh-17rem)] min-h-24 flex-col gap-2 overflow-y-auto p-2"
         >
           {ids
-            .filter((id) => cards.has(id)) // outro cartão pode ter sumido do servidor durante um movimento
+            .filter((id) => cards.has(id)) // another card may have disappeared from the server during a move
             .map((id) => (
               <DealCard
                 key={id}
@@ -232,12 +233,12 @@ export function FunnelBoard({
   const stageById = new Map(stages.map((s) => [colId(s.id), s]));
   const [cols, setCols] = useState<Cols>(() => group(stages, cards));
   const [source, setSource] = useState(cards);
-  const [saving, setSaving] = useState(0); // movimentos ainda indo para o servidor
+  const [saving, setSaving] = useState(0); // moves still on their way to the server
 
   if (cards !== source) {
-    // dados novos do servidor (depois de router.refresh): a verdade volta a ser o banco. Com um
-    // movimento em andamento eles são anteriores a ele e o desfariam na tela; o persist() termina
-    // com um refresh que traz o estado certo.
+    // new server data (after router.refresh): the truth goes back to the database. With a
+    // move in progress it predates the move and would undo it on screen; persist() ends
+    // with a refresh that brings the right state.
     setSource(cards);
 
     if (!saving) setCols(group(stages, cards));
@@ -264,10 +265,11 @@ export function FunnelBoard({
   });
 
   /**
-   * Mudar de coluna remonta o <li>, e o foco cai no body. Depois de cada commit
-   * tenta devolvê-lo ao cartão (ou, se ele não está na coluna depois de dados
-   * novos, à própria coluna). Só mexe quando o foco está no body ou no próprio
-   * cartão: quem foi para outro lugar não é puxado de volta.
+   * Changing column remounts the <li>, and the focus falls on the body. After
+   * each commit it tries to give it back to the card (or, if it is not in the
+   * column after new data, to the column itself). It only acts when the focus
+   * is on the body or on the card itself: whoever went somewhere else is not
+   * pulled back.
    */
   useEffect(() => {
     const p = pendingFocusRef.current;
@@ -297,7 +299,7 @@ export function FunnelBoard({
   };
 
   /**
-   * ← → vão direto à coluna vizinha (o padrão do dnd-kit escolhe a própria
+   * ← → go straight to the neighboring column (the dnd-kit default picks the
    * coluna primeiro); ↑ ↓ reordenam.
    */
   const coordinateGetter: KeyboardCoordinateGetter = (event, args) => {
@@ -359,8 +361,8 @@ export function FunnelBoard({
   };
 
   /**
-   * Salva a posição do cartão em `cols`; erro (ou rede caída) devolve o quadro
-   * ao estado anterior.
+   * Saves the card position in `cols`; an error (or a dropped network) puts the
+   * board back in the previous state.
    */
   async function persist(
     id: string,
@@ -385,7 +387,7 @@ export function FunnelBoard({
     setSaving((n) => n - 1);
 
     if (!r.ok) {
-      // o cartão já remontou uma vez, então o foco pode estar no body: nesse caso vale `part`
+      // the card has already remounted once, so the focus may be on the body: in that case `part` applies
       const back = focusedPart(id) ?? (focusIsFree() ? part : undefined);
       const at = containerOf(rollback, id);
 
@@ -399,7 +401,7 @@ export function FunnelBoard({
     }
 
     if (r.leadStatus) {
-      // o diálogo é modal e deixa a página inerte: o "Desfazer" só aparece depois da resposta
+      // the dialog is modal and makes the page inert: "Desfazer" only shows up after the response
       const decision = await ask({
         change: r.leadStatus,
         stageName: stageById.get(to)?.name ?? '',
@@ -423,7 +425,7 @@ export function FunnelBoard({
           label: 'Desfazer',
           onClick: () => {
             const back = place(next, id, undo.to, undo.prevId, undo.nextId);
-            const had = focusedPart(id); // com o foco no toast, nada se move
+            const had = focusedPart(id); // with the focus on the toast, nothing moves
 
             if (had) refocus(id, had, undo.to);
 
@@ -437,7 +439,7 @@ export function FunnelBoard({
   }
 
   /**
-   * Menu "Mover para…": vai para o fim da etapa escolhida.
+   * "Mover para…" menu: goes to the end of the chosen stage.
    */
   const moveTo = (id: string, stageId: number): void => {
     const to = colId(stageId);
@@ -519,7 +521,7 @@ export function FunnelBoard({
     const target = to ? stageById.get(to) : undefined;
 
     if (target?.isWon || target?.isLost) {
-      setCols(start); // o cartão só muda de lugar depois do diálogo
+      setCols(start); // the card only changes place after the dialog
       closeOriginRef.current = { id, part: 'body', from: containerOf(start, id) ?? '', to: to! };
 
       return setClosing(closeFor(id, target));

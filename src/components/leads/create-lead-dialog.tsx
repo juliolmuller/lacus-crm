@@ -18,8 +18,8 @@ interface Dup {
 }
 
 /**
- * SPEC 6.2: validação no servidor, checagem de duplicata antes de salvar e
- * "Abrir existente".
+ * SPEC 6.2: server-side validation, duplicate check before saving and "Abrir
+ * existente".
  */
 export function CreateLeadDialog({
   open,

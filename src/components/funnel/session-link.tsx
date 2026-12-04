@@ -12,8 +12,8 @@ import { Field } from '@/components/ui/field';
 import { safeUrl } from '@/lib/leads/links';
 
 /**
- * Link da sessão do Claude (assistente de vendas) do lead, dentro da
- * negociação: abre a sessão e permite trocar o link sem sair do painel.
+ * The lead's Claude session link (sales assistant), inside the deal: opens the
+ * session and lets you change the link without leaving the panel.
  */
 export function SessionLink({
   leadId,

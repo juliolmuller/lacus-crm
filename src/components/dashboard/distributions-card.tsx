@@ -23,8 +23,8 @@ function Block({
 }
 
 /**
- * Leads por status, nicho (top 10), região (top 10) e faixa de score, no
- * período escolhido.
+ * Leads by status, niche (top 10), region (top 10) and score band, in the
+ * chosen period.
  */
 export function DistributionsCard({ d }: { d: Distributions }): React.JSX.Element {
   const total = d.score.high + d.score.mid + d.score.low;

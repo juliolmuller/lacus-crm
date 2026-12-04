@@ -4,7 +4,7 @@ import { Analytics } from '@vercel/analytics/next';
 
 import { redactAnalyticsEvent } from '@/lib/analytics/before-send';
 
-// Wrapper cliente: `beforeSend` é função e não atravessa a fronteira Server → Client a partir do layout.
+// Client wrapper: `beforeSend` is a function and does not cross the Server → Client boundary from the layout.
 export function WebAnalytics(): React.JSX.Element {
   return <Analytics beforeSend={redactAnalyticsEvent} />;
 }

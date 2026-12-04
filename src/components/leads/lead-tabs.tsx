@@ -5,7 +5,8 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Abas (WAI-ARIA): setas e Home/End; os painéis chegam prontos do servidor.
+ * Tabs (WAI-ARIA): arrows and Home/End; the panels arrive ready from the
+ * server.
  */
 export function LeadTabs({
   tabs,

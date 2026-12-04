@@ -24,7 +24,7 @@ const WEIGHTS = [
 ] as const;
 
 /**
- * Pesos e limiares do score (SPEC 4.6): prévia ao vivo de quem muda de faixa,
+ * Score weights and thresholds (SPEC 4.6): live preview of who changes band,
  * Salvar e Recalcular.
  */
 export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): React.JSX.Element {

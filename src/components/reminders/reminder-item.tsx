@@ -42,11 +42,11 @@ export interface ReminderView {
   leadName: string;
   notes: null | string;
   /**
-   * Venceu antes de agora (calculado no servidor)
+   * Became due before now (computed on the server)
    */
   overdue: boolean;
   /**
-   * Link bruto da sessão do Claude do lead; sanitizado na renderização.
+   * Raw Claude session link of the lead; sanitized when rendering.
    */
   sessionUrl?: null | string;
   source: 'manual' | 'mcp' | 'rule';
@@ -90,16 +90,16 @@ function SyncIcon({
 type Dlg = 'complete' | 'edit' | 'snooze' | null;
 const SWIPE = 90;
 /**
- * Atalhos de texto (WhatsApp, Sessão): caixa de 32 px; o pseudo-elemento
- * estende a área de toque a 44 px na vertical (o rótulo já passa disso na
+ * Text shortcuts (WhatsApp, Sessão): 32 px box; the pseudo-element extends the
+ * touch area to 44 px vertically (the label already exceeds that in the
  * horizontal).
  */
 const SHORTCUT_LINK =
   "relative inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-surface-3";
 
 /**
- * Item de lembrete (lista e drawers). No celular: deslizar → concluir, ← adiar
- * (botões equivalentes sempre visíveis).
+ * Reminder item (list and drawers). On mobile: swipe → complete, ← postpone
+ * (equivalent buttons always visible).
  */
 export function ReminderItem({
   r,
@@ -147,7 +147,7 @@ export function ReminderItem({
           direction: String(interaction.direction),
         });
 
-        if (c.kind === 'cancel') return; // o diálogo de conclusão continua aberto
+        if (c.kind === 'cancel') return; // the completion dialog stays open
 
         decision = c.decision;
       }

@@ -10,8 +10,7 @@ interface Day {
 const dm = (ymd: string): string => `${ymd.slice(8)}/${ymd.slice(5, 7)}`;
 
 /**
- * Uso da API hoje × orçamento e os registros dos últimos 30 dias (somados por
- * dia).
+ * API usage today × budget and the records of the last 30 days (summed by dia).
  */
 export function UsagePanel({
   today,

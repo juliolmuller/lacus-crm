@@ -16,7 +16,7 @@ import {
 } from '@/lib/leads/labels';
 
 /**
- * Campos de uma interação (formulário rápido e "concluir lembrete"). Leia com
+ * Interaction fields (quick form and "complete reminder"). Read with
  * `readInteraction`.
  */
 export function InteractionFields(): React.JSX.Element {
@@ -104,8 +104,8 @@ export function readInteraction(f: FormData): InteractionFields {
 }
 
 /**
- * Criação rápida de interação (SPEC 6.3). Os efeitos no status e na etapa são
- * do serviço (PLAN D3).
+ * Quick interaction creation (SPEC 6.3). The effects on status and stage belong
+ * to the service (PLAN D3).
  */
 export function InteractionForm({
   leadId,
@@ -116,7 +116,7 @@ export function InteractionForm({
 }): React.JSX.Element {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [key, setKey] = useState(0); // zera o formulário depois de salvar
+  const [key, setKey] = useState(0); // resets the form after saving
   const { confirm, dialog } = useInteractionEffectsConfirm();
 
   return (

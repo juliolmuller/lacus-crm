@@ -19,20 +19,20 @@ import {
 
 interface Props {
   /**
-   * Metadados somente leitura (planilha de origem, datas...).
+   * Read-only metadata (source spreadsheet, dates...).
    */
   meta: Array<{ label: string; value: string }>;
   niches: string[];
   regions: string[];
   /**
-   * Cabeçalho da planilha → valor (o mesmo formato da exportação).
+   * Spreadsheet header → value (the same format as the export).
    */
   row: Record<string, string>;
 }
 
 /**
- * Aba Dados: os 40 campos editáveis. A conversão no servidor é a mesma da
- * importação CSV.
+ * Data tab: the 40 editable fields. The server-side conversion is the same as
+ * the CSV import.
  */
 export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.Element {
   const router = useRouter();

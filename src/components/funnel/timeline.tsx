@@ -33,8 +33,7 @@ const sourceLabel = {
 } as const;
 
 /**
- * Linha do tempo unificada da negociação: interações, mudanças de etapa e
- * lembretes.
+ * Unified deal timeline: interactions, stage changes and lembretes.
  */
 export function DealTimeline({ items }: { items: TimelineItem[] }): React.JSX.Element {
   if (!items.length) return <p className="text-body text-text-muted">Nada registrado ainda.</p>;
