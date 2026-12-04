@@ -771,3 +771,11 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.** `package.json` overrides `@semantic-release/npm` with an empty local package (`tools/stubs/semantic-release-npm`). The real plugin, the npm CLI and the vulnerable `tar` are no longer installed. Checked with `semantic-release --dry-run` on Node 26.14: every plugin of `.releaserc` loads and the run only stops at GitHub authentication, as expected without a token.
 
 **Consequences.** `bun run audit:deps` passes (3 moderate and 1 low remain, below the `high` threshold). If the release ever needs the npm plugin (publishing, or a `.releaserc` without explicit `plugins`), remove the override and the stub, and fix the `tar` advisory another way (a newer `@semantic-release/npm`, or `bun audit --ignore`). The note in "Node 26 and semantic-release 26" about the bundled npm CLI is now moot.
+
+## Comment-only edits to applied migrations (04/12/2026)
+
+**Context.** Issue #89 (step 9 of the #8 translation) translates the Portuguese comments in `drizzle/*.sql` and `drizzle/down/*.sql`. Item 5 of "Migrações automáticas no deploy de produção" says existing migrations are not edited.
+
+**Decision.** drizzle-orm 0.45.x identifies applied migrations by `created_at` (the journal `when`): `migrate()` in `pg-core/dialect.js` applies a migration only when the last applied row's `created_at` is lower than its `folderMillis`. The sha256 `hash` it stores in `drizzle.__drizzle_migrations` is never compared, and our status, deploy and rollback code (`src/lib/db/migrations.ts`, `scripts/rollback.ts`) also use `created_at` only. So comments in applied migrations may be edited. Statements, `--> statement-breakpoint` markers and the journal may not. The `-- lacus:manual` marker cannot be added to an applied migration after the fact: it only matters for pending migrations, which is why `0005` stays on the legacy list. No translated comment may start with `lacus:manual`.
+
+**Consequences.** The stored `hash` differs between databases migrated before and after this change; that is harmless. If a future drizzle upgrade starts validating hashes, these edits would surface there, so re-check this on drizzle-orm major upgrades (v1).

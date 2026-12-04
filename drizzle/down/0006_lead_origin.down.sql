@@ -1,10 +1,10 @@
--- Trava a tabela contra escritas durante a cópia: sem isso, um lead gravado entre a cópia e o
--- DROP COLUMN perderia a origem. O rollback roda numa transação (scripts/rollback.ts).
+-- Locks the table against writes during the copy: without it, a lead written between the copy and the
+-- DROP COLUMN would lose its origin. The rollback runs in a transaction (scripts/rollback.ts).
 LOCK TABLE "leads" IN SHARE ROW EXCLUSIVE MODE;--> statement-breakpoint
 ALTER TABLE "leads" DISABLE TRIGGER "trg_leads_updated_at";--> statement-breakpoint
--- Devolve a origem para data_source, sem perdê-la se a 0006 for reaplicada depois: automática vira
--- google_places (o que o código anterior grava) e as demais viram a própria chave do enum, que a
--- 0006 reconhece. "unknown" não grava nada; data_source continua como estava.
+-- Copies the origin back to data_source without losing it if 0006 is reapplied later: automatic becomes
+-- google_places (what the previous code writes) and the others become the enum key itself, which
+-- 0006 recognizes. "unknown" writes nothing; data_source stays as it was.
 UPDATE "leads" SET "data_source" = CASE WHEN "origin" = 'prospecting_automatic' THEN 'google_places' ELSE "origin"::text END
 WHERE "origin" <> 'unknown' AND NOT ("origin" = 'prospecting_automatic' AND COALESCE("data_source", '') IN ('google_places', 'mcp'));--> statement-breakpoint
 ALTER TABLE "leads" ENABLE TRIGGER "trg_leads_updated_at";--> statement-breakpoint
