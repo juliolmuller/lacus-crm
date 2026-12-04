@@ -7,11 +7,11 @@ import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 /**
- * Migration 0006 (lead_origin) num banco descartável: migra até a 0005, semeia
- * leads com cada valor legado de `data_source`, aplica o SQL da 0006 e confere
- * o mapeamento; depois aplica o rollback e confere que a coluna e o tipo
- * sumiram e que `data_source` foi preservado. O banco tem nome único por
- * execução e só é apagado se este teste o criou.
+ * Migration 0006 (lead_origin) on a throwaway database: migrates up to 0005,
+ * seeds leads with each legacy `data_source` value, applies the 0006 SQL and
+ * checks the mapping; then applies the rollback and checks that the column and
+ * the type are gone and that `data_source` was preserved. The database has a
+ * unique name per run and is only dropped if this test created it.
  */
 const TAG = '0006_lead_origin';
 const root = join(process.cwd(), 'drizzle');
@@ -34,7 +34,7 @@ const OLD = new Date('2026-01-02T03:04:05Z');
 const client = (): Client => db!;
 
 /**
- * Roda os statements numa transação, como o migrator e o `db:rollback` fazem.
+ * Runs the statements in a transaction, as the migrator and `db:rollback` do.
  */
 const runAll = async (statements: string[]): Promise<void> => {
   await client().query('BEGIN');
@@ -61,7 +61,7 @@ beforeAll(async () => {
 
   scratchUrl.pathname = `/${scratch}`;
 
-  // migrations só até a 0005
+  // migrations only up to 0005
   tmp = mkdtempSync(join(tmpdir(), 'lacus-migr-'));
   cpSync(root, tmp, { recursive: true });
 
@@ -106,8 +106,8 @@ const originsByName = async (): Promise<Record<string, string>> => {
 };
 
 /**
- * Cada teste começa no esquema anterior à 0006, sem dados: assim roda sozinho,
- * em qualquer ordem e quando selecionado por nome.
+ * Each test starts on the schema before 0006, with no data: that way it runs
+ * alone, in any order and when selected by name.
  */
 beforeEach(async () => {
   const { rowCount } = await client().query("select 1 from pg_type where typname = 'lead_origin'");
@@ -120,7 +120,7 @@ beforeEach(async () => {
 });
 
 /**
- * Leads legados (um por valor de `data_source`), no esquema anterior à 0006.
+ * Legacy leads (one per `data_source` value), on the schema before 0006.
  */
 async function seedLegacy(): Promise<{ n: number; r: number }> {
   const { rows: n } = await client().query<{ id: number }>(
@@ -141,7 +141,7 @@ async function seedLegacy(): Promise<{ n: number; r: number }> {
 }
 
 describe('migration 0006_lead_origin', () => {
-  it('mapeia os valores legados, preserva updated_at, tem rollback e preserva data_source', async () => {
+  it('maps the legacy values, preserves updated_at, has a rollback and preserves data_source', async () => {
     await seedLegacy();
 
     await up();
@@ -160,7 +160,7 @@ describe('migration 0006_lead_origin', () => {
       ['import_csv', 'unknown'],
       [null, 'unknown'],
     ]);
-    // o backfill não mexe em updated_at (o trigger só fica desligado durante o UPDATE)
+    // the backfill does not touch updated_at (the trigger is only off during the UPDATE)
     expect(rows.every((x) => x.updated_at.getTime() === OLD.getTime())).toBe(true);
 
     // o trigger voltou a valer
@@ -172,7 +172,7 @@ describe('migration 0006_lead_origin', () => {
 
     expect(touched[0]!.updated_at.getTime()).toBeGreaterThan(OLD.getTime());
 
-    // o enum tem exatamente as 8 chaves, na ordem
+    // the enum has exactly the 8 keys, in order
     const { rows: labels } = await client().query<{ v: string }>(
       'select unnest(enum_range(null::lead_origin))::text as v',
     );
@@ -203,32 +203,32 @@ describe('migration 0006_lead_origin', () => {
     expect(type.rowCount).toBe(0);
     expect(kept.rows.map((x) => x.data_source)).toEqual([...LEGACY]);
 
-    // e volta a migrar sem erro
+    // and migrates again without error
     await up();
   });
 
-  it('a origem sobrevive a rollback + reaplicação, inclusive nos leads criados depois da promoção', async () => {
+  it('the origin survives rollback + reapply, including on leads created after the promotion', async () => {
     const { n, r } = await seedLegacy();
 
     await up();
 
     const post = ['referral', 'getninjas', 'website', 'instagram', 'other', 'prospecting_manual'];
 
-    // leads criados pelo código novo: data_source NULL e origin escolhida
+    // leads created by the new code: data_source NULL and a chosen origin
     for (const o of post)
       await client().query(
         `insert into leads (name, name_normalized, niche_id, region_id, origin, updated_at)
          values ($1, $1, $2, $3, $4::lead_origin, $5)`,
         [`post-${o}`, n, r, o, OLD],
       );
-    // automática pós-promoção e "não informada" pós-promoção
+    // automatic after the promotion and "not informed" after the promotion
     await client().query(
       `insert into leads (name, name_normalized, niche_id, region_id, origin, updated_at)
        values ('post-auto', 'post-auto', $1, $2, 'prospecting_automatic', $3),
               ('post-unknown', 'post-unknown', $1, $2, 'unknown', $3)`,
       [n, r, OLD],
     );
-    // lead legado (data_source preenchido) que o dono reclassificou depois
+    // legacy lead (data_source filled in) that the owner reclassified later
     await client().query("update leads set origin = 'instagram' where name = 'lead-2'");
 
     const before = await originsByName();
@@ -240,7 +240,7 @@ describe('migration 0006_lead_origin', () => {
     expect(before['post-referral']).toBe('referral');
     expect(before['lead-2']).toBe('instagram');
 
-    // nem o rollback nem a reaplicação mexem em updated_at
+    // neither the rollback nor the reapply touch updated_at
     const { rows } = await client().query<{ updated_at: Date }>(
       "select updated_at from leads where name like 'post-%'",
     );

@@ -10,13 +10,13 @@ import {
 } from '@/lib/validation/settings';
 
 describe('settings', () => {
-  it('os valores padrão passam no schema de cada chave', () => {
+  it('the default values pass each key schema', () => {
     for (const key of Object.keys(settingSchemas) as SettingKey[]) {
       expect(() => parseSetting(key, settingDefaults[key])).not.toThrow();
     }
   });
 
-  it('rejeita valores inválidos', () => {
+  it('rejects invalid values', () => {
     expect(() => parseSetting('places_daily_budget', -1)).toThrow();
     expect(() => parseSetting('score_weights', { website: 30 })).toThrow();
     expect(() =>
@@ -24,7 +24,7 @@ describe('settings', () => {
     ).toThrow();
   });
 
-  it('lança SettingError com a chave e os caminhos das issues', () => {
+  it('throws SettingError with the key and the issue paths', () => {
     const legacy = {
       ...settingDefaults.score_thresholds,
       ticketPoints: { alto: 15, medio: 7.5, baixo: 0 },
@@ -43,14 +43,14 @@ describe('settings', () => {
     expect((err as SettingError).issues[0]?.path[0]).toBe('ticketPoints');
   });
 
-  it('valida a cadência de follow-up', () => {
+  it('validates the follow-up cadence', () => {
     expect(() => cadence.parse([{ offsetBusinessDays: 2, time: '9:30', title: 'x' }])).toThrow();
     expect(cadence.parse([{ offsetBusinessDays: -1, time: '09:30', title: 'x' }])).toHaveLength(1);
   });
 });
 
 describe('status_automation', () => {
-  it('tem o padrão: perguntar nas interações, aplicar na etapa', () => {
+  it('has the default: ask on interactions, apply on the stage', () => {
     expect(settingDefaults.status_automation).toEqual({
       interactionOutbound: 'ask',
       interactionInbound: 'ask',
@@ -58,7 +58,7 @@ describe('status_automation', () => {
     });
   });
 
-  it('rejeita modo desconhecido e campo ausente', () => {
+  it('rejects an unknown mode and a missing field', () => {
     const d = settingDefaults.status_automation;
 
     expect(() =>

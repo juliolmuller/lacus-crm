@@ -29,7 +29,7 @@ const {
   googleConnections,
 } = schema;
 
-// Quinta-feira 19/11/2026, 12:00 em São Paulo.
+// Thursday 19/11/2026, 12:00 in São Paulo.
 const NOW = new Date('2026-11-19T15:00:00Z');
 const at = (s: string): Date => new Date(s);
 const all: DashboardFilters = { period: 'all' };
@@ -45,8 +45,8 @@ const D2 = [
 ] as const;
 
 /**
- * Mundo fixo (SQL à mão): os números esperados abaixo foram contados na mão,
- * linha por linha.
+ * Fixed world (hand-written SQL): the expected numbers below were counted by
+ * hand, row by row.
  */
 async function world(tx: Db) {
   const [A, B] = await tx
@@ -142,8 +142,8 @@ async function world(tx: Db) {
     ix(L3!, 'whatsapp', 'outbound', '2026-11-18T13:00:00Z'),
     ix(L4!, 'whatsapp', 'outbound', '2026-09-01T13:00:00Z'),
     ix(L4!, 'whatsapp', 'inbound', '2026-09-02T13:00:00Z'),
-    ix(L5!, 'note', 'internal', '2026-11-01T13:00:00Z'), // nota não conta como contato
-    ix(L5!, 'whatsapp', 'inbound', '2026-11-02T13:00:00Z'), // inbound sem outbound
+    ix(L5!, 'note', 'internal', '2026-11-01T13:00:00Z'), // a note does not count as contact
+    ix(L5!, 'whatsapp', 'inbound', '2026-11-02T13:00:00Z'), // inbound without outbound
   ]);
 
   const deal = (
@@ -189,7 +189,7 @@ async function world(tx: Db) {
     ])
     .returning();
 
-  // Histórico: D2 pulou "A abordar"; D6 pulou até Ganho; D5 foi perdido depois de Abordado.
+  // History: D2 skipped "A abordar"; D6 skipped up to Won; D5 was lost after Approached.
   const path = (
     d: { id: string },
     keys: string[],
@@ -242,7 +242,7 @@ async function world(tx: Db) {
     { day: '2026-11-19', at: '09:00', requests: 20, leadsSaved: 5 },
     { day: '2026-11-19', at: '10:00', requests: 15, leadsSaved: 3 },
     { day: '2026-11-17', at: '09:00', requests: 10, leadsSaved: 2 },
-    { day: '2026-11-05', at: '09:00', requests: 99, leadsSaved: 9 }, // fora dos 14 dias
+    { day: '2026-11-05', at: '09:00', requests: 99, leadsSaved: 9 }, // outside the 14 days
   ]);
 
   const q = (
@@ -263,27 +263,27 @@ async function world(tx: Db) {
     q(1, 5, R1!, A!, { status: 'done' }),
     q(2, 4, R1!, B!, { status: 'error' }),
     q(3, 2, R2!, A!, {}),
-    q(4, 1, R2!, B!, { skippedAt: at('2026-11-18T12:00:00Z') }), // pulado: não é o próximo
+    q(4, 1, R2!, B!, { skippedAt: at('2026-11-18T12:00:00Z') }), // snoozed: not the next one
     q(5, 3, R3!, A!, {}),
   ]);
 
   return { A: A!, B: B!, R1: R1!, R2: R2!, st };
 }
 
-describe('dashboard: números batem com o SQL à mão', () => {
-  it('KPIs por período: novos, abordados, resposta, ganho, valor em aberto, score', async () => {
+describe('dashboard: numbers match the hand-written SQL', () => {
+  it('KPIs by period: new, approached, response, won, open value, score', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
       const k30 = await kpis(tx, { period: 30 }, NOW);
 
-      expect(k30.newLeads).toBe(5); // L1, L2, L3, L6, L7 (L4 e L5 são mais antigos)
+      expect(k30.newLeads).toBe(5); // L1, L2, L3, L6, L7 (L4 and L5 are older)
       expect(k30.contacted).toBe(3); // L1, L2, L3
       expect(k30.responseRate).toEqual({ rate: 2 / 3, replied: 2, contacted: 3 });
       expect(k30.winRate).toEqual({ rate: 1, won: 1, lost: 0 });
-      // aberto: 1000 (prob. da etapa 35%) + 2000 (prob. 50%) + sem valor
+      // open: 1000 (stage prob. 35%) + 2000 (prob. 50%) + no value
       expect(k30.openValue).toEqual({ value: 3000, weighted: 1350, deals: 3 });
-      // L3 (30), L4 (75), L7 (50); L6 tem "Não contatar"
+      // L3 (30), L4 (75), L7 (50); L6 is "Não contatar"
       expect(k30.avgScore).toBeCloseTo(155 / 3);
 
       const k7 = await kpis(tx, { period: 7 }, NOW);
@@ -303,23 +303,23 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('denominador zero vira null, e zero respostas é 0% (não null)', async () => {
+  it('zero denominator becomes null, and zero responses is 0% (not null)', async () => {
     await inTx(async (tx) => {
       const { A, B, R2 } = await world(tx);
-      // só L5 (inbound sem outbound): ninguém foi abordado
+      // only L5 (inbound without outbound): nobody was approached
       const none = await kpis(tx, { period: 'all', niche: A.id, region: R2.id }, NOW);
 
       expect(none.contacted).toBe(0);
       expect(none.responseRate).toEqual({ rate: null, replied: 0, contacted: 0 });
 
-      // nicho B, 7 dias: L3 foi abordado e não respondeu
+      // niche B, 7 days: L3 was approached and did not respond
       const zero = await kpis(tx, { period: 7, niche: B.id }, NOW);
 
       expect(zero.responseRate).toEqual({ rate: 0, replied: 0, contacted: 1 });
     });
   });
 
-  it('banco vazio: tudo zerado, taxas e score nulos, sem erro', async () => {
+  it('empty database: everything zeroed, rates and score null, no error', async () => {
     await inTx(async (tx) => {
       const d = await getDashboard(tx, { period: 30 }, NOW);
 
@@ -342,7 +342,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('follow-ups: atrasados, hoje e próximos 7 dias (e o filtro de nicho)', async () => {
+  it('follow-ups: overdue, today and next 7 days (and the niche filter)', async () => {
     await inTx(async (tx) => {
       const { B } = await world(tx);
       const d = await getDashboard(tx, all, NOW);
@@ -358,7 +358,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('follow-ups: traz o link da sessão do Claude do lead', async () => {
+  it('follow-ups: brings the lead Claude session link', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await tx.execute(sql`
@@ -373,7 +373,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('funil: barras por etapa e conversão sobre o histórico (com etapas puladas)', async () => {
+  it('funnel: bars per stage and conversion over the history (with skipped stages)', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
@@ -386,7 +386,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
       expect([by.contacted!.count, by.contacted!.value]).toEqual([1, 0]);
       expect([by.won!.count, by.won!.value]).toEqual([2, 3800]);
       expect([by.lost!.count, by.lost!.value]).toEqual([1, 500]);
-      // chegaram a cada etapa: 6, 6, 6, 4, 3, 2 (D2 e D6 pularam etapas, D5 foi perdido em Abordado)
+      // reached each stage: 6, 6, 6, 4, 3, 2 (D2 and D6 skipped stages, D5 was lost at Approached)
       expect(f.filter((s) => !s.isLost).map((s) => s.reached)).toEqual([6, 6, 6, 4, 3, 2]);
       expect(f.filter((s) => s.toNext).map((s) => s.toNext!.rate)).toEqual([
         1,
@@ -398,7 +398,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
       expect(by.won!.toNext).toBeNull();
       expect(by.lost!.toNext).toBeNull();
 
-      // 30 dias: coorte = deals criados desde 21/10 (D1 a D4); ganho/perdido só do período
+      // 30 days: cohort = deals created since 21/10 (D1 to D4); won/lost only from the period
       const f30 = await funnel(tx, { period: 30 }, NOW);
       const b30 = Object.fromEntries(f30.map((s) => [s.key, s]));
 
@@ -415,7 +415,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('funil sem deals: conversão nula (0 ÷ 0), nunca NaN', async () => {
+  it('funnel without deals: null conversion (0 ÷ 0), never NaN', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await tx.delete(deals);
@@ -432,7 +432,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('distribuições: status, nicho, região e faixa de score (limiares 70/40)', async () => {
+  it('distributions: status, niche, region and score band (thresholds 70/40)', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
@@ -469,7 +469,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('distribuição de nicho mostra só o top 10', async () => {
+  it('niche distribution shows only the top 10', async () => {
     await inTx(async (tx) => {
       const [R] = await tx
         .insert(regions)
@@ -498,25 +498,25 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('prospecção: uso de hoje × orçamento (estourado), sparkline de 14 dias e fila', async () => {
+  it('prospecting: today usage × budget (exceeded), 14-day sparkline and queue', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
       const p = (await getDashboard(tx, all, NOW)).prospecting;
 
-      expect(p.budget).toBe(30); // padrão
+      expect(p.budget).toBe(30); // default
       expect([p.requestsToday, p.savedToday, p.overBudget]).toEqual([35, 8, true]);
       expect(p.series).toHaveLength(14);
       expect(p.series[0]!.day).toBe('2026-11-06');
       expect(p.series[13]).toEqual({ day: '2026-11-19', requests: 35, saved: 8 });
       expect(p.series[11]).toEqual({ day: '2026-11-17', requests: 10, saved: 2 });
-      expect(p.series.reduce((s, d) => s + d.requests, 0)).toBe(45); // o dia 05/11 fica de fora
+      expect(p.series.reduce((s, d) => s + d.requests, 0)).toBe(45); // 05/11 is left out
       expect(p.queue).toEqual({ pending: 2, done: 1, error: 1, skipped: 1 });
       expect(p.next).toEqual({ position: 3, region: 'PR - Curitiba - Batel', niche: 'Nicho A' });
     });
   });
 
-  it('orçamento exatamente no limite não é "passou"', async () => {
+  it('budget exactly at the limit is not "exceeded"', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await tx.insert(apiUsageLog).values({ day: '2026-11-19', at: '11:00', requests: -5 });
@@ -527,18 +527,18 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('melhores próximos: new/to_contact, sem "Não contatar", priority 1 primeiro e depois score', async () => {
+  it('best next: new/to_contact, without "Não contatar", priority 1 first and then score', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
       const best = (await getDashboard(tx, all, NOW)).bestNext;
 
-      // L4 (prioridade 1), L3 (prioridade 2), L7 (sem prioridade); L6 é "Não contatar"
+      // L4 (priority 1), L3 (priority 2), L7 (no priority); L6 is "Não contatar"
       expect(best.map((b) => b.name)).toEqual(['Lead 4', 'Lead 3', 'Lead 7']);
     });
   });
 
-  it('melhores próximos: no máximo 5, empate de prioridade desempata por score', async () => {
+  it('best next: at most 5, a priority tie is broken by score', async () => {
     await inTx(async (tx) => {
       const [N] = await tx.insert(niches).values({ name: 'N' }).returning();
       const [R] = await tx
@@ -561,7 +561,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('atividade recente: mistura interações, movimentos e leads da prospecção automática, do mais novo ao mais antigo', async () => {
+  it('recent activity: mixes interactions, moves and automatic-prospecting leads, newest to oldest', async () => {
     await inTx(async (tx) => {
       const { B } = await world(tx);
       const a = (await getDashboard(tx, all, NOW)).activity;
@@ -579,7 +579,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('atividade recente: lead criado por crm_upsert_leads aparece como prospecção automática', async () => {
+  it('recent activity: a lead created by crm_upsert_leads shows as automatic prospecting', async () => {
     await inTx(async (tx) => {
       const [n] = await tx
         .insert(niches)
@@ -605,7 +605,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
     });
   });
 
-  it('alertas: fila com erro, orçamento estourado, Google e lembretes sem sincronizar', async () => {
+  it('alerts: queue with error, exceeded budget, Google and unsynced reminders', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
@@ -637,7 +637,7 @@ describe('dashboard: números batem com o SQL à mão', () => {
 });
 
 describe('dashboard: desempenho', () => {
-  it('5.000 leads com deals, interações e lembretes: a tela inteira em < 1,5 s (banco aquecido)', async () => {
+  it('5,000 leads with deals, interactions and reminders: the whole screen in < 1.5 s (warm database)', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await tx
@@ -653,7 +653,7 @@ describe('dashboard: desempenho', () => {
           label: `PR - Curitiba - Bairro ${i}`,
         })),
       );
-      // ~5.000 leads com status, score, inclusão e nicho/região variados
+      // ~5,000 leads with varied status, score, inclusion and niche/region
       await tx.execute(sql`
         insert into leads (name, name_normalized, niche_id, region_id, score, contact_status, included_at, priority, do_not_contact, origin)
         select 'Perf ' || g, 'perf ' || g,
@@ -666,7 +666,7 @@ describe('dashboard: desempenho', () => {
                g % 97 = 0,
                case when g % 13 = 0 then 'prospecting_automatic' else 'unknown' end::lead_origin
         from generate_series(1, 5000) g`);
-      // ~1.500 deals (um aberto por lead), com histórico de 1 a 4 etapas
+      // ~1,500 deals (one open per lead), with a history of 1 to 4 stages
       await tx.execute(sql`
         insert into deals (lead_id, stage_id, title, position, value, status, won_at, lost_at, created_at)
         select l.id, s.id, 'Perf deal ' || l.rn, 'p' || l.rn, (l.rn % 40) * 250,
@@ -682,7 +682,7 @@ describe('dashboard: desempenho', () => {
         select d.id, null, s.id, d.created_at + (s.sort * interval '1 hour'), 'ui'
         from deals d join deal_stages s on s.sort <= (select sort from deal_stages where id = d.stage_id)
         where d.title like 'Perf deal %'`);
-      // ~15.000 interações e ~3.000 lembretes
+      // ~15,000 interactions and ~3,000 reminders
       await tx.execute(sql`
         insert into interactions (lead_id, type, direction, summary, occurred_at)
         select l.id, (array['whatsapp','call','email','note'])[1 + k % 4]::interaction_type,
@@ -730,8 +730,8 @@ describe('dashboard: desempenho', () => {
   }, 120_000);
 });
 
-describe('dashboard: configurações e crm_dashboard_summary', () => {
-  it('score_thresholds no formato pré-0005 lança SettingError, não ZodError', async () => {
+describe('dashboard: settings and crm_dashboard_summary', () => {
+  it('score_thresholds in the pre-0005 format throws SettingError, not ZodError', async () => {
     await inTx(async (tx) => {
       const value = {
         green: 70,
@@ -753,7 +753,7 @@ describe('dashboard: configurações e crm_dashboard_summary', () => {
     });
   });
 
-  it('a ferramenta responde para {}, 30, "30" e "all"; {} e "30" equivalem a 30', async () => {
+  it('the tool answers for {}, 30, "30" and "all"; {} and "30" are equivalent to 30', async () => {
     await inTx(async (tx) => {
       const run = (x: object) =>
         dashboardSummary.run(dashboardSummary.input.parse(x), { db: tx, actor: 'test' });

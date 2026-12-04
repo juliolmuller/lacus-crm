@@ -36,8 +36,8 @@ async function world(tx: Parameters<Parameters<typeof inTx>[0]>[0]): Promise<voi
   });
 }
 
-describe('score: prévia e recálculo', () => {
-  it('conta quem muda de faixa sem gravar e valida os limiares', async () => {
+describe('score: preview and recalculation', () => {
+  it('counts who changes band without writing and validates the thresholds', async () => {
     await inTx(async (tx) => {
       await world(tx);
       expect(await previewBandChanges(tx, base)).toEqual({ changed: 0, total: 1 });

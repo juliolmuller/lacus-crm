@@ -65,7 +65,7 @@ async function setup(tx: Parameters<Parameters<typeof inTx>[0]>[0]) {
 }
 
 describe('createLead', () => {
-  it('calcula score 85 e normalizações', async () => {
+  it('computes score 85 and normalizations', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
       const r = await make();
@@ -78,7 +78,7 @@ describe('createLead', () => {
     });
   });
 
-  it('detecta duplicata por telefone, nome+região e place_id; force ignora', async () => {
+  it('detects a duplicate by phone, name+region and place_id; force ignores it', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
 
@@ -102,7 +102,7 @@ describe('createLead', () => {
     });
   });
 
-  it('recusa lead que está na suppression_list', async () => {
+  it('refuses a lead that is in the suppression_list', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
 
@@ -115,7 +115,7 @@ describe('createLead', () => {
 });
 
 describe('updateLead', () => {
-  it('recalcula o score ao salvar e marca a mudança de status', async () => {
+  it('recalculates the score on save and marks the status change', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
       const r = await make();
@@ -135,7 +135,7 @@ describe('updateLead', () => {
 });
 
 describe('setDoNotContact', () => {
-  it('transação completa: lembretes, deals, status, motivo e suppression (opt-out)', async () => {
+  it('full transaction: reminders, deals, status, reason and suppression (opt-out)', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
       const r = await make();
@@ -188,7 +188,7 @@ describe('setDoNotContact', () => {
     });
   });
 
-  it('sem opt-out não grava suppression_list', async () => {
+  it('without opt-out it does not write to suppression_list', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
       const r = await make();
@@ -202,7 +202,7 @@ describe('setDoNotContact', () => {
 });
 
 describe('deleteLead', () => {
-  it('exige o nome exato, apaga em cascata e suprime', async () => {
+  it('requires the exact name, deletes in cascade and suppresses', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
       const r = await make();
@@ -228,7 +228,7 @@ describe('deleteLead', () => {
 });
 
 describe('recomputeAllScores', () => {
-  it('muda os pesos e recalcula em lotes', async () => {
+  it('changes the weights and recalculates in batches', async () => {
     await inTx(async (tx) => {
       const { make } = await setup(tx);
       for (let i = 0; i < 5; i++)
@@ -273,7 +273,7 @@ describe('recomputeAllScores', () => {
 });
 
 describe('findDuplicates', () => {
-  it('ignora o próprio lead', async () => {
+  it('ignores the lead itself', async () => {
     await inTx(async (tx) => {
       const { make, region } = await setup(tx);
       const r = await make();

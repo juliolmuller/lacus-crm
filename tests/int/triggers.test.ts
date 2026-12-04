@@ -5,7 +5,7 @@ const client = new Client({ connectionString: process.env.DATABASE_URL });
 
 beforeAll(() => client.connect());
 afterAll(() => client.end());
-// cada teste roda numa transação revertida
+// each test runs in a rolled-back transaction
 beforeEach(() => client.query('BEGIN'));
 afterEach(() => client.query('ROLLBACK'));
 
@@ -43,15 +43,15 @@ async function fixtures() {
   return { lead, deal, reminder };
 }
 
-// Um SAVEPOINT por falha esperada: depois de um erro a transação fica abortada.
+// One SAVEPOINT per expected failure: after an error the transaction is aborted.
 async function rejects(run: () => Promise<unknown>): Promise<void> {
   await client.query('SAVEPOINT s');
   await expect(run()).rejects.toThrow('LEAD_DO_NOT_CONTACT');
   await client.query('ROLLBACK TO s');
 }
 
-describe('triggers de do_not_contact', () => {
-  it('bloqueia deal novo para lead marcado e aceita para lead normal', async () => {
+describe('do_not_contact triggers', () => {
+  it('blocks a new deal for a marked lead and accepts it for a normal lead', async () => {
     const f = await fixtures();
     const blocked = await f.lead(true);
     const ok = await f.lead(false);
@@ -60,7 +60,7 @@ describe('triggers de do_not_contact', () => {
     await expect(f.deal(ok.id)).resolves.toBeTruthy();
   });
 
-  it('bloqueia lembrete novo para lead marcado, com ou sem deal', async () => {
+  it('blocks a new reminder for a marked lead, with or without a deal', async () => {
     const f = await fixtures();
     const ok = await f.lead(false);
     const blocked = await f.lead(true);
@@ -71,7 +71,7 @@ describe('triggers de do_not_contact', () => {
 
     await client.query('UPDATE leads SET do_not_contact = true WHERE id = $1', [ok.id]);
 
-    // lead_id enviado é de outro lead, mas o trigger usa o lead do deal (marcado)
+    // the sent lead_id belongs to another lead, but the trigger uses the deal lead (marked)
     const other = await f.lead(false);
 
     await rejects(() => f.reminder(other.id, deal.id));
@@ -79,8 +79,8 @@ describe('triggers de do_not_contact', () => {
   });
 });
 
-describe('trigger de lead_id do lembrete', () => {
-  it('força lead_id = lead do deal no INSERT e no UPDATE', async () => {
+describe('reminder lead_id trigger', () => {
+  it('forces lead_id = the deal lead on INSERT and UPDATE', async () => {
     const f = await fixtures();
     const a = await f.lead(false);
     const b = await f.lead(false);
@@ -100,7 +100,7 @@ describe('trigger de lead_id do lembrete', () => {
 });
 
 describe('updated_at e integridade', () => {
-  it('sobrescreve updated_at com now() em qualquer UPDATE', async () => {
+  it('overwrites updated_at with now() on any UPDATE', async () => {
     const f = await fixtures();
     const lead = await f.lead(false);
     const row = await one<{ updated_at: Date }>(
@@ -111,7 +111,7 @@ describe('updated_at e integridade', () => {
     expect(row.updated_at.getFullYear()).toBeGreaterThan(2000);
   });
 
-  it('permite no máximo uma negociação aberta por lead', async () => {
+  it('allows at most one open deal per lead', async () => {
     const f = await fixtures();
     const lead = await f.lead(false);
 

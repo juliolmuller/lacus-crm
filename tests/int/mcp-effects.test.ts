@@ -75,8 +75,8 @@ const log = async (tx: Db, args: Record<string, unknown>): Promise<{ effects: Ef
     ctx(tx),
   )) as { effects: Effects };
 
-describe('crm_log_interaction: efeitos explícitos', () => {
-  it('outbound padrão só propõe: nada se move', () =>
+describe('crm_log_interaction: explicit effects', () => {
+  it('default outbound only proposes: nothing moves', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -94,7 +94,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
       expect(row?.channel).toBe('WhatsApp');
     }));
 
-  it('inbound padrão propõe Em conversa / Respondeu', () =>
+  it('default inbound proposes "Em conversa" / Responded', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -106,7 +106,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
       expect(await status()).toBe('to_contact');
     }));
 
-  it('com as duas flags aplica tudo e applied = proposed', () =>
+  it('with both flags it applies everything and applied = proposed', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -126,7 +126,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
       expect(await status()).toBe('contacted');
     }));
 
-  it('só advance_deal move a negociação e deixa o status', () =>
+  it('only advance_deal moves the deal and leaves the status', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -138,7 +138,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
       expect(await status()).toBe('to_contact');
     }));
 
-  it('só sync_lead_status muda o status e deixa a negociação', () =>
+  it('only sync_lead_status changes the status and leaves the deal', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -166,7 +166,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
       expect(await status()).toBe('to_contact');
     }));
 
-  it('opt_out ainda marca "Não contatar" com os padrões', () =>
+  it('opt_out still marks "Não contatar" with the defaults', () =>
     inTx(async (tx) => {
       const { leadId, status } = await world(tx);
 
@@ -176,7 +176,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
       expect(await status()).toBe('discarded');
     }));
 
-  it('a rota REST repassa as flags', () =>
+  it('the REST route passes the flags along', () =>
     inTx(async (tx) => {
       const { leadId, stageKey } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -201,7 +201,7 @@ describe('crm_log_interaction: efeitos explícitos', () => {
     }));
 });
 
-describe('crm_save_diagnosis: padrões', () => {
+describe('crm_save_diagnosis: defaults', () => {
   const save = async (tx: Db, id: string, extra: Record<string, unknown>) =>
     (await saveDiagnosisOp.run(
       saveDiagnosisOp.input.parse({ id, patch: {}, ...extra }) as never,
@@ -211,7 +211,7 @@ describe('crm_save_diagnosis: padrões', () => {
       leadStatus: { applied: unknown; proposed: { to: string } | null };
     };
 
-  it('padrão só sugere', () =>
+  it('default only suggests', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -226,7 +226,7 @@ describe('crm_save_diagnosis: padrões', () => {
       expect(await status()).toBe('new');
     }));
 
-  it('só advance move a negociação e deixa o status', () =>
+  it('only advance moves the deal and leaves the status', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -242,7 +242,7 @@ describe('crm_save_diagnosis: padrões', () => {
       expect(await status()).toBe('new');
     }));
 
-  it('advance com sync_lead_status leva o status junto', () =>
+  it('advance with sync_lead_status takes the status along', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -257,7 +257,7 @@ describe('crm_save_diagnosis: padrões', () => {
       expect(await status()).toBe('to_contact');
     }));
 
-  it('sync_lead_status sem advance não faz nada além de sugerir', () =>
+  it('sync_lead_status without advance does nothing besides suggesting', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -279,7 +279,7 @@ describe('crm_move_deal: sync_lead_status', () => {
       leadStatus?: { applied: unknown; proposed: unknown };
     };
 
-  it('entre etapas abertas não muda o status por padrão', () =>
+  it('between open stages it does not change the status by default', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -291,7 +291,7 @@ describe('crm_move_deal: sync_lead_status', () => {
       expect(r.leadStatus?.applied).toBeNull();
     }));
 
-  it('com sync_lead_status aplica', () =>
+  it('with sync_lead_status it applies', () =>
     inTx(async (tx) => {
       const { leadId, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -301,7 +301,7 @@ describe('crm_move_deal: sync_lead_status', () => {
       expect(r.leadStatus?.applied).toEqual({ from: 'to_contact', to: 'contacted' });
     }));
 
-  it('ganho e perdido sempre atualizam o status; perdido exige motivo', () =>
+  it('won and lost always update the status; lost requires a reason', () =>
     inTx(async (tx) => {
       const { leadId, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -313,7 +313,7 @@ describe('crm_move_deal: sync_lead_status', () => {
       expect(await status()).toBe('lost');
     }));
 
-  it('ganho leva o lead a cliente', () =>
+  it('won takes the lead to client', () =>
     inTx(async (tx) => {
       const { leadId, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -322,7 +322,7 @@ describe('crm_move_deal: sync_lead_status', () => {
       expect(await status()).toBe('client');
     }));
 
-  it('reabrir uma negociação perdida força o status mesmo com o padrão', () =>
+  it('reopening a lost deal forces the status even with the default', () =>
     inTx(async (tx) => {
       const { leadId, stageKey, status } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -335,8 +335,8 @@ describe('crm_move_deal: sync_lead_status', () => {
     }));
 });
 
-describe('esquemas das ferramentas', () => {
-  it('as flags existem e valem false por padrão', () => {
+describe('tool schemas', () => {
+  it('the flags exist and default to false', () => {
     const props = (s: z.ZodType): Record<string, { default?: unknown }> =>
       (z.toJSONSchema(s, { io: 'input' }) as { properties: Record<string, { default?: unknown }> })
         .properties;

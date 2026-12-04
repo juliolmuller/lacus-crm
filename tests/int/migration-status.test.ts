@@ -24,7 +24,8 @@ interface JournalFile {
 }
 
 /**
- * Copia a pasta real de migrations e deixa o journal editável pelo teste.
+ * Copies the real migrations folder and leaves the journal editable by the
+ * test.
  */
 async function copyFolder(edit: (journal: JournalFile) => void): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'lacus-int-migrations-'));
@@ -61,14 +62,14 @@ afterAll(async () => {
 });
 
 describe('getMigrationStatus', () => {
-  it('em dia com a pasta real', async () => {
+  it('up to date with the real folder', async () => {
     expect(await getMigrationStatus(client)).toEqual({
       kind: 'up-to-date',
       applied: journalLength,
     });
   });
 
-  it('pendente quando o journal tem uma entrada nova', async () => {
+  it('pending when the journal has a new entry', async () => {
     const folder = await copyFolder((j) =>
       j.entries.push({ idx: j.entries.length, version: '7', when: Date.now(), tag: '9999_fake' }),
     );
@@ -78,7 +79,7 @@ describe('getMigrationStatus', () => {
     expect(status.kind === 'pending' && status.pending.map((e) => e.tag)).toEqual(['9999_fake']);
   });
 
-  it('à frente quando o banco tem migration que o journal não conhece', async () => {
+  it('ahead when the database has a migration the journal does not know', async () => {
     const folder = await copyFolder((j) => {
       j.entries.pop();
     });
@@ -88,7 +89,7 @@ describe('getMigrationStatus', () => {
     expect(status.kind === 'ahead' && status.unknown).toHaveLength(1);
   });
 
-  it('tudo pendente quando a tabela de controle não existe', async () => {
+  it('everything pending when the control table does not exist', async () => {
     const status = await getMigrationStatus(client, { schema: 'nonexistent_schema' });
 
     expect(status.kind).toBe('pending');
@@ -97,11 +98,11 @@ describe('getMigrationStatus', () => {
 });
 
 describe('checkMigrationStatus', () => {
-  it('em dia no banco de teste', async () => {
+  it('up to date on the test database', async () => {
     expect((await checkMigrationStatus(url)).kind).toBe('up-to-date');
   });
 
-  it('não lança nem vaza credenciais quando o banco está inacessível', async () => {
+  it('does not throw nor leak credentials when the database is unreachable', async () => {
     const status = await checkMigrationStatus('postgres://u:p@127.0.0.1:1/x', { timeoutMs: 500 });
 
     expect(status.kind).toBe('unreachable');
@@ -109,7 +110,7 @@ describe('checkMigrationStatus', () => {
     expect(JSON.stringify(status)).not.toContain('postgres://');
   });
 
-  it('URL malformada vira unreachable, sem lançar nem vazar credenciais', async () => {
+  it('malformed URL becomes unreachable, without throwing nor leaking credentials', async () => {
     const status = await checkMigrationStatus('postgres://u:p@localhost:invalid/db', {
       timeoutMs: 500,
     });
@@ -118,14 +119,14 @@ describe('checkMigrationStatus', () => {
     expect(JSON.stringify(status)).not.toContain('u:p');
   });
 
-  it('sem URL, avisa em vez de lançar', async () => {
+  it('without a URL, it warns instead of throwing', async () => {
     expect(await checkMigrationStatus(undefined)).toEqual({
       kind: 'unreachable',
       reason: 'DATABASE_URL não definida',
     });
   });
 
-  it('pasta drizzle ausente vira unreachable, nunca exceção', async () => {
+  it('missing drizzle folder becomes unreachable, never an exception', async () => {
     const status = await checkMigrationStatus(url, { folder: '/nonexistent/drizzle' });
 
     expect(status.kind).toBe('unreachable');
@@ -151,7 +152,7 @@ describe('runMigrations', () => {
     await expect(runMigrations({ url, deploy: false, lockTimeoutMs: 300 })).resolves.toEqual([]);
   });
 
-  it('duas execuções simultâneas terminam sem erro', async () => {
+  it('two simultaneous runs finish without error', async () => {
     await expect(
       Promise.all([
         runMigrations({ url, deploy: false, lockTimeoutMs: 5000 }),
@@ -160,7 +161,7 @@ describe('runMigrations', () => {
     ).resolves.toEqual([[], []]);
   });
 
-  it('em deploy, migration manual pendente falha antes de aplicar qualquer coisa', async () => {
+  it('on deploy, a pending manual migration fails before applying anything', async () => {
     const folder = await copyFolder((j) =>
       j.entries.push({ idx: j.entries.length, version: '7', when: Date.now(), tag: '9999_fake' }),
     );
@@ -177,7 +178,7 @@ describe('runMigrations', () => {
     expect(await appliedCount()).toBe(before);
   });
 
-  it('em deploy, migration comum pendente é aplicada', async () => {
+  it('on deploy, a pending regular migration is applied', async () => {
     const when = Date.now();
     const folder = await copyFolder((j) =>
       j.entries.push({ idx: j.entries.length, version: '7', when, tag: '9999_fake' }),
@@ -193,12 +194,12 @@ describe('runMigrations', () => {
       ).resolves.toEqual(['9999_fake']);
       expect(await appliedCount()).toBe(before + 1);
     } finally {
-      // Apaga só a linha da migration falsa (pelo `when`): se ela não chegou a ser aplicada, nada é removido.
+      // Deletes only the fake migration row (by `when`): if it was never applied, nothing is removed.
       await client.query('DELETE FROM drizzle.__drizzle_migrations WHERE created_at = $1', [when]);
     }
   });
 
-  it('migration com erro falha e não registra nada, e a trava é liberada', async () => {
+  it('a failing migration fails and records nothing, and the lock is released', async () => {
     const folder = await copyFolder((j) =>
       j.entries.push({ idx: j.entries.length, version: '7', when: Date.now(), tag: '9999_fake' }),
     );
@@ -211,11 +212,11 @@ describe('runMigrations', () => {
       runMigrations({ url, folder, deploy: true, lockTimeoutMs: 1000 }),
     ).rejects.toThrow();
     expect(await appliedCount()).toBe(before);
-    // A trava foi solta: outra execução passa sem estourar o tempo.
+    // The lock was released: another run passes without timing out.
     await expect(runMigrations({ url, deploy: true, lockTimeoutMs: 300 })).resolves.toEqual([]);
   });
 
-  it('fora de deploy, a mesma migration manual é aplicada (rodar à mão é o passo explícito)', async () => {
+  it('outside deploy, the same manual migration is applied (running by hand is the explicit step)', async () => {
     const when = Date.now();
     const folder = await copyFolder((j) =>
       j.entries.push({ idx: j.entries.length, version: '7', when, tag: '9999_fake' }),
@@ -231,8 +232,8 @@ describe('runMigrations', () => {
       ).resolves.toEqual(['9999_fake']);
       expect(await appliedCount()).toBe(before + 1);
     } finally {
-      // Deixa o banco de teste como estava, para os outros arquivos.
-      // Apaga só a linha da migration falsa (pelo `when`): se ela não chegou a ser aplicada, nada é removido.
+      // Leaves the test database as it was, for the other files.
+      // Deletes only the fake migration row (by `when`): if it was never applied, nothing is removed.
       await client.query('DELETE FROM drizzle.__drizzle_migrations WHERE created_at = $1', [when]);
     }
 

@@ -10,8 +10,8 @@ describe('formatResumeDate', () => {
 });
 
 describe('currentYear', () => {
-  it('usa o fuso America/Sao_Paulo na virada do ano', () => {
-    expect(currentYear(new Date('2027-01-01T02:00:00Z'))).toBe(2026); // 31/12 23h em Brasília
+  it('uses the America/Sao_Paulo time zone at the turn of the year', () => {
+    expect(currentYear(new Date('2027-01-01T02:00:00Z'))).toBe(2026); // 31/12 23:00 in Brasília
     expect(currentYear(new Date('2027-01-01T03:00:00Z'))).toBe(2027);
   });
 });

@@ -32,7 +32,7 @@ const dropped = [
 ];
 
 describe('redactAnalyticsEvent', () => {
-  it('remove query string e hash da página de login', () => {
+  it('removes the query string and hash from the login page', () => {
     expect(redactAnalyticsEvent(pageview('/login?next=%2Fleads%2Fabc&error=x#h'))).toEqual({
       type: 'pageview',
       url: `${origin}/login`,
@@ -51,7 +51,7 @@ describe('redactAnalyticsEvent', () => {
     expect(redactAnalyticsEvent(pageview(path))).toBeNull();
   });
 
-  it('nunca emite query string, hash nem id de lead', () => {
+  it('never emits a query string, hash or lead id', () => {
     const cases = [
       ...dropped,
       ...TRACKED_PATHS.flatMap((p) => [p, `${p}/`, `${p}?id=${LEAD_ID}#${LEAD_ID}`]),
@@ -70,17 +70,17 @@ describe('redactAnalyticsEvent', () => {
     }
   });
 
-  it('descarta eventos que não são pageview', () => {
+  it('discards events that are not pageviews', () => {
     expect(redactAnalyticsEvent({ type: 'event', url: `${origin}/login` })).toBeNull();
   });
 
-  it('descarta URL inválida', () => {
+  it('discards an invalid URL', () => {
     expect(redactAnalyticsEvent({ type: 'pageview', url: 'not a url' })).toBeNull();
   });
 });
 
 describe('analyticsEnabled', () => {
-  it('só em production', () => {
+  it('only in production', () => {
     expect(analyticsEnabled({ VERCEL_ENV: 'production' })).toBe(true);
     expect(analyticsEnabled({ VERCEL_ENV: 'preview' })).toBe(false);
     expect(analyticsEnabled({ VERCEL_ENV: 'development' })).toBe(false);

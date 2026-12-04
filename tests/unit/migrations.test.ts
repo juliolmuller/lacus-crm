@@ -28,7 +28,7 @@ describe('resolveDeployAction', () => {
     },
   );
 
-  it('pula com aviso quando SKIP_DB_MIGRATIONS=1 em produção', () => {
+  it('skips with a warning when SKIP_DB_MIGRATIONS=1 in production', () => {
     expect(
       resolveDeployAction({
         VERCEL_ENV: 'production',
@@ -38,7 +38,7 @@ describe('resolveDeployAction', () => {
     ).toEqual({ action: 'skip', reason: 'emergency' });
   });
 
-  it('ignora SKIP_DB_MIGRATIONS fora de produção (o motivo continua sendo o ambiente)', () => {
+  it('ignores SKIP_DB_MIGRATIONS outside production (the reason is still the environment)', () => {
     expect(resolveDeployAction({ VERCEL_ENV: 'preview', SKIP_DB_MIGRATIONS: '1' })).toEqual({
       action: 'skip',
       reason: 'not-production',
@@ -46,7 +46,7 @@ describe('resolveDeployAction', () => {
     });
   });
 
-  it('falha em produção sem DATABASE_URL_UNPOOLED, mesmo com a URL com pooler', () => {
+  it('fails in production without DATABASE_URL_UNPOOLED, even with the pooler URL', () => {
     const action = resolveDeployAction({ VERCEL_ENV: 'production', DATABASE_URL: POOLED });
 
     expect(action.action).toBe('error');
@@ -54,7 +54,7 @@ describe('resolveDeployAction', () => {
     expect(JSON.stringify(action)).not.toContain('secret');
   });
 
-  it('migra em produção com a URL direta, ignorando a do pooler', () => {
+  it('migrates in production with the direct URL, ignoring the pooler one', () => {
     expect(
       resolveDeployAction({
         VERCEL_ENV: 'production',
@@ -66,13 +66,13 @@ describe('resolveDeployAction', () => {
 });
 
 describe('formatMigrationStatus', () => {
-  it('banco em dia', () => {
+  it('database up to date', () => {
     expect(formatMigrationStatus({ kind: 'up-to-date', applied: 6 })).toBe(
       'Banco em dia (6 migrations aplicadas).',
     );
   });
 
-  it('migrations pendentes, com o comando a rodar', () => {
+  it('pending migrations, with the command to run', () => {
     expect(
       formatMigrationStatus({
         kind: 'pending',
@@ -90,13 +90,13 @@ describe('formatMigrationStatus', () => {
     ).toBe('2 migrations pendentes: 0006_a, 0007_b. Rode `bun run db:migrate`.');
   });
 
-  it('banco à frente do código', () => {
+  it('database ahead of the code', () => {
     expect(formatMigrationStatus({ kind: 'ahead', unknown: [123, 456] })).toBe(
       'O banco tem migrations que não existem neste código (123, 456): você está num branch mais antigo?',
     );
   });
 
-  it('banco inacessível, sem URL na mensagem', () => {
+  it('unreachable database, without the URL in the message', () => {
     const text = formatMigrationStatus({ kind: 'unreachable', reason: 'ECONNREFUSED' });
 
     expect(text).toBe(
@@ -154,13 +154,13 @@ describe('findManualMigrations / readJournal', () => {
     ]);
   });
 
-  it('detecta a 0005_english_enum_values pela lista legada, mesmo sem marcador', async () => {
+  it('detects 0005_english_enum_values by the legacy list, even without a marker', async () => {
     const dir = await folder([{ tag: '0005_english_enum_values', sql: 'SELECT 1;' }]);
 
     expect(findManualMigrations(await readJournal(dir), dir)).toEqual(['0005_english_enum_values']);
   });
 
-  it('lê o journal real do repositório', async () => {
+  it('reads the real journal of the repository', async () => {
     const entries = await readJournal();
 
     expect(entries.length).toBeGreaterThan(0);

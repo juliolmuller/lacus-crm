@@ -22,7 +22,7 @@ const { leads, niches, regions, dealStages, deals, auditLog, reminders, settings
 
 const at = (ymd: string, hhmm: string): Date => spDateTime(ymd, hhmm);
 
-// 10/03/2027 12:00 em São Paulo
+// 10/03/2027 12:00 in São Paulo
 const NOW = new Date('2027-03-10T15:00:00Z');
 
 const STAGES = [
@@ -140,7 +140,7 @@ describe('snoozeDeal / unsnoozeDeal', () => {
       ]);
     }));
 
-  it('reativa e audita; reativar uma negociação ativa não faz nada', () =>
+  it('reactivates and audits; reactivating an active deal does nothing', () =>
     inTx(async (tx) => {
       const { deal, audits } = await world(tx);
       const d = await deal();
@@ -156,12 +156,12 @@ describe('snoozeDeal / unsnoozeDeal', () => {
       expect((await audits(d.id, 'unsnooze')).map((l) => [l.actor, l.diff])).toEqual([
         ['mcp:t1', { until: '2027-04-01', reason: 'manual' }],
       ]);
-      // segunda vez: no-op
+      // second time: no-op
       await unsnoozeDeal(tx, { dealId: d.id, actor: 'user' });
       expect(await audits(d.id, 'unsnooze')).toHaveLength(1);
     }));
 
-  it('recusa negociações ganhas ou perdidas, inexistentes e datas inválidas', () =>
+  it('refuses won or lost deals, nonexistent ones and invalid dates', () =>
     inTx(async (tx) => {
       const { deal, ls } = await world(tx);
       const won = await deal(0);
@@ -177,7 +177,7 @@ describe('snoozeDeal / unsnoozeDeal', () => {
       await expect(
         snoozeDeal(tx, { dealId: lost.id, until: '2027-04-01', actor: 'user', now: NOW }),
       ).rejects.toMatchObject({ code: 'NOT_OPEN' });
-      // reativar fechada: no-op
+      // reactivating a closed one: no-op
       await expect(unsnoozeDeal(tx, { dealId: lost.id, actor: 'user' })).resolves.toBeTruthy();
       await expect(
         snoozeDeal(tx, {
@@ -189,7 +189,7 @@ describe('snoozeDeal / unsnoozeDeal', () => {
       ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     }));
 
-  it('data inválida vira INVALID_DATE', () =>
+  it('invalid date becomes INVALID_DATE', () =>
     inTx(async (tx) => {
       const { deal } = await world(tx);
       const d = await deal();
@@ -218,7 +218,7 @@ describe('encerrar limpa o adiamento', () => {
         expect(await row(d.id)).toMatchObject({ snoozedUntil: null, snoozedAt: null });
     }));
 
-  it('"Não contatar" no lead', () =>
+  it('"Não contatar" on the lead', () =>
     inTx(async (tx) => {
       const { deal, ls, row } = await world(tx);
       const d = await deal();
@@ -233,8 +233,8 @@ describe('encerrar limpa o adiamento', () => {
     }));
 });
 
-describe('regras de leitura e restrições', () => {
-  it('negociação adiada ainda bloqueia uma segunda aberta do lead', () =>
+describe('read rules and constraints', () => {
+  it('a snoozed deal still blocks a second open one on the lead', () =>
     inTx(async (tx) => {
       const { deal, ls } = await world(tx);
       const d = await deal();
@@ -245,7 +245,7 @@ describe('regras de leitura e restrições', () => {
       });
     }));
 
-  it('CHECK: só um dos campos preenchido é recusado', () =>
+  it('CHECK: only one of the fields filled is refused', () =>
     inTx(async (tx) => {
       const { deal } = await world(tx);
       const d = await deal();
@@ -259,7 +259,7 @@ describe('regras de leitura e restrições', () => {
       );
     }));
 
-  it('o quadro e o detalhe expõem snoozedUntil', () =>
+  it('the board and the detail expose snoozedUntil', () =>
     inTx(async (tx) => {
       const { deal } = await world(tx);
       const d = await deal();
@@ -353,7 +353,7 @@ describe('regras de leitura e restrições', () => {
       }));
   });
 
-  it('dealActiveSql: amanhã fora, hoje dentro', () =>
+  it('dealActiveSql: tomorrow out, today in', () =>
     inTx(async (tx) => {
       const { deal, ls } = await world(tx);
       const a = await deal(0);
@@ -373,8 +373,8 @@ describe('regras de leitura e restrições', () => {
     }));
 });
 
-describe('job diário resume-deals', () => {
-  it('retoma só as negociações cuja data chegou, de forma idempotente e auditada', () =>
+describe('daily resume-deals job', () => {
+  it('resumes only the deals whose date has arrived, idempotently and audited', () =>
     inTx(async (tx) => {
       const { deal, ls, row, audits } = await world(tx);
       const a = await deal(0);
@@ -383,7 +383,7 @@ describe('job diário resume-deals', () => {
       await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
       await snoozeDeal(tx, { dealId: b.id, until: '2027-03-12', actor: 'user', now: NOW });
 
-      // 06:00 UTC = 03:00 em São Paulo, já no dia 11
+      // 06:00 UTC = 03:00 in São Paulo, already on the 11th
       const now = new Date('2027-03-11T06:00:00Z');
       const r1 = await runResumeDealsJob(tx, { executionId: 'r1', now });
 
@@ -401,25 +401,25 @@ describe('job diário resume-deals', () => {
       expect(await runResumeDealsJob(tx, { executionId: 'r2', now })).toEqual({ duplicate: true });
     }));
 
-  it('antes da meia-noite de São Paulo ainda não retoma; recupera dias perdidos', () =>
+  it('before São Paulo midnight it does not resume yet; recovers missed days', () =>
     inTx(async (tx) => {
       const { deal, row } = await world(tx);
       const a = await deal();
 
       await snoozeDeal(tx, { dealId: a.id, until: '2027-03-11', actor: 'user', now: NOW });
-      // 02:59 UTC do dia 11 = 23:59 do dia 10 em São Paulo
+      // 02:59 UTC on the 11th = 23:59 on the 10th in São Paulo
       await runResumeDealsJob(tx, { now: new Date('2027-03-11T02:59:00Z') });
 
       expect((await row(a.id)).snoozedUntil).toBe('2027-03-11');
 
-      // o job de um dia falhou: o do dia 14 ainda retoma
+      // one day job failed: the 14th one still resumes
       const r = await runResumeDealsJob(tx, { now: new Date('2027-03-14T06:00:00Z') });
 
       expect(r.duplicate === false && r.stats.resumed).toEqual({ deals: 1, reminders: 1 });
       expect((await row(a.id)).snoozedUntil).toBeNull();
     }));
 
-  it('não toca em negociação ganha ou perdida', () =>
+  it('does not touch a won or lost deal', () =>
     inTx(async (tx) => {
       const { deal, row } = await world(tx);
       const a = await deal();

@@ -9,7 +9,7 @@ import {
 } from '@/lib/services/tokens';
 
 describe('tokens', () => {
-  it('hash SHA-256 estável e só reconhece o prefixo lcrm_', () => {
+  it('stable SHA-256 hash that only recognizes the lcrm_ prefix', () => {
     expect(hashToken('lcrm_abc')).toBe(hashToken('lcrm_abc'));
     expect(hashToken('lcrm_abc')).toMatch(/^[0-9a-f]{64}$/);
     expect(hashToken('lcrm_abc')).not.toBe(hashToken('lcrm_abd'));
@@ -17,7 +17,7 @@ describe('tokens', () => {
     expect(looksLikePat('eyJhbGciOi.a.b')).toBe(false);
   });
 
-  it('escopos: write cobre read; prospecting é separado', () => {
+  it('scopes: write covers read; prospecting is separate', () => {
     expect(allows(['read'], ['read'])).toBe(true);
     expect(allows(['write'], ['read'])).toBe(true);
     expect(allows(['read'], ['write'])).toBe(false);
@@ -27,7 +27,7 @@ describe('tokens', () => {
     expect(allows([], ['read'])).toBe(false);
   });
 
-  it('limite de 120 requisições por minuto, por token', () => {
+  it('limit of 120 requests per minute, per token', () => {
     const t0 = Date.UTC(2026, 0, 1, 12, 0, 0);
     for (let i = 0; i < RATE_LIMIT_PER_MIN; i++)
       expect(withinRateLimit('tok-a', t0 + i)).toBe(true);

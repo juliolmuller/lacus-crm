@@ -57,7 +57,7 @@ const snapshot = async (tx: Tx) => ({
 });
 
 describe('tokens', () => {
-  it('guarda só o hash, valida, revoga e expira', async () => {
+  it('stores only the hash, validates, revokes and expires', async () => {
     await inTx(async (tx) => {
       const { token, row } = await createToken(tx, { name: 'T', scopes: ['read'] });
 
@@ -78,7 +78,7 @@ describe('tokens', () => {
     });
   });
 
-  it('last_used_at é regravado no máximo a cada minuto', async () => {
+  it('last_used_at is rewritten at most once a minute', async () => {
     await inTx(async (tx) => {
       const { token, row } = await createToken(tx, { name: 'T', scopes: ['read'] });
       const t0 = new Date('2026-01-01T12:00:00Z');
@@ -97,7 +97,7 @@ describe('tokens', () => {
 });
 
 describe('upsertLeads', () => {
-  it('cria com origem prospecting_automatic e audit actor mcp:<id>', async () => {
+  it('creates with origin prospecting_automatic and audit actor mcp:<id>', async () => {
     await inTx(async (tx) => {
       await world(tx);
 
@@ -115,7 +115,7 @@ describe('upsertLeads', () => {
     });
   });
 
-  it('grava a origem informada na criação e não a muda num lead existente', async () => {
+  it('writes the given origin on creation and does not change it on an existing lead', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await upsertLeads(tx, run('r1', [lead({ origin: 'referral' })]), 'mcp:tok');
@@ -137,7 +137,7 @@ describe('upsertLeads', () => {
     });
   });
 
-  it('origem inválida é validation_error com o caminho do campo (MCP e REST usam o mesmo schema)', () => {
+  it('invalid origin is validation_error with the field path (MCP and REST use the same schema)', () => {
     const parsed = upsertLeadsOp.input.safeParse(run('r1', [lead({ origin: 'panfleto' })]));
 
     expect(parsed.success).toBe(false);
@@ -148,7 +148,7 @@ describe('upsertLeads', () => {
     expect(e.details).toEqual([expect.objectContaining({ path: 'leads.0.origin' })]);
   });
 
-  it('repetir o mesmo lote não muda o estado nem duplica', async () => {
+  it('repeating the same batch does not change the state nor duplicate', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await upsertLeads(tx, run('r1', [lead()]), 'mcp:tok');
@@ -162,7 +162,7 @@ describe('upsertLeads', () => {
     });
   });
 
-  it('só toca campos de máquina em lead existente', async () => {
+  it('only touches machine fields on an existing lead', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await upsertLeads(tx, run('r1', [lead({ pitch: 'pitch original' })]), 'mcp:tok');
@@ -195,7 +195,7 @@ describe('upsertLeads', () => {
         notes: 'minhas notas',
         nextAction: 'ligar',
         priority: 1,
-        pitch: 'pitch original', // preenche só se vazio
+        pitch: 'pitch original', // fills in only if empty
         websiteStatus: 'social_only', // só muda enquanto "unknown"
       });
     });
@@ -239,7 +239,7 @@ describe('upsertLeads', () => {
     });
   });
 
-  it('mesmo telefone ou nome+região com outro place_id é duplicado: ignora', async () => {
+  it('same phone or name+region with another place_id is a duplicate: ignores', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await upsertLeads(tx, run('r1', [lead()]), 'mcp:t');
@@ -273,7 +273,7 @@ describe('upsertLeads', () => {
   });
 });
 
-describe('fila e uso da API', () => {
+describe('queue and API usage', () => {
   it('claim respeita sort_order, pula pulados e leases ativos', async () => {
     await inTx(async (tx) => {
       await world(tx);
@@ -291,14 +291,14 @@ describe('fila e uso da API', () => {
       await skipItem(tx, 9001, false);
       expect((await claimNext(tx, 'run-b', now))!.position).toBe(9001);
 
-      // lease vencido volta a ser elegível
+      // expired lease becomes eligible again
       const late = new Date(now.getTime() + LEASE_MS + 1000);
 
       expect((await claimNext(tx, 'run-c', late))!.position).toBe(9001);
     });
   });
 
-  it('claim e complete são idempotentes por runId', async () => {
+  it('claim and complete are idempotent by runId', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await tx.execute(sql`delete from prospecting_queue where position <> 9001`);
@@ -327,14 +327,14 @@ describe('fila e uso da API', () => {
       );
 
       expect(done).toMatchObject({ status: 'done', leadsAdded: 3, notes: 'ok', executedAt: t });
-      // refazer o claim depois de concluído não pega outro item
+      // claiming again after completion does not pick another item
       expect((await claimNext(tx, 'run-x'))!.position).toBe(9001);
       await markPending(tx, 9001);
       expect((await claimNext(tx, 'run-y'))!.position).toBe(9001);
     });
   });
 
-  it('uso: today soma o dia, log é único por runId', async () => {
+  it('usage: today adds up the day, log is unique by runId', async () => {
     await inTx(async (tx) => {
       const now = new Date('2026-03-01T15:00:00Z');
       const first = await usageToday(tx, now);
@@ -358,7 +358,7 @@ describe('fila e uso da API', () => {
     });
   });
 
-  it('fluxo da rotina rodado duas vezes com o mesmo runId deixa o banco idêntico', async () => {
+  it('routine flow run twice with the same runId leaves the database identical', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await tx.execute(sql`delete from prospecting_queue where position <> 9001`);
@@ -403,7 +403,7 @@ describe('fila e uso da API', () => {
     });
   });
 
-  it('setDoNotContact + upsert: não reabre', async () => {
+  it('setDoNotContact + upsert: does not reopen', async () => {
     await inTx(async (tx) => {
       await world(tx);
       await upsertLeads(tx, run('r1', [lead()]), 'mcp:t');

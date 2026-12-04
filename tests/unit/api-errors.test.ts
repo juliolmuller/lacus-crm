@@ -20,7 +20,7 @@ const zodError = (): z.ZodError => {
 describe('toApiError', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('SettingError vira internal_error com a chave e registra só chave e issues', () => {
+  it('SettingError becomes internal_error with the key and logs only key and issues', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const e = toApiError(new SettingError('score_thresholds', []));
@@ -37,7 +37,7 @@ describe('toApiError', () => {
     expect(toApiError(new ZodError([])).code).toBe('validation_error');
   });
 
-  it('ZodError vira validation_error com details compactos e path', () => {
+  it('ZodError becomes validation_error with compact details and path', () => {
     const err = toApiError(zodError());
 
     expect(err.code).toBe('validation_error');
@@ -55,7 +55,7 @@ describe('toApiError: DealError', () => {
 });
 
 describe('toolError', () => {
-  it('validation_error: texto com as issues e structuredContent.error.details', () => {
+  it('validation_error: text with the issues and structuredContent.error.details', () => {
     const r = toolError(toApiError(zodError()));
 
     expect(r.isError).toBe(true);
@@ -65,7 +65,7 @@ describe('toolError', () => {
     expect(r.structuredContent.error.details).toBeDefined();
   });
 
-  it('outros códigos não levam details', () => {
+  it('other codes carry no details', () => {
     const r = toolError(new ApiError('internal_error', 'Erro interno', { segredo: 1 }));
 
     expect(r.content[0]?.text).toBe('internal_error: Erro interno');
@@ -74,7 +74,7 @@ describe('toolError', () => {
 });
 
 describe('crm_dashboard_summary: entrada', () => {
-  it('padrão 30 e aceita 7, 30, 90, "all" e números em texto', () => {
+  it('defaults to 30 and accepts 7, 30, 90, "all" and numbers as text', () => {
     expect(dashboardSummary.input.parse({})).toEqual({
       period: 30,
       include_snoozed: false,
@@ -85,7 +85,7 @@ describe('crm_dashboard_summary: entrada', () => {
     }
   });
 
-  it('rejeita períodos fora da lista', () => {
+  it('rejects periods outside the list', () => {
     expect(() => dashboardSummary.input.parse({ period: 15 })).toThrow();
     expect(() => dashboardSummary.input.parse({ period: '15' })).toThrow();
   });

@@ -30,7 +30,7 @@ describe('saveStatusAutomationAction', () => {
     requireOwner.mockResolvedValue(undefined);
   });
 
-  it('grava um payload válido depois de checar o dono', async () => {
+  it('writes a valid payload after checking the owner', async () => {
     expect(await saveStatusAutomationAction(valid)).toEqual({ ok: true });
     expect(requireOwner).toHaveBeenCalledTimes(1);
     expect(values).toHaveBeenCalledWith({ key: 'status_automation', value: valid });
@@ -48,7 +48,7 @@ describe('saveStatusAutomationAction', () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it('não grava quando o dono não está autenticado', async () => {
+  it('does not write when the owner is not authenticated', async () => {
     requireOwner.mockRejectedValue(new Error('unauthorized'));
     await expect(saveStatusAutomationAction(valid)).rejects.toThrow('unauthorized');
     expect(insert).not.toHaveBeenCalled();

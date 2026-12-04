@@ -38,7 +38,7 @@ const audits = (tx: Db, id: string) =>
     .where(and(eq(auditLog.entityId, id), eq(auditLog.entity, 'lead')));
 
 describe('crm_update_lead / crm_save_diagnosis', () => {
-  it('grava o campo, recalcula o score e audita', async () => {
+  it('writes the field, recalculates the score and audits', async () => {
     await inTx(async (tx) => {
       const id = await world(tx);
       const r = (await updateLeadOp.run({ id, patch: { channel: 'WhatsApp' } }, ctx(tx))) as {
@@ -53,7 +53,7 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
     });
   });
 
-  it('origin no patch persiste, e um valor fora do enum é recusado', async () => {
+  it('origin in the patch persists, and a value outside the enum is refused', async () => {
     await inTx(async (tx) => {
       const id = await world(tx);
 
@@ -69,7 +69,7 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
     });
   });
 
-  it('patch vazio não grava nada e devolve o lead atual', async () => {
+  it('an empty patch writes nothing and returns the current lead', async () => {
     await inTx(async (tx) => {
       const id = await world(tx);
       const [before] = await tx.select().from(leads).where(eq(leads.id, id));
@@ -82,7 +82,7 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
     });
   });
 
-  it('patch vazio com id inexistente é not_found', async () => {
+  it('an empty patch with a nonexistent id is not_found', async () => {
     await inTx(async (tx) => {
       await expect(
         updateLeadOp.run({ id: '00000000-0000-4000-8000-000000000000', patch: {} }, ctx(tx)),
@@ -90,7 +90,7 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
     });
   });
 
-  it('salva o diagnóstico: campos, nota e score', async () => {
+  it('saves the diagnosis: fields, note and score', async () => {
     await inTx(async (tx) => {
       const id = await world(tx);
       const r = (await saveDiagnosisOp.run(
@@ -115,8 +115,8 @@ describe('crm_update_lead / crm_save_diagnosis', () => {
   });
 });
 
-describe('configuração guardada em formato antigo', () => {
-  it('updateLead lança SettingError (internal_error), não ZodError', async () => {
+describe('configuration stored in the old format', () => {
+  it('updateLead throws SettingError (internal_error), not ZodError', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     await inTx(async (tx) => {

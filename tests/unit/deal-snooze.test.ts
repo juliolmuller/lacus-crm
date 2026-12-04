@@ -13,7 +13,7 @@ import {
 const TODAY = '2027-03-10';
 
 describe('isDealActive', () => {
-  it('sem adiamento, data passada e hoje são ativas; amanhã não', () => {
+  it('without snooze, a past date and today are active; tomorrow is not', () => {
     expect(isDealActive(null, TODAY)).toBe(true);
     expect(isDealActive('2027-03-01', TODAY)).toBe(true);
     expect(isDealActive(TODAY, TODAY)).toBe(true);
@@ -22,14 +22,14 @@ describe('isDealActive', () => {
 });
 
 describe('addOneYear', () => {
-  it('29/02 vira 28/02 do ano seguinte', () => {
+  it('02/29 becomes 02/28 of the next year', () => {
     expect(addOneYear('2028-02-29')).toBe('2029-02-28');
     expect(addOneYear(TODAY)).toBe('2028-03-10');
   });
 });
 
 describe('validateSnoozeUntil / dealSnoozeUntil', () => {
-  it('rejeita hoje e ontem; aceita amanhã', () => {
+  it('rejects today and yesterday; accepts tomorrow', () => {
     expect(validateSnoozeUntil(TODAY, TODAY)).toBe(
       'A data de retomada precisa ser depois de hoje.',
     );
@@ -39,7 +39,7 @@ describe('validateSnoozeUntil / dealSnoozeUntil', () => {
     expect(validateSnoozeUntil('2027-03-11', TODAY)).toBeNull();
   });
 
-  it('limite de um ano', () => {
+  it('one-year limit', () => {
     expect(validateSnoozeUntil('2028-03-10', TODAY)).toBeNull();
     expect(validateSnoozeUntil('2028-03-11', TODAY)).toBe(
       'A data de retomada pode ser no máximo daqui a um ano.',
@@ -48,7 +48,7 @@ describe('validateSnoozeUntil / dealSnoozeUntil', () => {
     expect(validateSnoozeUntil('2029-03-01', '2028-02-29')).not.toBeNull();
   });
 
-  it('rejeita formato e datas impossíveis', () => {
+  it('rejects the format and impossible dates', () => {
     for (const v of ['12/02/2027', '2027-2-1', '2027-02-30'])
       expect(validateSnoozeUntil(v, TODAY)).toBe('Data inválida.');
   });
@@ -57,7 +57,7 @@ describe('validateSnoozeUntil / dealSnoozeUntil', () => {
     expect(validateSnoozeUntil('', TODAY)).toBe('Informe a data de retomada.');
   });
 
-  it('o schema zod usa as mesmas regras', () => {
+  it('the zod schema uses the same rules', () => {
     const schema = dealSnoozeUntil(TODAY);
 
     expect(schema.safeParse('2027-04-01').success).toBe(true);

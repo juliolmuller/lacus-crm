@@ -53,7 +53,7 @@ async function seed(tx: Tx): Promise<void> {
 }
 
 describe('importLeads', () => {
-  it('dry-run conta sem gravar', async () => {
+  it('dry-run counts without writing', async () => {
     await inTx(async (tx) => {
       await seed(tx);
 
@@ -85,7 +85,7 @@ describe('importLeads', () => {
     });
   });
 
-  it('origem: a do lote vale para os novos; a coluna da linha vence e atualiza existentes', async () => {
+  it('origin: the batch one applies to new rows; the row column wins and updates existing ones', async () => {
     await inTx(async (tx) => {
       await seed(tx);
 
@@ -108,11 +108,11 @@ describe('importLeads', () => {
       expect(r.errors).toBe(0);
       expect(await origins()).toEqual({ 'Sem coluna': 'website', 'Com coluna': 'referral' });
 
-      // padrão do lote: unknown
+      // batch default: unknown
       await importLeads(tx, [row('Padrão')], opts);
       expect((await origins()).Padrão).toBe('unknown');
 
-      // reimportar sem a coluna não mexe na origem; com a coluna, atualiza
+      // reimporting without the column does not touch the origin; with the column, it updates
       await importLeads(tx, [row('Sem coluna', { ID, Observações: 'x' })], {
         ...opts,
         origin: 'instagram',
@@ -121,7 +121,7 @@ describe('importLeads', () => {
       await importLeads(tx, [row('Sem coluna', { ID, Origem: 'instagram' })], opts);
       expect((await origins())['Sem coluna']).toBe('instagram');
 
-      // valor desconhecido: erro da linha, nada gravado
+      // unknown value: row error, nothing written
       const bad = await importLeads(tx, [row('Ruim', { Origem: 'Panfleto' })], opts);
 
       expect(bad.errors).toBe(1);
@@ -129,7 +129,7 @@ describe('importLeads', () => {
     });
   });
 
-  it('filtro por origem na lista e em crm_search_leads', async () => {
+  it('filter by origin in the list and in crm_search_leads', async () => {
     await inTx(async (tx) => {
       await seed(tx);
       await importLeads(
@@ -183,7 +183,7 @@ describe('importLeads', () => {
     });
   });
 
-  it('cria, relata divergências e gera histórico e negociações', async () => {
+  it('creates, reports divergences and generates history and deals', async () => {
     await inTx(async (tx) => {
       await seed(tx);
 
@@ -191,7 +191,7 @@ describe('importLeads', () => {
 
       expect([r.created, r.updated, r.unchanged, r.skipped, r.errors]).toEqual([4, 0, 0, 0, 1]);
       expect(r.rows.find((x) => x.action === 'error')?.reason).toContain('nicho desconhecido');
-      // 85 e 30 batem com o calculado; 40 e 99 divergem
+      // 85 and 30 match the computed value; 40 and 99 diverge
       expect(r.scoreDivergences.map((d) => [d.sheet, d.computed])).toEqual([
         [40, 45],
         [99, 40],
@@ -212,7 +212,7 @@ describe('importLeads', () => {
 
       expect(q).toMatchObject({ contactStatus: 'new', notes: '[status original: Em análise]' });
 
-      // histórico: 2 leads com data de contato → 2 interações outbound 12:00 BRT
+      // history: 2 leads with a contact date → 2 outbound interactions 12:00 BRT
       const ints = await tx.select().from(interactions);
 
       expect(ints).toHaveLength(2);
@@ -222,7 +222,7 @@ describe('importLeads', () => {
         '2026-11-18T15:00:00.000Z',
       ]);
 
-      // negociações: negociando (com valor) e perdido
+      // deals: negotiating (with value) and lost
       const d = await tx.select().from(deals);
 
       expect(d.map((x) => [x.title, x.status, x.value]).sort()).toEqual([
@@ -235,7 +235,7 @@ describe('importLeads', () => {
     });
   });
 
-  it('reimportar não muda nada; somente novos ignora os existentes', async () => {
+  it('reimporting changes nothing; new-only ignores the existing ones', async () => {
     await inTx(async (tx) => {
       await seed(tx);
 
@@ -261,7 +261,7 @@ describe('importLeads', () => {
     });
   });
 
-  it('atualiza só o que mudou e recalcula o score', async () => {
+  it('updates only what changed and recalculates the score', async () => {
     await inTx(async (tx) => {
       await seed(tx);
 
@@ -283,7 +283,7 @@ describe('importLeads', () => {
     });
   });
 
-  it('exportar e reimportar dá o mesmo resultado', async () => {
+  it('exporting and reimporting gives the same result', async () => {
     await inTx(async (tx) => {
       await seed(tx);
       await importLeads(tx, canonical(read('leads-sample.csv')), opts);
@@ -315,7 +315,7 @@ describe('importLeads', () => {
 });
 
 describe('listLeads', () => {
-  it('pagina por cursor sem repetir nem perder linhas, nas duas direções', async () => {
+  it('paginates by cursor without repeating or losing rows, in both directions', async () => {
     await inTx(async (tx) => {
       await seed(tx);
       await importLeads(tx, canonical(read('leads-sample.csv')), opts);
@@ -339,7 +339,7 @@ describe('listLeads', () => {
     });
   });
 
-  it('busca por nome (sem acento), telefone em dígitos e bairro', async () => {
+  it('search by name (accent-insensitive), phone in digits and neighborhood', async () => {
     await inTx(async (tx) => {
       await seed(tx);
       await importLeads(tx, canonical(read('leads-sample.csv')), opts);
@@ -348,7 +348,7 @@ describe('listLeads', () => {
         (await listLeads(tx, parseFilters({ q }), null)).rows.map((r) => r.name);
 
       expect(await find('clinica exemplo')).toEqual(['Clínica Exemplo Um']);
-      expect(await find('99999 0001')).toEqual(['Clínica Exemplo Um']); // só os dígitos contam
+      expect(await find('99999 0001')).toEqual(['Clínica Exemplo Um']); // only the digits count
       expect(await find('(41) 99999-0001')).toEqual(['Clínica Exemplo Um']);
       expect(await find('Boqueirão')).toEqual(['Escritório Exemplo Dois']);
       expect(await find('@exemplo1')).toEqual(['Clínica Exemplo Um']);
@@ -356,8 +356,8 @@ describe('listLeads', () => {
   });
 });
 
-describe('importadores de catálogo', () => {
-  it('fila: cria, mapeia status e reimportar não muda; sort_order é preservado', async () => {
+describe('catalog importers', () => {
+  it('queue: creates, maps status and reimporting changes nothing; sort_order is preserved', async () => {
     await inTx(async (tx) => {
       await seed(tx);
 
@@ -391,7 +391,7 @@ describe('importadores de catálogo', () => {
     });
   });
 
-  it('uso da API: ignora o bloco do topo, "-" vira null e reimportar não duplica', async () => {
+  it('API usage: ignores the top block, "-" becomes null and reimporting does not duplicate', async () => {
     await inTx(async (tx) => {
       const matrix = Papa.parse<string[]>(read('api-usage-sample.csv'), {
         skipEmptyLines: false,
@@ -413,11 +413,11 @@ describe('importadores de catálogo', () => {
     });
   });
 
-  it('top leads: sobrepõe prioridade/sessão/status, cria negociação (D4) e é idempotente', async () => {
+  it('top leads: overrides priority/session/status, creates a deal (D4) and is idempotent', async () => {
     await inTx(async (tx) => {
       await seed(tx);
       await importLeads(tx, canonical(read('leads-sample.csv')), opts);
-      await tx.delete(deals); // parte do zero para ver a regra D4
+      await tx.delete(deals); // starts from zero to see the D4 rule
 
       const rows = table(read('top-leads-sample.csv'));
       const r = await importTopLeads(tx, rows, { dryRun: false });
@@ -444,7 +444,7 @@ describe('importadores de catálogo', () => {
         .from(deals)
         .innerJoin(dealStages, eq(dealStages.id, deals.stageId));
 
-      expect(d.map((x) => x.s).sort()).toEqual(['negotiating', 'to_diagnose']); // descartado não ganha deal
+      expect(d.map((x) => x.s).sort()).toEqual(['negotiating', 'to_diagnose']); // discarded does not get a deal
       expect((await tx.select().from(dealStageHistory)).every((h) => h.source === 'import')).toBe(
         true,
       );
