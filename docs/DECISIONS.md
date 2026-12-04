@@ -787,3 +787,24 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 5. `src/components/settings/token-settings.tsx` mentions `docs/ROTINA.md` in a UI string. Only the file name token changed to `ROUTINE.md`; the Portuguese words are untouched. This is the one deliberate exception to "never change a UI string": it is a repository path, and leaving it would point to a file that no longer exists.
 
 **Consequences.** The prompt block and the skill bytes did not change, so the owner has nothing to re-paste or re-upload for this change. The skill keeps its claude.ai name `diagnosticar-lead` while the repo file is `diagnose-lead.md`; renaming the front matter would create a new skill in claude.ai, so the old one would have to be deleted and the new one uploaded (documented in `ROUTINE.md` section 4). The anchor link from `ROUTINE.md` to `OPERATIONS.md#efeitos-explícitos-mudança-incompatível-35` depends on that heading staying Portuguese; update it when `OPERATIONS.md` is translated.
+
+## Docs translation: glossary and quoted UI copy (04/12/2026)
+
+**Context.** Issue #91, step 11 of #8, is the first doc translation. The later steps (SPEC, PLAN, DECISIONS, DEPLOY, GOOGLE, ROTINA, skills) need one shared vocabulary and one rule for text that the screen shows in Brazilian Portuguese.
+
+**Decision.**
+
+1. The glossary of recurring product terms lives in `README.md` (`## Glossary`), the repo's entry point. `DESIGN.md` links to it.
+2. UI labels, menu paths and on-screen messages quoted in docs stay in pt-BR byte for byte, in quotes or bold (for example "Não contatar", Configurações > Aparência, and the `[db] N migrations pendentes…` terminal output while the script still prints it in Portuguese).
+3. Code spans, commands, paths and file names that have not been renamed yet (`docs/ROTINA.md`, `.data/nichos.csv`) are untouched.
+4. Comments inside fenced shell blocks are prose and are translated.
+
+**Consequences.** Later doc translations reuse the glossary terms and extend the glossary when they add a recurring term. `docs/SPEC.md` still calls the brand section of `DESIGN.md` "Marca" until SPEC is translated.
+
+## Comment-only edits to applied migrations (04/12/2026)
+
+**Context.** Issue #89 (step 9 of the #8 translation) translates the Portuguese comments in `drizzle/*.sql` and `drizzle/down/*.sql`. Item 5 of "Migrações automáticas no deploy de produção" says existing migrations are not edited.
+
+**Decision.** drizzle-orm 0.45.x identifies applied migrations by `created_at` (the journal `when`): `migrate()` in `pg-core/dialect.js` applies a migration only when the last applied row's `created_at` is lower than its `folderMillis`. The sha256 `hash` it stores in `drizzle.__drizzle_migrations` is never compared, and our status, deploy and rollback code (`src/lib/db/migrations.ts`, `scripts/rollback.ts`) also use `created_at` only. So comments in applied migrations may be edited. Statements, `--> statement-breakpoint` markers and the journal may not. The `-- lacus:manual` marker cannot be added to an applied migration after the fact: it only matters for pending migrations, which is why `0005` stays on the legacy list. No translated comment may start with `lacus:manual`.
+
+**Consequences.** The stored `hash` differs between databases migrated before and after this change; that is harmless. If a future drizzle upgrade starts validating hashes, these edits would surface there, so re-check this on drizzle-orm major upgrades (v1).
