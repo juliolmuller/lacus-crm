@@ -75,23 +75,23 @@ Commits follow Conventional Commits (commitlint + husky). In-app shortcut: `Ctrl
 
 Recurring product terms, so every doc translates them the same way. The UI term is what the screen shows (Brazilian Portuguese); a dash means there is no matching UI label.
 
-| Term                      | UI term             | Notes                                                                                                   |
-| ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| lead                      | "Lead"              | a prospected business                                                                                   |
-| deal                      | "Negociação"        | an opportunity on the funnel (`deals` in code)                                                          |
-| funnel                    | "Funil"             | the deal board; its columns are **stages** ("Etapas")                                                   |
-| reminder                  | "Lembrete"          | synced to Google Calendar                                                                               |
-| follow-up                 | "Follow-up"         | rule-generated suggestion; never sends anything on its own                                              |
-| prospecting queue         | "Fila"              | candidates waiting to become leads                                                                      |
+| Term                      | UI term             | Notes                                                                                                    |
+| ------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------- |
+| lead                      | "Lead"              | a prospected business                                                                                    |
+| deal                      | "Negociação"        | an opportunity on the funnel (`deals` in code)                                                           |
+| funnel                    | "Funil"             | the deal board; its columns are **stages** ("Etapas")                                                    |
+| reminder                  | "Lembrete"          | synced to Google Calendar                                                                                |
+| follow-up                 | "Follow-up"         | rule-generated suggestion; never sends anything on its own                                               |
+| prospecting queue         | "Fila"              | candidates waiting to become leads                                                                       |
 | prospecting routine       | —                   | the scheduled claude.ai routine (`docs/ROUTINE.md`); the UI only calls it "Rotina" in the token settings |
-| niche                     | "Nicho"             | business segment, with ticket and openness                                                              |
-| region / city             | "Cidade / bairro"   | as in the CSV header and the create-lead form                                                           |
-| dashboard                 | "Início"            | the home screen (bottom navigation label)                                                               |
-| settings                  | "Configurações"     |                                                                                                         |
-| "More" tab                | "Mais"              | mobile overflow screen                                                                                  |
-| postpone / postponed deal | "Adiar" / "Adiada"  | `snooze` in code                                                                                        |
-| do not contact            | "Não contatar"      | candidates are reported, never applied automatically                                                    |
-| won / lost                | "Ganha" / "Perdida" | closing stages and deal statuses                                                                        |
+| niche                     | "Nicho"             | business segment, with ticket and openness                                                               |
+| region / city             | "Cidade / bairro"   | as in the CSV header and the create-lead form                                                            |
+| dashboard                 | "Início"            | the home screen (bottom navigation label)                                                                |
+| settings                  | "Configurações"     |                                                                                                          |
+| "More" tab                | "Mais"              | mobile overflow screen                                                                                   |
+| postpone / postponed deal | "Adiar" / "Adiada"  | `snooze` in code                                                                                         |
+| do not contact            | "Não contatar"      | candidates are reported, never applied automatically                                                     |
+| won / lost                | "Ganha" / "Perdida" | closing stages and deal statuses                                                                         |
 
 ## Documentation
 
