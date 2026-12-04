@@ -39,9 +39,9 @@ const rating = (n: number | undefined): string | undefined =>
   n === undefined ? undefined : n.toFixed(1);
 
 /**
- * SPEC 9.2: normaliza → supressão → casa (place_id, telefone, nome + região) →
- * atualiza só campos de máquina ou insere. Tudo numa transação, com
- * `audit_log`. Repetir a chamada não muda o estado.
+ * SPEC 9.2: normalizes → suppression → matches (place_id, phone, name + region)
+ * → updates only machine fields or inserts. All in one transaction, with
+ * `audit_log`. Repeating the call does not change the state.
  */
 export async function upsertLeads(
   db: Db,
@@ -52,7 +52,7 @@ export async function upsertLeads(
 
   return db.transaction(async (tx) => {
     const scoreSettings = await getScoreSettings(tx);
-    // nicho inexistente é erro do lote inteiro: nada é gravado
+    // a nonexistent niche is an error for the whole batch: nothing is written
     const nicheOf = new Map<string, typeof schema.niches.$inferSelect>();
     for (const l of input.leads) {
       const n = await resolveNiche(tx, l.nicheName);
@@ -106,7 +106,7 @@ export async function upsertLeads(
       const cur = byPlace ?? byPhone ?? byName;
 
       if (cur) {
-        // outro place_id no mesmo telefone/nome: é outro estabelecimento, não atualiza
+        // another place_id on the same phone/name: it is another business, do not update
         if (!byPlace && l.placeId && cur.placeId && cur.placeId !== l.placeId) {
           out.skipped.push({ ref, reason: byPhone ? 'duplicate_phone' : 'duplicate_name' });
           continue;
@@ -186,13 +186,13 @@ export async function upsertLeads(
 }
 
 /**
- * Só campos de máquina (SPEC 9.2.4): nunca status, notas, próxima ação,
- * prioridade, sessão, DNC...
+ * Machine fields only (SPEC 9.2.4): never status, notes, next action, priority,
+ * session, DNC...
  */
 function machinePatch(cur: typeof leads.$inferSelect, l: LeadInput): LeadValues {
   const p: LeadValues = {};
 
-  // sempre atualiza (quando a rotina mandou o valor)
+  // always updates (when the routine sent the value)
   if (l.mapsRating !== undefined) p.mapsRating = rating(l.mapsRating);
 
   if (l.mapsReviews !== undefined) p.mapsReviews = l.mapsReviews;
@@ -205,7 +205,7 @@ function machinePatch(cur: typeof leads.$inferSelect, l: LeadInput): LeadValues 
 
   if (l.digitalSignals !== undefined) p.digitalSignals = l.digitalSignals;
 
-  // preenche se vazio
+  // fills in if empty
   if (l.websiteUrl && !cur.websiteUrl) p.websiteUrl = l.websiteUrl;
 
   if (l.instagram && !cur.instagram) p.instagram = l.instagram;
@@ -216,7 +216,7 @@ function machinePatch(cur: typeof leads.$inferSelect, l: LeadInput): LeadValues 
 
   if (l.placeId && !cur.placeId) p.placeId = l.placeId;
 
-  // só enquanto o status do site ainda é desconhecido
+  // only while the site status is still unknown
   if (l.websiteStatus && cur.websiteStatus === 'unknown') p.websiteStatus = l.websiteStatus;
 
   return p;

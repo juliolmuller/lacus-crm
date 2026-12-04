@@ -13,8 +13,8 @@ const { reminders, interactions } = schema;
 
 export type Lead = typeof leads.$inferSelect;
 /**
- * Campos editáveis (colunas do banco, valores já convertidos). Os derivados são
- * calculados aqui.
+ * Editable fields (database columns, values already converted). The derived
+ * ones are computed here.
  */
 export type LeadValues = Partial<
   Omit<
@@ -43,7 +43,7 @@ export class LeadError extends Error {
 
 const sameValue = (key: string, a: unknown, b: unknown): boolean => {
   if (key === 'lastContactAt') {
-    // a planilha e o formulário só têm a data: compara o dia em São Paulo
+    // the spreadsheet and the form only have the date: compares the day in São Paulo
     return (a instanceof Date ? spDate(a) : null) === (b instanceof Date ? spDate(b) : null);
   }
 
@@ -53,8 +53,8 @@ const sameValue = (key: string, a: unknown, b: unknown): boolean => {
 };
 
 /**
- * Chaves do patch cujo valor difere do lead atual (evita regravar o que não
- * mudou).
+ * Patch keys whose value differs from the current lead (avoids rewriting what
+ * did not mudou).
  */
 export const changedFields = (current: object, patch: object): string[] =>
   Object.entries(patch)
@@ -73,8 +73,7 @@ export async function getScoreSettings(db: Db): Promise<ScoreSettings> {
 }
 
 /**
- * Campos calculados a partir do lead completo: telefone E.164, nome normalizado
- * e score.
+ * Fields computed from the full lead: E.164 phone, normalized name e score.
  */
 export function deriveFields(
   lead: ({ name: string } & LeadValues) | Lead,
@@ -113,7 +112,7 @@ export async function resolveNiche(db: Db, name: string) {
 }
 
 /**
- * Região pelo label; cria se não existir (SPEC 6.2).
+ * Region by label; creates it if it does not exist (SPEC 6.2).
  */
 export async function resolveRegion(db: Db, p: ParsedPlace, sourceSheetId?: null | string) {
   await db
@@ -140,7 +139,7 @@ interface Keys {
 }
 
 /**
- * Duplicatas por place_id, telefone ou nome normalizado + região.
+ * Duplicates by place_id, phone or normalized name + region.
  */
 export async function findDuplicates(
   db: Db,
@@ -208,8 +207,8 @@ export type CreateResult =
   | { ok: false; reason: 'suppressed' };
 
 /**
- * Cria o lead (score e normalizações calculados). Sem `force`, recusa duplicata
- * e lead suprimido.
+ * Creates the lead (score and normalizations computed). Without `force`,
+ * refuses a duplicate and a suppressed lead.
  */
 export async function createLead(
   db: Db,
@@ -254,8 +253,8 @@ export async function getLead(db: Db, id: string) {
 }
 
 /**
- * Atualiza campos e recalcula derivados (score só muda se algo que conta mudou,
- * mas é barato recalcular).
+ * Updates fields and recomputes derived values (score only changes if something
+ * that counts changed, but recomputing is cheap).
  */
 export async function updateLead(
   db: Db,
@@ -287,7 +286,8 @@ export async function updateLead(
 }
 
 /**
- * SPEC 4.4: tudo numa transação. `optOut` grava também a suppression_list.
+ * SPEC 4.4: all in one transaction. `optOut` also writes to the
+ * suppression_list.
  */
 export async function setDoNotContact(
   db: Db,
@@ -312,7 +312,7 @@ export async function setDoNotContact(
       .orderBy(deals.id)
       .for('update');
 
-    // 1. lembretes abertos cancelados; os que têm evento no Calendar ficam pendentes de remoção
+    // 1. open reminders canceled; those with a Calendar event stay pending removal
     await tx
       .update(reminders)
       .set({
@@ -321,7 +321,7 @@ export async function setDoNotContact(
       })
       .where(and(eq(reminders.leadId, id), eq(reminders.status, 'open')));
 
-    // 2. negociações abertas vão para Perdido
+    // 2. open deals go to Perdido
     const [lost] = await tx.select().from(dealStages).where(eq(dealStages.key, 'lost'));
     for (const d of open) {
       await tx
@@ -360,7 +360,7 @@ export async function setDoNotContact(
       createdBy: 'user',
     });
 
-    // 5. suppression_list só para opt-out
+    // 5. suppression_list only for opt-out
     if (input.optOut) {
       await tx.insert(suppressionList).values({
         placeId: cur.lead.placeId,
@@ -376,8 +376,8 @@ export async function setDoNotContact(
 }
 
 /**
- * Hard delete (SPEC 4.4). O usuário digita o nome; a cascata do banco leva
- * deals, interações e lembretes.
+ * Hard delete (SPEC 4.4). The user types the name; the database cascade takes
+ * deals, interactions and reminders.
  */
 export async function deleteLead(db: Db, id: string, typedName: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -402,7 +402,7 @@ export async function deleteLead(db: Db, id: string, typedName: string): Promise
 }
 
 /**
- * Recalcula o score de todos os leads, 500 por transação (usado quando os pesos
+ * Recomputes the score of all leads, 500 per transaction (used when the weights
  * mudam).
  */
 export async function recomputeAllScores(db: Db, batchSize = 500): Promise<number> {
@@ -423,7 +423,7 @@ export async function recomputeAllScores(db: Db, batchSize = 500): Promise<numbe
     await db.transaction(async (tx) => {
       for (const { lead, niche } of batch) {
         const { score, breakdown } = computeScore(lead, niche, s);
-        const stored = (lead.scoreBreakdown ?? {}) as Record<string, number>; // jsonb reordena as chaves
+        const stored = (lead.scoreBreakdown ?? {}) as Record<string, number>; // jsonb reorders the keys
 
         if (score === lead.score && Object.entries(breakdown).every(([k, v]) => stored[k] === v))
           continue;

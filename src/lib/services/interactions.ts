@@ -23,13 +23,13 @@ export interface InteractionInput {
   direction: (typeof interactions.$inferInsert)['direction'];
   leadId: string;
   /**
-   * Reunião marcada: data (AAAA-MM-DD) que ancora "Preparar diagnóstico"
+   * Meeting scheduled: date (YYYY-MM-DD) that anchors "Preparar diagnóstico"
    */
   meetingOn?: string;
   occurredAt?: Date;
   outcome?: (typeof interactions.$inferInsert)['outcome'];
   /**
-   * Pediu para retomar depois: dias úteis até o lembrete (padrão da regra: 20)
+   * Asked to resume later: business days until the reminder (rule default: 20)
    */
   resumeInDays?: number;
   summary: string;
@@ -67,8 +67,8 @@ function proposeFrom(
 }
 
 /**
- * Efeitos que a interação proporia, sem gravar nada (alimenta o diálogo de
- * confirmação do modo `ask`).
+ * Effects the interaction would propose, without writing anything (feeds the
+ * `ask` mode confirmation dialog).
  */
 export async function previewInteraction(
   db: Db,
@@ -92,18 +92,20 @@ export async function previewInteraction(
 }
 
 /**
- * Registra a interação e aplica os efeitos do PLAN D3, tudo numa transação:
+ * Records the interaction and applies the PLAN D3 effects, all in one
+ * transaction:
  *
- * - Outbound de contato: lead → Abordado (só avança), último contato e negociação
- *   → Abordado;
- * - Inbound: lead → Respondeu (só avança) e negociação → Em conversa;
- * - Resultado opt_out: fluxo "Não contatar" (SPEC 4.4). `note` e `system`
- *   (internas) não mexem em nada.
+ * - Contact outbound: lead → Abordado (forward only), last contact and deal →
+ *   Abordado;
+ * - Inbound: lead → Respondeu (forward only) and deal → Em conversa;
+ * - Opt_out outcome: "Não contatar" flow (SPEC 4.4). `note` and `system`
+ *   (internal) change nothing.
  *
- * `opts.effects` escolhe quais efeitos aplicar: `advanceDeal` move a negociação
- * e `syncStatus` muda o status do lead (inclusive o da etapa de destino). Sem a
- * opção, aplica tudo (D3). Interação, último contato, canal, "Não contatar" e
- * regras valem sempre. Devolve os efeitos propostos e os aplicados.
+ * `opts.effects` chooses which effects to apply: `advanceDeal` moves the deal
+ * and `syncStatus` changes the lead status (including the destination stage's).
+ * Without the option, applies everything (D3). Interaction, last contact,
+ * channel, "Não contatar" and rules always apply. Returns the proposed and the
+ * applied effects.
  */
 export async function logInteraction(
   db: Db,
@@ -117,7 +119,7 @@ export async function logInteraction(
 
     if (!lead) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
 
-    // sem deal informado, a interação fica na negociação aberta do lead
+    // without a given deal, the interaction stays on the lead's open deal
     const dealId =
       input.dealId !== undefined
         ? input.dealId

@@ -7,8 +7,8 @@ import { listReminders } from './reminders';
 const { leads } = schema;
 
 /**
- * Dados mínimos para o modo offline (SPEC 8): lembretes de hoje e atrasados +
- * 50 leads de topo.
+ * Minimal data for offline mode (SPEC 8): today's and overdue reminders + 50
+ * top leads.
  */
 export async function offlineSnapshot(db: Db, now = new Date()) {
   const [overdue, today, top] = await Promise.all([

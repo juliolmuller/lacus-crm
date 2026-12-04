@@ -16,9 +16,9 @@ const REPLAY_HOURS = 48;
 const LEASE_MINUTES = 30;
 
 /**
- * Reaplica regras de eventos recentes (só cria; `dedupe_key` evita duplicatas;
- * interação de lead com lembrete aberto não cria nada, mesma guarda do
- * registro).
+ * Reapplies rules to recent events (only creates; `dedupe_key` avoids
+ * duplicates; a lead interaction with an open reminder creates nothing, same
+ * guard as the registro).
  */
 async function reapplyRules(db: Db, now: Date): Promise<number> {
   const since = new Date(now.getTime() - REPLAY_HOURS * 3_600_000);
@@ -62,13 +62,13 @@ async function reapplyRules(db: Db, now: Date): Promise<number> {
 }
 
 /**
- * "Negociação parada": aberta há mais de 10 dias úteis na mesma etapa e sem
- * lembrete aberto.
+ * "Negociação parada": open for more than 10 business days in the same stage
+ * and without an open reminder.
  */
 async function createStalled(db: Db, now: Date): Promise<number> {
   const cal = await businessCalendar(db);
   const today = spYmd(now);
-  // folga de calendário (10 dias úteis < 10 dias corridos); o corte exato é feito em dias úteis abaixo
+  // calendar slack (10 business days < 10 calendar days); the exact cut is made in business days below
   const candidates = await db
     .select({ d: deals })
     .from(deals)
@@ -120,7 +120,7 @@ async function createStalled(db: Db, now: Date): Promise<number> {
           title: 'Destravar negociação',
           dueAt: spDateTime(addBusinessDays(today, 1, cal), '09:30'),
           source: 'rule',
-          // uma vez por permanência na etapa
+          // once per stay in the stage
           dedupeKey: `stalled:${d.id}:${d.stageEnteredAt.toISOString()}`,
         })
         .onConflictDoNothing({ target: reminders.dedupeKey })
@@ -134,7 +134,7 @@ async function createStalled(db: Db, now: Date): Promise<number> {
 }
 
 /**
- * Leases da fila vencidos (30 min) voltam a ficar livres.
+ * Expired queue leases (30 min) become free again.
  */
 async function releaseLeases(db: Db, now: Date): Promise<number> {
   const freed = await db

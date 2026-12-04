@@ -15,7 +15,7 @@ export interface ImportOptions {
   dryRun: boolean;
   insertOnly: boolean;
   /**
-   * Origem dos leads criados sem a coluna Origem na linha.
+   * Origin of leads created without the Origem column on the row.
    */
   origin?: LeadOrigin;
 }
@@ -57,7 +57,7 @@ export const emptyReport = (): ImportReport => ({
 });
 
 /**
- * Dry-run = a mesma importação, numa transação que é desfeita no fim.
+ * Dry-run = the same import, in a transaction that is rolled back at the end.
  */
 export async function inRollbackableTx<T>(
   db: Db,
@@ -73,7 +73,7 @@ export async function inRollbackableTx<T>(
       if (dryRun) tx.rollback();
     });
   } catch (e) {
-    // `is` compara o entityKind: `instanceof` falha se o bundler duplicar o drizzle-orm
+    // `is` compares the entityKind: `instanceof` fails if the bundler duplicates drizzle-orm
     if (!is(e, TransactionRollbackError)) throw e;
   }
 
@@ -127,7 +127,7 @@ async function ensureHistory(
 }
 
 /**
- * Negociação de importação (D4 e SPEC 6.2): só se o lead ainda não tem nenhuma.
+ * Import deal (D4 and SPEC 6.2): only if the lead has none yet.
  */
 export async function ensureImportDeal(
   tx: Db,
@@ -160,7 +160,7 @@ export async function ensureImportDeal(
 const NEEDS_DEAL: ContactStatus[] = ['negotiating', 'client', 'lost'];
 
 /**
- * Importa as linhas (cabeçalhos canônicos) da aba Leads. Cada linha roda num
+ * Imports the rows (canonical headers) of the Leads tab. Each row runs in a
  * SAVEPOINT.
  */
 export async function importLeads(
@@ -178,7 +178,7 @@ export async function importLeads(
     );
 
     for (const [i, raw] of rows.entries()) {
-      const line = i + 2; // linha 1 = cabeçalho
+      const line = i + 2; // row 1 = header
       const p = parseLeadRow(raw);
       const name = String(p.values.name ?? raw['Nome do negócio'] ?? '').trim();
       const done = (r: Omit<RowOutcome, 'line' | 'name'>): void => {
@@ -235,7 +235,7 @@ export async function importLeads(
           }
 
           const { id: _id, ...values } = p.values;
-          const data = values as LeadValues; // `origin` só existe se a linha trouxe a coluna
+          const data = values as LeadValues; // `origin` only exists if the row carried the column
 
           let lead: typeof leads.$inferSelect;
           let result: Omit<RowOutcome, 'line' | 'name'>;
@@ -244,7 +244,7 @@ export async function importLeads(
             if (opts.insertOnly)
               return { r: { action: 'skip', reason: 'já existe (somente novos)' } as const };
 
-            // Top leads vence no status: lead priorizado (priority definida) não volta ao status da aba Leads
+            // Top leads wins on status: a prioritized lead (priority set) does not go back to the Leads tab status
             if (existing.priority !== null) delete data.contactStatus;
 
             const patch: { nicheId?: number; regionId?: number } & LeadValues = {

@@ -41,8 +41,8 @@ export async function getConnection(db: Db) {
 }
 
 /**
- * Access token válido (renova pelo refresh token se faltar menos de 1 min) e
- * função que o grava.
+ * Valid access token (renewed through the refresh token if less than 1 min is
+ * left) and the function that stores it.
  */
 function tokenSource(db: Db, ctx: SyncContext, conn: typeof googleConnections.$inferSelect) {
   let access =
@@ -81,7 +81,8 @@ async function popupMinutes(db: Db): Promise<number[]> {
 }
 
 /**
- * Invalid_grant: banner de reconexão e os lembretes com erro voltam a pendente.
+ * Invalid_grant: reconnection banner, and the reminders in error go back to
+ * pending.
  */
 async function markNeedsReauth(db: Db, connId: number): Promise<void> {
   await db
@@ -98,10 +99,10 @@ const isGone = (e: unknown): boolean =>
   e instanceof GoogleApiError && (e.status === 404 || e.status === 410);
 
 /**
- * Outbox (SPEC 10): sincroniza lembretes `pending`/`error` com o Calendar
- * dedicado. Aberto → cria/atualiza o evento; concluído ou cancelado → apaga.
- * `after` respeita o backoff (1, 5, 30 min); `job` tenta tudo. `reconcile`
- * procura o evento por `crmReminderId` antes de criar (re-sincronizar).
+ * Outbox (SPEC 10): syncs `pending`/`error` reminders with the dedicated
+ * Calendar. Open → creates/updates the event; completed or canceled → deletes
+ * it. `after` respeita o backoff (1, 5, 30 min); `job` tenta tudo. `reconcile`
+ * looks the event up by `crmReminderId` before creating (re-sync).
  */
 export async function syncReminders(
   db: Db,
@@ -208,7 +209,7 @@ async function syncOne(tx: Db, o: One, id: string): Promise<'deleted' | 'skipped
     .where(eq(reminders.id, id))
     .for('update', { of: reminders, skipLocked: true });
 
-  if (!row || !['pending', 'error'].includes(row.r.syncStatus)) return 'skipped'; // outro processo já cuidou
+  if (!row || !['pending', 'error'].includes(row.r.syncStatus)) return 'skipped'; // another process already took care of it
 
   const { r, lead } = row;
   const known = r.googleEventId && r.googleCalendarId === o.calendarId ? r.googleEventId : null;
@@ -251,7 +252,7 @@ async function syncOne(tx: Db, o: One, id: string): Promise<'deleted' | 'skipped
     } catch (e) {
       if (!isGone(e)) throw e;
 
-      eventId = null; // apagado no Google: recria (SPEC 10)
+      eventId = null; // deleted on Google: recreate (SPEC 10)
     }
   }
 
@@ -276,8 +277,8 @@ async function syncOne(tx: Db, o: One, id: string): Promise<'deleted' | 'skipped
 }
 
 /**
- * Conecta (ou reconecta): reaproveita o calendário já guardado, senão cria;
- * religa os lembretes.
+ * Connects (or reconnects): reuses the stored calendar, otherwise creates one;
+ * relinks the reminders.
  */
 export async function connectGoogle(
   db: Db,
@@ -291,7 +292,7 @@ export async function connectGoogle(
   if (existing?.calendarId)
     calendarId = (await api.getCalendar(existing.calendarId).catch(() => null))?.id ?? null;
 
-  // com `calendar.app.created` não dá para listar calendários: sem o id guardado, cria um novo
+  // with `calendar.app.created` calendars cannot be listed: without the stored id, create a new one
   calendarId ??= (await api.createCalendar(CALENDAR_NAME, TZ)).id;
 
   const values = {
@@ -316,8 +317,8 @@ export async function connectGoogle(
 }
 
 /**
- * Lembretes abertos sem evento e encerrados que ainda têm evento voltam para a
- * fila.
+ * Open reminders without an event, and closed ones that still have an event, go
+ * back to the queue.
  */
 async function queueAll(db: Db): Promise<void> {
   await db
@@ -341,9 +342,9 @@ export async function disconnectGoogle(
   if (!conn) return;
 
   if (conn.status !== 'revoked')
-    await revoke(decrypt(conn.refreshTokenEnc, keys)).catch(() => undefined); // melhor esforço
+    await revoke(decrypt(conn.refreshTokenEnc, keys)).catch(() => undefined); // best effort
 
-  // mantém a linha (e o calendar_id) para reaproveitar o calendário ao reconectar
+  // keeps the row (and the calendar_id) to reuse the calendar on reconnect
   await db
     .update(googleConnections)
     .set({
@@ -361,7 +362,7 @@ export async function disconnectGoogle(
 }
 
 /**
- * "Re-sincronizar tudo": reconcilia cada lembrete com o Calendar por
+ * "Re-sincronizar tudo": reconciles each reminder with the Calendar by
  * `crmReminderId`.
  */
 export async function resyncAll(db: Db, ctx: SyncContext): Promise<SyncStats> {
@@ -371,7 +372,7 @@ export async function resyncAll(db: Db, ctx: SyncContext): Promise<SyncStats> {
 }
 
 /**
- * Painel de status do Calendar: conexão, erros e pendências.
+ * Calendar status panel: connection, errors and pending items.
  */
 export async function syncOverview(db: Db) {
   const conn = await getConnection(db);
@@ -393,8 +394,8 @@ export async function syncOverview(db: Db) {
 }
 
 /**
- * Ids de eventos do Calendar de um lead (guardados antes de excluí-lo, que
- * apaga os lembretes).
+ * Calendar event ids of a lead (stored before deleting it, which deletes the
+ * reminders).
  */
 export async function leadEventIds(db: Db, leadId: string): Promise<string[]> {
   const rows = await db
@@ -406,8 +407,7 @@ export async function leadEventIds(db: Db, leadId: string): Promise<string[]> {
 }
 
 /**
- * Apaga eventos órfãos (lead excluído). Melhor esforço: 404/410 contam como
- * feito.
+ * Deletes orphan events (deleted lead). Best effort: 404/410 count as feito.
  */
 export async function purgeEvents(db: Db, ctx: SyncContext, eventIds: string[]): Promise<void> {
   const conn = await getConnection(db);

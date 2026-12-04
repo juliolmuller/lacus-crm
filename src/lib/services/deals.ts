@@ -36,8 +36,8 @@ export class DealError extends Error {
 }
 
 /**
- * PLAN D4: etapa equivalente ao status do lead. `discarded` não vira
- * negociação.
+ * PLAN D4: stage equivalent to the lead status. `discarded` does not become a
+ * deal.
  */
 export const stageKeyForStatus = (
   s: ContactStatus,
@@ -63,7 +63,7 @@ const pgMessage = (e: unknown): string =>
   String((e as { cause?: { message?: string } }).cause?.message ?? (e as Error).message);
 
 /**
- * Traduz os erros do banco que a interface precisa explicar.
+ * Translates the database errors that the interface needs to explain.
  */
 function translate(e: unknown): never {
   if (pgMessage(e).includes('LEAD_DO_NOT_CONTACT'))
@@ -110,8 +110,8 @@ export async function lockDeal(tx: Db, id: string) {
 }
 
 /**
- * Entrar numa etapa define o status do lead, só para frente (PLAN D3). Devolve
- * a mudança proposta; só a grava com `apply` (padrão).
+ * Entering a stage sets the lead status, forward only (PLAN D3). Returns the
+ * proposed change; only writes it with `apply` (default).
  */
 async function syncLeadStatus(
   tx: Db,
@@ -138,7 +138,7 @@ async function syncLeadStatus(
 }
 
 /**
- * Reescreve as chaves da coluna (abertas) mantendo a ordem.
+ * Rewrites the column keys (open ones) keeping the order.
  */
 async function rebalance(tx: Db, stageId: number): Promise<void> {
   const rows = await tx
@@ -178,8 +178,8 @@ async function lastPosition(tx: Db, stageId: number, exceptId?: string): Promise
 }
 
 /**
- * Posição entre os vizinhos `prevId` (acima) e `nextId` (abaixo); sem vizinhos,
- * vai para o fim.
+ * Position between the neighbors `prevId` (above) and `nextId` (below); without
+ * neighbors, goes to the end.
  */
 async function positionBetween(
   tx: Db,
@@ -198,7 +198,7 @@ async function positionBetween(
 
     if (key) return key;
 
-    await rebalance(tx, stageId); // vizinhos fora de ordem ou iguais
+    await rebalance(tx, stageId); // neighbors out of order or equal
   }
 
   return keyBetween(await lastPosition(tx, stageId, dealId), null)!;
@@ -210,8 +210,8 @@ interface Neighbors {
 }
 
 /**
- * Cria a negociação (padrão: A diagnosticar), no fim da etapa, com histórico e
- * sincronia de status.
+ * Creates the deal (default: A diagnosticar), at the end of the stage, with
+ * history and status sync.
  */
 export async function createDeal(
   db: Db,
@@ -249,7 +249,7 @@ export async function createDeal(
     let deal: Deal;
 
     try {
-      // savepoint: um erro do trigger/índice não aborta a transação do chamador
+      // savepoint: a trigger/index error does not abort the caller's transaction
       [deal] = (await tx.transaction(async (sp) =>
         sp
           .insert(deals)
@@ -276,7 +276,7 @@ export async function createDeal(
       .values({ dealId: deal.id, fromStageId: null, toStageId: stage.id, source: input.source })
       .returning({ id: dealStageHistory.id });
 
-    // a importação respeita o status que veio da planilha
+    // the import respects the status that came from the spreadsheet
     if (input.source !== 'import') await syncLeadStatus(tx, lead.id, stage);
 
     await applyRules(tx, {
@@ -293,8 +293,7 @@ export async function createDeal(
 }
 
 /**
- * Move/reordena uma negociação aberta (ou reabre uma encerrada) para uma etapa
- * aberta.
+ * Moves/reorders an open deal (or reopens a closed one) to a stage aberta.
  */
 export async function moveDeal(
   db: Db,
@@ -315,9 +314,9 @@ export async function moveDeal(
 }
 
 /**
- * Aplica o status da etapa atual ao lead (só para frente) depois que o dono
- * confirmou no diálogo do modo `ask`. Recalcula no servidor: só vale se a
- * negociação ainda está aberta em `stageId`; senão não faz nada (null).
+ * Applies the current stage's status to the lead (forward only) after the owner
+ * confirmed in the `ask` mode dialog. Recomputes on the server: only valid if
+ * the deal is still open in `stageId`; otherwise it does nothing (null).
  */
 export async function applyStageLeadStatus(
   db: Db,
@@ -403,7 +402,7 @@ async function moveTx(
 }
 
 /**
- * Negociação aberta do lead e etapa-alvo `stageKey` (D3).
+ * The lead's open deal and the `stageKey` target stage (D3).
  */
 export async function openDealAndTarget(
   tx: Db,
@@ -421,9 +420,9 @@ export async function openDealAndTarget(
 }
 
 /**
- * Efeito do D3 numa interação: leva a negociação aberta de `found` (de
- * `openDealAndTarget`) para a etapa-alvo, se ela ainda estiver antes.
- * `syncLeadStatus: false` não aplica o status da etapa.
+ * D3 effect of an interaction: takes the open deal of `found` (from
+ * `openDealAndTarget`) to the target stage, if it is still before it.
+ * `syncLeadStatus: false` does not apply the stage status.
  */
 export async function advanceOpenDeal(
   tx: Db,
@@ -483,7 +482,7 @@ async function closeTx(
 }
 
 /**
- * Ganho: valor final e data; o lead vira Cliente.
+ * Won: final value and date; the lead becomes Client.
  */
 export async function winDeal(
   db: Db,
@@ -500,8 +499,8 @@ export async function winDeal(
 }
 
 /**
- * Perda: motivo (+ texto livre); o lead vira Perdido. "Não contatar" aplica o
- * fluxo da SPEC 4.4.
+ * Lost: reason (+ free text); the lead becomes Lost. "Não contatar" applies the
+ * SPEC 4.4 flow.
  */
 export async function loseDeal(
   db: Db,
@@ -550,14 +549,14 @@ export interface BoardCard {
   leadId: string;
   leadName: string;
   /**
-   * Próximo lembrete aberto do lead (ISO)
+   * Next open reminder of the lead (ISO)
    */
   nextFollowupAt: null | string;
   niche: string;
   place: string;
   score: number;
   /**
-   * Link bruto da sessão do Claude; sanitizar com `safeUrl` ao renderizar.
+   * Raw Claude session link; sanitize with `safeUrl` when rendering.
    */
   sessionUrl: null | string;
   /**
@@ -694,8 +693,8 @@ export type TimelineItem =
   | { at: Date; id: string; kind: 'reminder'; row: typeof reminders.$inferSelect };
 
 /**
- * Drawer da negociação: o deal, o lead e a linha do tempo unificada (interações
- * do lead + etapas + lembretes).
+ * Deal drawer: the deal, the lead and the unified timeline (lead interactions +
+ * stages + reminders).
  */
 export async function getDealDetail(db: Db, id: string) {
   const [row] = await db

@@ -28,7 +28,8 @@ export const listStages = (db: Db) =>
     .orderBy(asc(dealStages.sort));
 
 /**
- * Nova etapa aberta, antes das colunas Ganho/Perdido (que ficam sempre no fim).
+ * New open stage, before the Ganho/Perdido columns (which always stay at the
+ * end).
  */
 export async function createStage(db: Db, input: StageInput) {
   return db.transaction(async (tx) => {
@@ -42,7 +43,7 @@ export async function createStage(db: Db, input: StageInput) {
     const firstClosed = all.find((s) => s.isWon || s.isLost);
     const sort = firstClosed ? firstClosed.sort : (all.at(-1)?.sort ?? 0) + 1;
 
-    // abre espaço antes de Ganho/Perdido
+    // makes room before Ganho/Perdido
     await tx
       .update(dealStages)
       .set({ sort: sql`${dealStages.sort} + 1` })
@@ -66,7 +67,8 @@ export async function updateStage(db: Db, id: number, input: StageInput) {
 }
 
 /**
- * Arquivar exige coluna vazia e não vale para a última etapa Ganho/Perdido.
+ * Archiving requires an empty column and does not apply to the last
+ * Ganho/Perdido stage.
  */
 export async function archiveStage(db: Db, id: number, archived: boolean): Promise<void> {
   const [s] = await db.select().from(dealStages).where(eq(dealStages.id, id));
@@ -105,8 +107,8 @@ export async function archiveStage(db: Db, id: number, archived: boolean): Promi
 }
 
 /**
- * Nova ordem (ids na ordem desejada). Etapas arquivadas mantêm o lugar relativo
- * no fim da lista.
+ * New order (ids in the desired order). Archived stages keep their relative
+ * place at the end of the list.
  */
 export async function reorderStages(db: Db, ids: number[]): Promise<void> {
   await db.transaction(async (tx) => {

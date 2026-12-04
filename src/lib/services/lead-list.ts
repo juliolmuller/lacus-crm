@@ -23,8 +23,8 @@ const { leads, niches, regions, deals, reminders } = schema;
 const escapeLike = (v: string): string => v.replace(/[\\%_]/g, '\\$&');
 
 /**
- * Ordenações com chave sem nulos, para o cursor (keyset) ser exato. `type` é o
- * cast do valor do cursor.
+ * Sort orders with a null-free key, so the (keyset) cursor is exact. `type` is
+ * the cast of the cursor value.
  */
 const SORT_SQL = {
   score: { expr: sql`${leads.score}`, type: 'int' },
@@ -108,7 +108,7 @@ const decode = (s: string): { id: string; v: string } =>
   JSON.parse(Buffer.from(s, 'base64url').toString()) as { id: string; v: string };
 
 /**
- * Página de leads com cursor keyset (valor da ordenação + id). 50 por página.
+ * Page of leads with a keyset cursor (sort value + id). 50 per page.
  */
 export async function listLeads(db: Db, f: LeadFilters, cursor?: null | string, limit = 50) {
   const sort = SORT_SQL[f.sort];

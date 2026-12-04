@@ -5,8 +5,8 @@ import { type Db, schema } from '@/lib/db';
 const { suppressionList } = schema;
 
 /**
- * Lista de supressão (SPEC 4.3): total e as 50 entradas mais recentes. Telefone
- * e nome só existem como hash.
+ * Suppression list (SPEC 4.3): total and the 50 most recent entries. Phone and
+ * name only exist as a hash.
  */
 export async function listSuppression(db: Db) {
   const [[count], rows] = await Promise.all([

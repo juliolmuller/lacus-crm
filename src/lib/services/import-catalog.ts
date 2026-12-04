@@ -20,8 +20,7 @@ import { resolveNiche, resolveRegion, updateLead } from './leads';
 const { niches, regions, prospectingQueue, apiUsageLog, leads } = schema;
 
 /**
- * Relatório simples dos importadores de catálogo (sem score, deals ou
- * histórico).
+ * Simple report of the catalog importers (no score, deals or history).
  */
 export type CatalogReport = {
   messages: string[];
@@ -41,8 +40,8 @@ const changedKeys = (cur: object, next: object): string[] =>
     .map(([k]) => k);
 
 /**
- * Nichos: cria os que faltam e atualiza os campos que mudaram. Nunca inventa
- * ticket nem abertura.
+ * Niches: creates the missing ones and updates the fields that changed. Never
+ * invents ticket nem abertura.
  */
 export async function importNiches(
   db: Db,
@@ -69,7 +68,7 @@ export async function importNiches(
 }
 
 /**
- * Cidades/Regiões: label "PR - Pato Branco" + ID da planilha da cidade.
+ * Cities/Regions: label "PR - Pato Branco" + the spreadsheet's city ID.
  */
 export async function importRegions(
   db: Db,
@@ -112,8 +111,8 @@ const QUEUE_STATUS = {
 } as const;
 
 /**
- * Fila: `position` = coluna Ordem; reimportar não mexe em `sort_order`
- * (reordenação do usuário).
+ * Queue: `position` = Ordem column; reimporting does not touch `sort_order`
+ * (the user's reordering).
  */
 export async function importQueue(
   db: Db,
@@ -185,9 +184,9 @@ export async function importQueue(
 }
 
 /**
- * Uso da API: as 4 primeiras linhas da aba trazem o limite diário; o cabeçalho
- * da tabela começa em "Data". `rows` vem do CSV bruto (matriz). O run_id é um
- * hash do conteúdo, então reimportar não duplica.
+ * API usage: the first 4 rows of the tab carry the daily limit; the table
+ * header starts at "Data". `rows` comes from the raw CSV (matrix). The run_id
+ * is a hash of the content, so reimporting does not duplicate.
  */
 export async function importApiUsage(
   db: Db,
@@ -238,9 +237,9 @@ export async function importApiUsage(
 }
 
 /**
- * Top leads sobrepõe prioridade, session_url e status (o do Top leads vence) e
- * cria a negociação da etapa equivalente quando o lead não tem nenhuma (PLAN
- * D4, histórico source='import').
+ * Top leads overrides priority, session_url and status (the Top leads one wins)
+ * and creates the deal of the equivalent stage when the lead has none (PLAN D4,
+ * history source='import').
  */
 export async function importTopLeads(
   db: Db,

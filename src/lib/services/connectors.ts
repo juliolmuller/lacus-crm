@@ -5,7 +5,7 @@ import { type Db, schema } from '@/lib/db';
 const { oauthConsent, oauthClient, oauthAccessToken, oauthRefreshToken } = schema;
 
 /**
- * Conectores OAuth autorizados (claude.ai etc.), com o nome que o cliente
+ * Authorized OAuth connectors (claude.ai etc.), with the name the client
  * informou.
  */
 export const listConnectors = (db: Db) =>
@@ -21,8 +21,8 @@ export const listConnectors = (db: Db) =>
     .orderBy(desc(oauthConsent.createdAt));
 
 /**
- * Revogar = apagar consentimento e tokens; o acesso já emitido (JWT) expira em
- * até 15 min.
+ * Revoking = deleting consent and tokens; access already issued (JWT) expires
+ * in up to 15 min.
  */
 export const revokeConnector = (db: Db, clientId: string): Promise<void> =>
   db.transaction(async (tx) => {
