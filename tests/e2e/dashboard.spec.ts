@@ -148,7 +148,7 @@ test('home: a postponed deal resuming soon shows as a resume item that opens and
 
   await expect(item).toContainText('Retomar negociação');
   await item.getByRole('link', { name: 'Abrir negociação' }).click();
-  await expect(page).toHaveURL(new RegExp(`/funil\\?deal=${lead!.dealId}`));
+  await expect(page).toHaveURL(new RegExp(`/funnel\\?deal=${lead!.dealId}`));
   await expect(page.getByRole('dialog', { name })).toBeVisible();
 
   await page.goBack();

@@ -9,7 +9,7 @@ import {
   createTokenAction,
   revokeConnectorAction,
   revokeTokenAction,
-} from '@/app/(app)/configuracoes/actions';
+} from '@/app/(app)/settings/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';

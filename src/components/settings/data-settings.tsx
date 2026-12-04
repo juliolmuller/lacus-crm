@@ -15,7 +15,7 @@ export function DataSettings({ suppression }: { suppression: Suppression }): Rea
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        <Link href="/leads/importar" className={cn(buttonVariants({ variant: 'secondary' }))}>
+        <Link href="/leads/import" className={cn(buttonVariants({ variant: 'secondary' }))}>
           Importar CSV
         </Link>
         {/* rota que devolve arquivo: navegação completa, não <Link> */}

@@ -141,7 +141,7 @@ export function DashboardDemo(): React.JSX.Element {
       <div className="flex flex-col gap-3">
         <h3 className="text-label font-semibold text-text-muted">Navegação inferior (mobile)</h3>
         <div className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-border">
-          <BottomNavBar pathname="/funil" label="Principal (demonstração)" />
+          <BottomNavBar pathname="/funnel" label="Principal (demonstração)" />
         </div>
       </div>
     </div>

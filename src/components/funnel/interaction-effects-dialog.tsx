@@ -3,7 +3,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { previewInteractionAction } from '@/app/(app)/funil/actions';
+import { previewInteractionAction } from '@/app/(app)/funnel/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { statusLabel } from '@/lib/leads/labels';

@@ -21,7 +21,7 @@ const same = (a: string, b: string): boolean =>
 export async function GET(req: Request): Promise<void> {
   await requireOwner();
 
-  if (!googleAvailable()) redirect('/configuracoes?google=preview');
+  if (!googleAvailable()) redirect('/settings?google=preview');
 
   const params = new URL(req.url).searchParams;
   const jar = await cookies();
@@ -34,17 +34,17 @@ export async function GET(req: Request): Promise<void> {
   const code = params.get('code');
   const got = params.get('state');
 
-  if (params.get('error')) redirect('/configuracoes?google=denied');
+  if (params.get('error')) redirect('/settings?google=denied');
 
   if (!code || !got || !state || !verifier || !same(got, state))
-    redirect('/configuracoes?google=invalid');
+    redirect('/settings?google=invalid');
 
   let ok = false;
 
   try {
     const g = await finishAuth(code, verifier);
 
-    if (!g.scope.split(' ').includes(CALENDAR_SCOPE)) redirect('/configuracoes?google=scope');
+    if (!g.scope.split(' ').includes(CALENDAR_SCOPE)) redirect('/settings?google=scope');
 
     await connectGoogle(getDb(), syncContext(), g);
     ok = true;
@@ -54,5 +54,5 @@ export async function GET(req: Request): Promise<void> {
     console.error('google callback', e);
   }
 
-  redirect(ok ? '/configuracoes?google=connected' : '/configuracoes?google=error');
+  redirect(ok ? '/settings?google=connected' : '/settings?google=error');
 }

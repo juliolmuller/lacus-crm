@@ -31,10 +31,7 @@ export async function GoogleBanner(): Promise<null | React.JSX.Element> {
           Reconectar
         </a>
       ) : (
-        <Link
-          href="/configuracoes#google"
-          className="text-primary underline-offset-4 hover:underline"
-        >
+        <Link href="/settings#google" className="text-primary underline-offset-4 hover:underline">
           Ver detalhes
         </Link>
       )}

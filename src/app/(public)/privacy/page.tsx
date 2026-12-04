@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL, PRIVACY_UPDATED_AT, publicMetadata, RESPONSIBLE } from '../site';
 
 export const metadata = publicMetadata(
-  '/privacidade',
+  '/privacy',
   'Política de Privacidade',
   'Como o Lacus CRM trata os dados da conta Google e do Google Agenda: o que acessa, para quê, onde guarda e como revogar.',
 );

@@ -97,7 +97,14 @@ Full step by step in `docs/GOOGLE.md`. Summary of what to do for production:
 1. Google Auth Platform > Audience > **Publish app** (status **In production**). In Testing the refresh token expires in 7 days.
 2. OAuth client "Web application" with the exact URI `https://lacuscrm.juliolmuller.com/api/google/callback` (plus the localhost one).
 3. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on Vercel (Production) and redeploy.
-4. At `https://lacuscrm.juliolmuller.com/configuracoes#google`, **Conectar** (Connect) and accept the "unverified app" warning (Advanced > Go to). Create a reminder and check the event in the "Lacus CRM – Follow-ups" calendar. The calendar can be renamed in Google Calendar; the CRM reuses it by id.
+4. At `https://lacuscrm.juliolmuller.com/settings#google`, **Conectar** (Connect) and accept the "unverified app" warning (Advanced > Go to). Create a reminder and check the event in the "Lacus CRM – Follow-ups" calendar. The calendar can be renamed in Google Calendar; the CRM reuses it by id.
+
+### Route rename (#81): owner steps
+
+The route segments are English now (`/funnel`, `/queue`, `/reminders`, `/settings`, `/more`, `/leads/import`, `/about`, `/privacy`, `/terms`). The old Portuguese paths return 404 on purpose.
+
+1. In Google Auth Platform > Branding, update the app home page, privacy policy and terms of service links to `https://lacuscrm.juliolmuller.com/about`, `/privacy` and `/terms`, and anywhere else the old URLs were pasted.
+2. On every device with the installed PWA, refresh it (open it and accept "Nova versão disponível", or uninstall and reinstall) so the new shortcuts apply. Old bookmarks to Portuguese paths now return 404.
 
 ## 6. Follow-ups Schedule
 
@@ -117,20 +124,20 @@ Full step by step in `docs/GOOGLE.md`. Summary of what to do for production:
 
 ## 7. claude.ai connectors and tokens
 
-1. At `https://lacuscrm.juliolmuller.com/configuracoes#tokens`, create a token (`read`+`write`) for Claude Code and test `claude mcp add` (commands in `docs/OPERATIONS.md`).
+1. At `https://lacuscrm.juliolmuller.com/settings#tokens`, create a token (`read`+`write`) for Claude Code and test `claude mcp add` (commands in `docs/OPERATIONS.md`).
 2. Add the two claude.ai connectors and schedule the routine following `docs/ROUTINE.md` (needs the public HTTPS URL).
 3. Check the connectors under **Configurações > Conectores autorizados** (Settings > Authorized connectors).
 
 ## 7.1. Web Analytics
 
 1. In the Vercel dashboard: Project > **Analytics > Enable**. There is no environment variable.
-2. The component is only rendered in **Production** (`VERCEL_ENV=production`); Preview and the local environment send nothing, on purpose. Only the `/login`, `/sobre`, `/privacidade` and `/termos` pages generate events, without query string (decision in `docs/DECISIONS.md`, "Vercel Web Analytics").
+2. The component is only rendered in **Production** (`VERCEL_ENV=production`); Preview and the local environment send nothing, on purpose. Only the `/login`, `/about`, `/privacy` and `/terms` pages generate events, without query string (decision in `docs/DECISIONS.md`, "Vercel Web Analytics").
 3. The Hobby plan quota applies; check the event limit in the dashboard (Analytics).
 
 ## 8. Post-deploy smoke test
 
 - [ ] `https://lacuscrm.juliolmuller.com/login` opens; signing in with Vercel leads to the dashboard; another account gets "Acesso negado".
-- [ ] `/`, `/leads`, `/funil`, `/lembretes`, `/fila`, `/configuracoes` load with the imported data.
+- [ ] `/`, `/leads`, `/funnel`, `/reminders`, `/queue`, `/settings` load with the imported data.
 - [ ] Create a lead and a deal.
 - [x] Create a reminder: it becomes an event in Google Calendar; completing it deletes it (verified on 2026-11-22).
 - [ ] `Ctrl+K` opens the palette and finds a lead by name.
@@ -140,7 +147,7 @@ Full step by step in `docs/GOOGLE.md`. Summary of what to do for production:
 - [ ] `POST /api/jobs/followups` and `POST /api/jobs/resume-deals` (step 6, each with its own `X-Run-Id`) respond 200.
 - [ ] On the phone: install the app (Android: "Instalar app" menu; iOS: Compartilhar > Adicionar à Tela de Início, i.e. Share > Add to Home Screen); opening it offline shows `/~offline` with the data from the last snapshot.
 - [ ] One manual run of the routine (`docs/ROUTINE.md`): a queue item becomes "Concluído" and the API usage panel counts the requests.
-- [ ] Web Analytics (after enabling it in step 7.1), with the console open at `/login` and `/privacidade`: the Analytics script loads (by default `/_vercel/insights/script.js`; check in the Network tab which path the deploy actually uses, because Vercel may inject a project-specific path) and a pageview POST goes out with the URL without parameters and without a referrer path (at most the origin); there is no CSP error. On an internal page (`/leads`) no event is sent. The event shows up in the Analytics tab. If the real path is not `/_vercel/insights/*`, adjust the exclusion in `src/proxy.ts` and the `NEVER` rule in `src/lib/pwa/cache-rules.ts`.
+- [ ] Web Analytics (after enabling it in step 7.1), with the console open at `/login` and `/privacy`: the Analytics script loads (by default `/_vercel/insights/script.js`; check in the Network tab which path the deploy actually uses, because Vercel may inject a project-specific path) and a pageview POST goes out with the URL without parameters and without a referrer path (at most the origin); there is no CSP error. On an internal page (`/leads`) no event is sent. The event shows up in the Analytics tab. If the real path is not `/_vercel/insights/*`, adjust the exclusion in `src/proxy.ts` and the `NEVER` rule in `src/lib/pwa/cache-rules.ts`.
 - [ ] Vercel > Logs without 5xx errors after those calls.
 
 ## 9. Known issues

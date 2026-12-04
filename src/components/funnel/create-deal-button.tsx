@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { createDealAction } from '@/app/(app)/funil/actions';
+import { createDealAction } from '@/app/(app)/funnel/actions';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -38,7 +38,7 @@ export function CreateDealButton({
           }
 
           toast.success('Negociação criada em A diagnosticar');
-          router.push(`/funil?deal=${r.id}`);
+          router.push(`/funnel?deal=${r.id}`);
         })
       }
     >

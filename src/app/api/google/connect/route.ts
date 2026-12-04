@@ -14,9 +14,9 @@ export const dynamic = 'force-dynamic';
 export async function GET(): Promise<void> {
   await requireOwner();
 
-  if (!googleAvailable()) redirect('/configuracoes?google=preview');
+  if (!googleAvailable()) redirect('/settings?google=preview');
 
-  if (!googleConfigured()) redirect('/configuracoes?google=not_configured');
+  if (!googleConfigured()) redirect('/settings?google=not_configured');
 
   const state = randomBytes(24).toString('base64url');
   const { url, verifier } = await startAuth(state);

@@ -140,7 +140,7 @@ export function LeadDetail({
             >
               <div className="min-w-0">
                 <Link
-                  href={`/funil?deal=${deal.id}`}
+                  href={`/funnel?deal=${deal.id}`}
                   className="truncate text-body font-medium text-primary underline-offset-4 hover:underline"
                 >
                   {deal.title}

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { saveStatusAutomationAction } from '@/app/(app)/configuracoes/actions';
+import { saveStatusAutomationAction } from '@/app/(app)/settings/actions';
 import { Button } from '@/components/ui/button';
 import { type AutomationMode, type StatusAutomation } from '@/lib/validation/settings';
 

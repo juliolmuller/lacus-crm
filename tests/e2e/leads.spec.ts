@@ -223,7 +223,7 @@ test('tabela virtualizada, busca e edição inline persistem', async ({ page, is
 test('importação mostra a simulação sem gravar e a exportação traz os 40 cabeçalhos', async ({
   page,
 }) => {
-  await login(page, '/leads/importar');
+  await login(page, '/leads/import');
   await page.getByLabel('Arquivo CSV').setInputFiles('tests/fixtures/leads-e2e.csv');
   await page.getByRole('button', { name: 'Simular importação' }).click();
   await expect(page.getByText('Criar: 2')).toBeVisible();

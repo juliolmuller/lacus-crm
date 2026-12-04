@@ -21,7 +21,7 @@ import {
   snoozeReminderAction,
   syncNowAction,
   updateReminderAction,
-} from '@/app/(app)/lembretes/actions';
+} from '@/app/(app)/reminders/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
 import { Button } from '@/components/ui/button';

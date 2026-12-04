@@ -6,7 +6,7 @@ import { type BeforeSendEvent } from '@vercel/analytics';
  * propósito. É uma allowlist: qualquer outro caminho é descartado, então o id
  * de um lead nunca sai do app (docs/DECISIONS.md, "Vercel Web Analytics").
  */
-export const TRACKED_PATHS = ['/login', '/sobre', '/privacidade', '/termos'] as const;
+export const TRACKED_PATHS = ['/login', '/about', '/privacy', '/terms'] as const;
 
 /**
  * Reescreve o evento para `origem + caminho` (sem query string nem hash) ou o

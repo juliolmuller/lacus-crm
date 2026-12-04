@@ -190,7 +190,7 @@ test('concluir lembrete com interação confirma; cancelar mantém o lembrete ab
     "insert into reminders (lead_id, title, due_at) values ($1, $2, now() - interval '1 hour')",
     [id, `Retorno ${tag}`],
   );
-  await page.goto('/api/e2e/login?next=/lembretes?tab=overdue');
+  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
   await page
     .getByTestId('reminder')
     .filter({ hasText: `Retorno ${tag}` })
@@ -220,7 +220,7 @@ const cardIn = (page: Page, stage: string, name: string): Locator =>
     .getByRole('button', { name: new RegExp(`^${name}`) });
 
 async function openFunnel(page: Page): Promise<void> {
-  await page.goto('/api/e2e/login?next=/funil');
+  await page.goto('/api/e2e/login?next=/funnel');
   await expect(page.getByRole('heading', { name: 'Funil', level: 1 })).toBeVisible();
 }
 

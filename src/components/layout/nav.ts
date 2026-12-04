@@ -18,18 +18,21 @@ export interface NavItem {
 export const mobileNav: NavItem[] = [
   { href: '/', label: 'Início', Icon: BarChart3 },
   { href: '/leads', label: 'Leads', Icon: Users },
-  { href: '/funil', label: 'Funil', Icon: Columns3 },
-  { href: '/lembretes', label: 'Lembretes', Icon: Bell },
-  { href: '/mais', label: 'Mais', Icon: Menu },
+  { href: '/funnel', label: 'Funil', Icon: Columns3 },
+  { href: '/reminders', label: 'Lembretes', Icon: Bell },
+  { href: '/more', label: 'Mais', Icon: Menu },
 ];
 
 export const settingsNav: NavItem = {
-  href: '/configuracoes',
+  href: '/settings',
   label: 'Configurações',
   Icon: Settings,
 };
 
-export const moreNav: NavItem[] = [{ href: '/fila', label: 'Fila', Icon: ListChecks }, settingsNav];
+export const moreNav: NavItem[] = [
+  { href: '/queue', label: 'Fila', Icon: ListChecks },
+  settingsNav,
+];
 
 export const desktopNav: NavItem[] = [
   ...mobileNav.slice(0, 4),

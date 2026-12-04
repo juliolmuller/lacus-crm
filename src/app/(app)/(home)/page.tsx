@@ -57,7 +57,7 @@ export default async function Page({
           icon={Inbox}
           title="Ainda não há leads"
           action={
-            <Link href="/leads/importar" className={buttonVariants()}>
+            <Link href="/leads/import" className={buttonVariants()}>
               Importar leads
             </Link>
           }

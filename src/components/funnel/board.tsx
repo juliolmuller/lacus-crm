@@ -30,7 +30,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { applyStageLeadStatusAction, moveDealAction } from '@/app/(app)/funil/actions';
+import { applyStageLeadStatusAction, moveDealAction } from '@/app/(app)/funnel/actions';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/hooks/use-refresh-on-focus';
@@ -354,7 +354,7 @@ export function FunnelBoard({
       const q = new URLSearchParams(searchParams);
 
       q.set('deal', id);
-      router.push(`/funil?${q}`);
+      router.push(`/funnel?${q}`);
     }
   };
 

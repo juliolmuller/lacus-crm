@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { unsnoozeDealAction } from '@/app/(app)/funil/actions';
+import { unsnoozeDealAction } from '@/app/(app)/funnel/actions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { type ResumeDealView } from '@/lib/dashboard/followup-items';
 import { formatResumeDate } from '@/lib/format';
@@ -68,7 +68,7 @@ export function ResumeDealItem({
       </div>
       <div className="flex flex-wrap gap-2">
         <Link
-          href={`/funil?deal=${d.dealId}`}
+          href={`/funnel?deal=${d.dealId}`}
           aria-describedby={describedBy}
           className={buttonVariants({ variant: 'secondary', size: 'lg' })}
         >

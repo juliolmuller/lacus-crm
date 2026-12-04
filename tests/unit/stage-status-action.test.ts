@@ -24,7 +24,7 @@ vi.mock('@/lib/services/status-automation', () => ({
   rememberStageLeadStatusMode,
 }));
 
-const { applyStageLeadStatusAction, moveDealAction } = await import('@/app/(app)/funil/actions');
+const { applyStageLeadStatusAction, moveDealAction } = await import('@/app/(app)/funnel/actions');
 
 const dealId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const change = { from: 'to_contact', to: 'replied' };

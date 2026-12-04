@@ -265,7 +265,7 @@ export function LeadsView(p: Props): React.JSX.Element {
           </div>
         </details>
         <Link
-          href="/leads/importar"
+          href="/leads/import"
           className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-9')}
         >
           <Upload className="size-4" aria-hidden /> Importar

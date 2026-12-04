@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { createReminderAction } from '@/app/(app)/lembretes/actions';
+import { createReminderAction } from '@/app/(app)/reminders/actions';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { snoozeLabel, type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
