@@ -587,6 +587,14 @@ Decision:
 
 Consequence: the issue workflow changes reach `claude-issue.yml` runs only when this lands on `main`, because its `issues` and `issue_comment` events use the workflow on the default branch. `claude-review.yml` runs on `pull_request`, which uses the workflow from the PR's merge commit, so its new prompt can be exercised on an eligible PR (with the `@claude` label) before merge. The reviewer reports metadata findings (PR title, body, commit subject), which have no changed line to anchor to, in one PR-level comment. Nothing prevents a Portuguese slip mechanically: commitlint cannot check the language, so the reviewer's finding is the enforcement. Existing Portuguese docs and code keep pulling agents toward Portuguese until #8 is done.
 
+## Comment translation: trailing comments (04/12/2026)
+
+Context: the comment-only check in the #8 sub-issues (`git diff … | grep -vE '^[+-]\s*(//|\*|/\*)'`) only recognizes lines that start with a comment, so a translated comment that trails code (`foo(); // old text`) is printed as a code change.
+
+Decision: translate trailing comments in place, which is the smallest diff (moving them above the code would change the code line), and verify them with a second check that strips a trailing `// …` from each removed and added non-comment line and diffs what is left; the output must be empty.
+
+Consequence: later translation steps (services, components, app) reuse the same two checks, and the PR body lists the trailing-comment lines the first check prints.
+
 ## Themed scrollbars (03/12/2026)
 
 Context: the default thick, light scrollbars clashed with the dark UI (#39). Nothing in the code styled them.
