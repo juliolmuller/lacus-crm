@@ -13,17 +13,17 @@ const { dealStages, deals, leads } = schema;
 export interface DiagnosisInput {
   actor: string;
   /**
-   * Leva a negociação aberta de "A diagnosticar" para "A abordar"
+   * Takes the open deal from "A diagnosticar" to "A abordar"
    */
   advance: boolean;
   /**
-   * Texto completo do diagnóstico e do plano; vira nota interna na linha do
+   * Full text of the diagnosis and the plan; becomes an internal note on the
    * tempo.
    */
   diagnosis?: string;
   leadId: string;
   /**
-   * Com a negociação movida, o status do lead acompanha a etapa de destino.
+   * With the deal moved, the lead status follows the destination stage.
    */
   syncLeadStatus: boolean;
   values: LeadValues;
@@ -34,7 +34,7 @@ export interface DealMoveReport {
   moved: boolean;
   reason?: string;
   /**
-   * A negociação estava elegível, mas `advance` está desligado.
+   * The deal was eligible, but `advance` is off.
    */
   suggested: boolean;
 }
@@ -45,11 +45,11 @@ interface StatusReport {
 }
 
 /**
- * Salva o diagnóstico de um lead de uma vez só: grava os campos confirmados,
- * registra o texto como nota interna e, com `advance`, move a negociação aberta
- * de "A diagnosticar" para "A abordar". O status do lead só acompanha a etapa
- * com `syncLeadStatus`. Sem `advance`, informa em `dealMoved.suggested` e em
- * `leadStatus.proposed` o que mudaria. Tudo na mesma transação.
+ * Saves a lead's diagnosis in one go: writes the confirmed fields, records the
+ * text as an internal note and, with `advance`, moves the open deal from "A
+ * diagnosticar" to "A abordar". The lead status only follows the stage with
+ * `syncLeadStatus`. Without `advance`, reports in `dealMoved.suggested` and
+ * `leadStatus.proposed` what would change. All in the same transaction.
  */
 export async function saveDiagnosis(db: Db, input: DiagnosisInput) {
   return db.transaction(async (tx) => {

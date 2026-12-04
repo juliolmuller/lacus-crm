@@ -1,7 +1,7 @@
 import { type Db, schema } from '@/lib/db';
 
 /**
- * `actor`: `user`, `mcp:<tokenId>`, `rule` ou `job` (SPEC 4).
+ * `actor`: `user`, `mcp:<tokenId>`, `rule` or `job` (SPEC 4).
  */
 export const audit = (
   db: Db,

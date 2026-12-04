@@ -9,8 +9,8 @@ export type LeadInput =
   | { nicheId?: number; ok: true; regionId?: number; values: LeadValues };
 
 /**
- * Linha com os cabeçalhos da planilha (formulário, REST, MCP) → valores do
- * banco. Os mesmos conversores da importação: a tela e o CSV nunca divergem.
+ * Row with the spreadsheet headers (form, REST, MCP) → database values. The
+ * same converters as the import: the screen and the CSV never diverge.
  */
 export async function prepareLeadInput(db: Db, row: Record<string, string>): Promise<LeadInput> {
   const p = parseLeadRow(row);

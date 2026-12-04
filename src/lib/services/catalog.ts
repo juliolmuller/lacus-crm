@@ -6,7 +6,7 @@ import { formatCityNeighborhood } from '@/lib/normalize';
 const { niches, regions } = schema;
 
 /**
- * Opções dos selects e do datalist de região.
+ * Options for the selects and the region datalist.
  */
 export async function getCatalog(db: Db) {
   const [n, r] = await Promise.all([

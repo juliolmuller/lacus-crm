@@ -37,7 +37,7 @@ export interface ReminderInput {
 
 export async function createReminder(db: Db, input: ReminderInput) {
   try {
-    // savepoint: o erro do trigger não aborta a transação do chamador
+    // savepoint: the trigger error does not abort the caller's transaction
     const [r] = await db.transaction((tx) =>
       tx
         .insert(reminders)
@@ -127,7 +127,7 @@ export async function cancelReminder(db: Db, id: string): Promise<void> {
 }
 
 /**
- * Passo da cadência a que o lembrete pertence (`rule:{id}:step:{i}:anchor:…`).
+ * Cadence step the reminder belongs to (`rule:{id}:step:{i}:anchor:…`).
  */
 export const stepOf = (dedupeKey: null | string): { index: number; ruleId: number } | null => {
   const m = dedupeKey?.match(/^rule:(\d+):step:(\d+):/);
@@ -136,9 +136,9 @@ export const stepOf = (dedupeKey: null | string): { index: number; ruleId: numbe
 };
 
 /**
- * Conclui o lembrete (opcionalmente registrando uma interação junto). Se era o
- * último passo de uma cadência marcada com `suggestStatus` e o lead segue sem
- * resposta, devolve a sugestão.
+ * Completes the reminder (optionally recording an interaction with it). If it
+ * was the last step of a cadence flagged with `suggestStatus` and the lead is
+ * still without a reply, returns the suggestion.
  */
 export async function completeReminder(
   db: Db,
@@ -163,7 +163,7 @@ export async function completeReminder(
       .where(eq(reminders.id, id));
 
     const step = stepOf(r.dedupeKey);
-    // a interação é a execução deste passo: não reinicia a cadência a que ele pertence
+    // the interaction is the execution of this step: it does not restart the cadence it belongs to
     const logged = opts.interaction
       ? await logInteraction(
           tx,
@@ -215,8 +215,8 @@ export const reminderRow = {
 export type ReminderRow = Awaited<ReturnType<typeof listReminders>>['rows'][number];
 
 /**
- * Atrasados: venceram antes de agora; Hoje: o resto do dia em São Paulo;
- * Próximos: dias seguintes.
+ * Overdue: due before now; Today: the rest of the day in São Paulo; Upcoming:
+ * the following days.
  */
 export async function listReminders(db: Db, tab: ReminderTab, now = new Date()) {
   const startTomorrow = spDateTime(
@@ -252,7 +252,7 @@ export async function listReminders(db: Db, tab: ReminderTab, now = new Date()) 
 }
 
 /**
- * Próximo vencimento aberto por lead (cartões do funil).
+ * Next open due date per lead (funnel cards).
  */
 export async function nextDueByLead(db: Db, leadIds: string[]): Promise<Map<string, Date>> {
   if (!leadIds.length) return new Map<string, Date>();
@@ -267,9 +267,9 @@ export async function nextDueByLead(db: Db, leadIds: string[]): Promise<Map<stri
 }
 
 /**
- * Link do WhatsApp de cada lembrete: se o passo da cadência tem modelo e a
- * mensagem renderiza sem variáveis faltando, o texto vai junto (`?text=`);
- * senão, abre a conversa em branco.
+ * WhatsApp link of each reminder: if the cadence step has a template and the
+ * message renders without missing variables, the text goes along (`?text=`);
+ * otherwise, opens a blank conversation.
  */
 export async function whatsappLinks(
   db: Db,

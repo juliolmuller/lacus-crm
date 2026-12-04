@@ -15,8 +15,8 @@ export type RuleEvent =
       interactionId: string;
       leadId: string;
       /**
-       * Data da reunião (AAAA-MM-DD) e "retomar em N dias úteis", informados na
-       * interação.
+       * Meeting date (YYYY-MM-DD) and "resume in N business days", provided in
+       * the interaction.
        */
       meetingOn?: string;
       resumeInDays?: number;
@@ -64,12 +64,12 @@ export async function businessCalendar(
 }
 
 /**
- * Motor de follow-ups (SPEC 11): na mesma transação do evento, cancela
- * lembretes (cancel_on e, em eventos de negociação, cadência substituída) e
- * cria os novos, com `dedupe_key` (reaplicar não duplica). Em interações, se
- * sobrar lembrete aberto de qualquer origem, não cria nada. Devolve os ids
- * criados. Eventos da importação e leads "Não contatar" não geram nada.
- * `replay` (job) só cria.
+ * Follow-up engine (SPEC 11): in the same transaction as the event, cancels
+ * reminders (cancel_on and, on deal events, a replaced cadence) and creates the
+ * new ones, with `dedupe_key` (reapplying does not duplicate). On interactions,
+ * if an open reminder of any origin remains, creates nothing. Returns the
+ * created ids. Import events and "Não contatar" leads generate nothing.
+ * `replay` (job) only creates.
  */
 export async function applyRules(
   tx: Db,

@@ -10,8 +10,8 @@ import { getScoreSettings } from './leads';
 const { leads, niches } = schema;
 
 /**
- * Quantos leads trocam de faixa (verde/amarelo/vermelho) se `next` valesse no
- * lugar do que está salvo.
+ * How many leads change band (green/yellow/red) if `next` were in effect
+ * instead of what is saved.
  */
 export async function previewBandChanges(
   db: Db,
@@ -32,7 +32,8 @@ export async function previewBandChanges(
 }
 
 /**
- * Valida e grava pesos e limiares (a mudança nos leads só vale ao Recalcular).
+ * Validates and saves weights and thresholds (the change to the leads only
+ * takes effect on Recalcular).
  */
 export async function saveScoreSettings(db: Db, next: unknown): Promise<void> {
   const s = next as ScoreSettings;

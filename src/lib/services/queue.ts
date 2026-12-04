@@ -36,7 +36,7 @@ const getItem = async (db: Db, position: number) =>
   (await base(db).where(eq(q.position, position)))[0] ?? null;
 
 /**
- * Dados do nicho que a rotina usa (termos, ticket, notas).
+ * Niche data the routine uses (terms, ticket, notes).
  */
 const withNiche = async (db: Db, item: Awaited<ReturnType<typeof getItem>>) => {
   if (!item) return null;
@@ -47,9 +47,9 @@ const withNiche = async (db: Db, item: Awaited<ReturnType<typeof getItem>>) => {
 };
 
 /**
- * Próximo item `pending`, não pulado e sem lease ativo, na ordem de
- * `sort_order`; marca `claimed_at`. Idempotente por `runId`: quem repete o
- * claim recebe o mesmo item (mesmo se já concluído). `null` se a fila estiver
+ * Next `pending` item, not skipped and without an active lease, in
+ * `sort_order`; sets `claimed_at`. Idempotent by `runId`: whoever repeats the
+ * claim gets the same item (even if already completed). `null` if the queue is
  * vazia.
  */
 export async function claimNext(db: Db, runId: string, now = new Date()) {
@@ -93,8 +93,8 @@ export interface CompleteInput {
 }
 
 /**
- * Idempotente: só o item ainda `pending` muda; repetir (mesmo `runId`) devolve
- * o estado atual.
+ * Idempotent: only the still `pending` item changes; repeating (same `runId`)
+ * returns o estado atual.
  */
 export async function completeItem(db: Db, input: CompleteInput, now = new Date()) {
   await db
@@ -112,7 +112,7 @@ export async function completeItem(db: Db, input: CompleteInput, now = new Date(
 }
 
 /**
- * Reordena: `positions` na nova ordem de execução (só `sort_order` muda).
+ * Reorders: `positions` in the new execution order (only `sort_order` changes).
  */
 export async function reorderQueue(db: Db, positions: number[]): Promise<void> {
   if (!positions.length) return;
@@ -139,7 +139,8 @@ export const skipItem = (db: Db, position: number, skip: boolean) =>
     .where(eq(q.position, position));
 
 /**
- * Item com erro volta para a fila (sem lease e sem o `runId` anterior).
+ * An item with an error goes back to the queue (without a lease and without the
+ * previous `runId`).
  */
 export const markPending = (db: Db, position: number) =>
   db

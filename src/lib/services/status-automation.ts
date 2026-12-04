@@ -12,16 +12,17 @@ const { dealStages } = schema;
 export const getStatusAutomation = (db: Db) => getSetting(db, 'status_automation');
 
 /**
- * Só `auto` aplica por conta própria. `ask` é decidido pelo diálogo da
- * interface, que passa a escolha do dono; sem escolha, `ask` não aplica nada.
+ * Only `auto` applies on its own. `ask` is decided by the interface dialog,
+ * which passes the owner's choice; without a choice, `ask` applies nothing.
  */
 export const applies = (mode: AutomationMode): boolean => mode === 'auto';
 
 type Direction = 'inbound' | 'internal' | 'outbound';
 
 /**
- * Efeitos que a interface deve aplicar ao registrar uma interação. Com
- * `decision` (escolha explícita do dono no diálogo), ela vale mais que o modo.
+ * Effects the interface must apply when recording an interaction. With
+ * `decision` (the owner's explicit choice in the dialog), it takes precedence
+ * over the mode.
  */
 export async function interactionEffectsFor(
   db: Db,
@@ -39,8 +40,8 @@ export async function interactionEffectsFor(
 }
 
 /**
- * "Não mostrar novamente": grava `auto` (aplicou) ou `off` (só registrou) no
- * modo da direção, sem tocar nas outras chaves.
+ * "Não mostrar novamente": writes `auto` (applied) or `off` (only recorded) in
+ * the mode of the direction, without touching the other keys.
  */
 export async function rememberInteractionMode(
   db: Db,
@@ -57,8 +58,8 @@ export async function rememberInteractionMode(
 }
 
 /**
- * "Não mostrar novamente" ao mover uma negociação: grava `auto` (atualizou o
- * status do lead) ou `off` (só moveu) em `stageLeadStatus`, sem tocar nas
+ * "Não mostrar novamente" when moving a deal: writes `auto` (updated the lead
+ * status) or `off` (only moved) in `stageLeadStatus`, without touching the
  * outras chaves.
  */
 export async function rememberStageLeadStatusMode(db: Db, apply: boolean): Promise<void> {
@@ -73,8 +74,8 @@ export interface InteractionPrompt {
 }
 
 /**
- * Mudanças a confirmar no modo `ask`; null quando não há diálogo (outro modo,
- * interação interna ou nada a mudar).
+ * Changes to confirm in `ask` mode; null when there is no dialog (other mode,
+ * internal interaction or nothing to change).
  */
 export async function interactionPrompt(
   db: Db,

@@ -8,7 +8,7 @@ import { getLead, getScoreSettings } from './leads';
 const { interactions, deals, dealStages, reminders } = schema;
 
 /**
- * Tudo que o drawer/página do lead mostra, numa chamada.
+ * Everything the lead drawer/page shows, in one call.
  */
 export async function getLeadDetail(db: Db, id: string) {
   const base = await getLead(db, id);

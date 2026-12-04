@@ -12,7 +12,7 @@ export const RATE_LIMIT_PER_MIN = 120;
 const TOUCH_EVERY_MS = 60_000;
 
 /**
- * Guarda só o hash (SHA-256); o texto completo é mostrado uma vez, na criação.
+ * Stores only the hash (SHA-256); the full text is shown once, on creation.
  */
 export const hashToken = sha256;
 export const looksLikePat = (raw: string): boolean => raw.startsWith(TOKEN_PREFIX);
@@ -67,8 +67,8 @@ export type Verification =
   { ok: false; reason: 'expired' | 'invalid' | 'revoked' } | { ok: true; token: VerifiedToken };
 
 /**
- * Token existe, não foi revogado nem expirou. `last_used_at` é regravado no
- * máximo a cada 1 min.
+ * Token exists, was not revoked and did not expire. `last_used_at` is rewritten
+ * at most every 1 min.
  */
 export async function verifyToken(db: Db, raw: string, now = new Date()): Promise<Verification> {
   const [t] = await db
@@ -94,16 +94,16 @@ export async function verifyToken(db: Db, raw: string, now = new Date()): Promis
 }
 
 /**
- * `write` inclui `read`; `prospecting` é separado. Vale para PAT e OAuth.
+ * `write` includes `read`; `prospecting` is separate. Applies to PAT and OAuth.
  */
 export const allows = (granted: readonly string[], needed: readonly Scope[]): boolean =>
   needed.some((n) => granted.includes(n) || (n === 'read' && granted.includes('write')));
 
-// shortcut: janela fixa de 1 min em memória, por instância. Em várias instâncias o limite efetivo
-// é maior; para exatidão, trocar por contador no banco (upsert por token e minuto).
+// shortcut: fixed 1 min in-memory window, per instance. With several instances the effective limit
+// is higher; for exactness, replace with a counter in the database (upsert by token and minute).
 const windows = new Map<string, { count: number; minute: number }>();
 /**
- * True = dentro do limite de 120 req/min por token.
+ * True = within the 120 req/min limit per token.
  */
 export function withinRateLimit(tokenId: string, now = Date.now()): boolean {
   const minute = Math.floor(now / 60_000);

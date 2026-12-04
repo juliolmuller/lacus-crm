@@ -37,7 +37,7 @@ export interface DashboardFilters {
 }
 
 /**
- * Os 6 cards: `null` em taxas = denominador zero (a UI mostra "—").
+ * The 6 cards: `null` in rates = zero denominator (the UI shows "—").
  */
 export type Kpis = Awaited<ReturnType<typeof kpis>>;
 export type Followups = Awaited<ReturnType<typeof followups>>;
@@ -65,7 +65,7 @@ const openDeal = (f: DashboardFilters, today: string): SQL<unknown> =>
 const rate = (num: number, den: number): null | number => (den > 0 ? num / den : null);
 
 /**
- * Janela do período em dias de São Paulo: "7 dias" = hoje e os 6 anteriores.
+ * Period window in São Paulo days: "7 dias" = today and the 6 before it.
  */
 function windowOf(f: DashboardFilters, now: Date) {
   const today = spYmd(now);
@@ -81,15 +81,14 @@ function windowOf(f: DashboardFilters, now: Date) {
 }
 
 /**
- * Nicho e região valem para tudo que passa por um lead.
+ * Niche and region apply to everything that goes through a lead.
  */
 const scope = (f: DashboardFilters): SQL[] => [
   ...(f.niche ? [eq(leads.nicheId, f.niche)] : []),
   ...(f.region ? [eq(leads.regionId, f.region)] : []),
 ];
 /**
- * Data de entrada do lead: `included_at` ou, sem ela, o dia da criação em São
- * Paulo.
+ * Lead entry date: `included_at` or, without it, the creation day in São Paulo.
  */
 const includedOn = sql`coalesce(${leads.includedAt}, (${leads.createdAt} at time zone 'America/Sao_Paulo')::date)`;
 const includedInPeriod = (w: ReturnType<typeof windowOf>): SQL<unknown> | undefined =>
@@ -367,8 +366,8 @@ export async function funnel(db: Db, f: DashboardFilters, now = new Date()) {
       value: n(byStage.get(s.id)?.value),
       reached: here,
       /**
-       * Deals que chegaram à próxima etapa ÷ deals que chegaram a esta (null:
-       * sem próxima ou 0)
+       * Deals that reached the next stage ÷ deals that reached this one (null:
+       * no next stage or 0)
        */
       toNext: next ? { name: next.name, rate: rate(reached(next.sort), here) } : null,
     };
@@ -376,8 +375,8 @@ export async function funnel(db: Db, f: DashboardFilters, now = new Date()) {
 }
 
 /**
- * Leads por status, nicho (top 10), região (top 10) e faixa de score; filtrados
- * por período de entrada.
+ * Leads by status, niche (top 10), region (top 10) and score band; filtered by
+ * entry period.
  */
 export async function distributions(db: Db, f: DashboardFilters, now = new Date()) {
   const w = windowOf(f, now);
@@ -429,8 +428,8 @@ export async function distributions(db: Db, f: DashboardFilters, now = new Date(
 }
 
 /**
- * Uso da API de Places hoje × orçamento, 14 dias de histórico e a fila (sem
- * filtros: é da rotina, não do lead).
+ * Places API usage today × budget, 14 days of history and the queue (without
+ * filters: it belongs to the routine, not to the lead).
  */
 export async function prospecting(db: Db, now = new Date()) {
   const today = spYmd(now);
@@ -485,8 +484,8 @@ export async function prospecting(db: Db, now = new Date()) {
 }
 
 /**
- * Top 5 para abordar: `new`/`to_contact`, sem "Não contatar"; `priority` 1 é a
- * primeira, depois score.
+ * Top 5 to approach: `new`/`to_contact`, without "Não contatar"; `priority` 1
+ * is the first, then score.
  */
 export async function bestNext(db: Db, f: DashboardFilters) {
   return db
@@ -535,8 +534,8 @@ export type ActivityItem =
   | { at: Date; kind: 'auto_lead'; leadId: string; leadName: string };
 
 /**
- * Últimas 15 entre interações, movimentações de deal e leads da prospecção
- * automática (origin = prospecting_automatic).
+ * Latest 15 among interactions, deal moves and leads from the automatic
+ * prospecting (origin = prospecting_automatic).
  */
 export async function recentActivity(db: Db, f: DashboardFilters): Promise<ActivityItem[]> {
   const sc = scope(f);
@@ -596,7 +595,7 @@ export interface Alert {
 }
 
 /**
- * Alertas da SPEC 6.1. O banner do shell já cobre o Google; a tela mostra os
+ * SPEC 6.1 alerts. The shell banner already covers Google; the screen shows the
  * demais.
  */
 export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
@@ -634,8 +633,8 @@ export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
 }
 
 /**
- * Tudo da tela inicial (e do `crm_dashboard_summary` do MCP) em poucas queries
- * paralelas.
+ * Everything on the home screen (and the MCP `crm_dashboard_summary`) in a few
+ * queries paralelas.
  */
 export async function getDashboard(db: Db, f: DashboardFilters, now = new Date()) {
   const [k, fu, fn, di, pr, bn, ac] = await Promise.all([

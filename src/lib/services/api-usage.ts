@@ -8,7 +8,7 @@ import { getSetting } from './followup-settings';
 const { apiUsageLog } = schema;
 
 /**
- * `{requestsToday, budget, remaining}` (dia de São Paulo; SPEC 9.1).
+ * `{requestsToday, budget, remaining}` (São Paulo day; SPEC 9.1).
  */
 export async function usageToday(
   db: Db,
@@ -35,8 +35,8 @@ export interface UsageInput {
 }
 
 /**
- * Um registro por `runId`: repetir a chamada devolve o mesmo registro sem somar
- * de novo.
+ * One record per `runId`: repeating the call returns the same record without
+ * adding it up again.
  */
 export async function logUsage(db: Db, input: UsageInput, now = new Date()) {
   const at = new Intl.DateTimeFormat('en-GB', {
@@ -64,7 +64,7 @@ export async function logUsage(db: Db, input: UsageInput, now = new Date()) {
 }
 
 /**
- * Últimos 30 dias, mais recentes primeiro (painel da Fila).
+ * Last 30 days, most recent first (Queue panel).
  */
 export const recentUsage = (db: Db, now = new Date()) =>
   db

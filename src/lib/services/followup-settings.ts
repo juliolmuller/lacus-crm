@@ -20,7 +20,7 @@ export async function getSetting<K extends SettingKey>(db: Db, key: K) {
 }
 
 /**
- * Valida com o Zod da chave e grava (upsert).
+ * Validates with the key's Zod schema and writes (upsert).
  */
 export async function saveSetting<K extends SettingKey>(
   db: Db,
@@ -52,7 +52,7 @@ export const listRules = (db: Db) =>
   db.select().from(followupRules).orderBy(asc(followupRules.sort), asc(followupRules.id));
 
 export async function saveRule(db: Db, id: null | number, input: RuleInput): Promise<void> {
-  // gatilhos de etapa não usam filtros de interação, e vice-versa
+  // stage triggers do not use interaction filters, and vice versa
   const v =
     input.trigger === 'interaction_logged'
       ? { ...input, stageId: null }
@@ -72,7 +72,7 @@ export async function saveRule(db: Db, id: null | number, input: RuleInput): Pro
 }
 
 export const deleteRule = async (db: Db, id: number): Promise<void> => {
-  await db.delete(followupRules).where(eq(followupRules.id, id)); // lembretes ficam (rule_id vira null)
+  await db.delete(followupRules).where(eq(followupRules.id, id)); // reminders stay (rule_id becomes null)
 };
 
 export const templateInput = z.object({
@@ -92,7 +92,7 @@ export const listTemplates = (db: Db) =>
 
 export async function saveTemplate(db: Db, id: null | number, input: TemplateInput): Promise<void> {
   if (id) {
-    // a chave identifica o modelo nas regras: não muda
+    // the key identifies the template in the rules: it does not change
     const set = {
       name: input.name,
       channel: input.channel,
