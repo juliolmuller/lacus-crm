@@ -11,6 +11,9 @@ env:
 
 jobs:
   release:
+    # A push whose head commit message carries `[skip release]` (e.g. a merge commit
+    # message during a batch of non-user-facing merges) does not run semantic-release.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: write

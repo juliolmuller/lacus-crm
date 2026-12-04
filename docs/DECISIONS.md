@@ -852,3 +852,11 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 6. **E2E specs follow the routes** (`funnel`, `queue`, `reminders`, `settings`, `confirm-effects`). The Playwright config regexes that serialize `settings.spec.ts` and `confirm-effects.spec.ts` were renamed in the same change.
 
 **Consequences.** `tests/unit/routes.test.ts` checks that every navigation href and manifest shortcut resolves to an existing page and that no Portuguese route folder is left. `tests/e2e/smoke.spec.ts` checks that the new protected routes redirect to `/login` and that the new public pages open without a session.
+
+## Skipping semantic-release on a push (04/12/2026)
+
+**Context.** The #8 translation lands as many small merges into `main`, none of them user-facing, and each push to `main` runs the `Release` workflow. Cancelling the run by hand after the merge is a race: on #105 the run had already pushed the `v2.5.1` tag when it was cancelled.
+
+**Decision.** The `release` job in `.github/workflows/release.yml` is skipped on a `push` whose head commit message contains `[skip release]`. Unlike `[skip ci]`, it leaves CI and the Vercel deploy untouched. Put the term in the merge commit message (for example with `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f commit_message='[skip release]'`, or in the squash/merge message field). `workflow_dispatch` always runs.
+
+**Consequences.** Skipped merges leave no release, and the next releasing push covers their commits in its notes, because semantic-release analyzes everything since the last tag.
