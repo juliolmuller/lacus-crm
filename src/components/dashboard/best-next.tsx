@@ -7,8 +7,8 @@ import { type BestNext } from '@/lib/services/dashboard';
 import { Empty, Panel } from './panel';
 
 /**
- * Top 5 para abordar. "Abordar" abre o lead (WhatsApp com modelo e "Registrar
- * como abordado").
+ * Top 5 to approach. "Abordar" opens the lead (WhatsApp with a template and
+ * "Registrar como abordado").
  */
 export function BestNextCard({ leads }: { leads: BestNext }): React.JSX.Element {
   return (

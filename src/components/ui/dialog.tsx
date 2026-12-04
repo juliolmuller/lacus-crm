@@ -8,29 +8,29 @@ import { cn } from '@/lib/utils';
 interface Props {
   children: ReactNode;
   /**
-   * Id do conteúdo que o leitor de tela deve ler junto com o título.
+   * Id of the content the screen reader should read along with the title.
    */
   describedBy?: string;
   description?: string;
   /**
-   * Elemento que recebe o foco ao abrir (em vez do primeiro foco possível).
+   * Element that receives focus on open (instead of the first possible focus).
    */
   initialFocus?: React.RefObject<HTMLElement | null>;
   onClose: () => void;
   open: boolean;
   title: string;
   /**
-   * "side" é o drawer lateral (desktop); "center" é o diálogo comum.
+   * "side" is the side drawer (desktop); "center" is the regular dialog.
    */
   variant?: 'center' | 'side';
   /**
-   * Diálogo `center` mais largo, para formulários em colunas.
+   * Wider `center` dialog, for forms in columns.
    */
   wide?: boolean;
 }
 
 /**
- * <dialog> nativo: foco preso, Esc fecha, aria-modal e backdrop de graça.
+ * Native <dialog>: trapped focus, Esc closes, aria-modal and backdrop for free.
  */
 export function Dialog({
   open,
@@ -52,7 +52,7 @@ export function Dialog({
 
     if (open && !d.open) {
       d.showModal();
-      initialFocus?.current?.focus(); // showModal() foca o primeiro foco possível (o ✕)
+      initialFocus?.current?.focus(); // showModal() focuses the first possible focus (the ✕)
     }
 
     if (!open && d.open) d.close();
@@ -63,7 +63,7 @@ export function Dialog({
     <dialog
       ref={ref}
       onClose={(e) => {
-        e.stopPropagation(); // o evento "close" borbulha na árvore do React: diálogos aninhados não podem fechar o pai
+        e.stopPropagation(); // the "close" event bubbles up the React tree: nested dialogs must not close the parent
         onClose();
       }}
 

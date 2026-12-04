@@ -52,8 +52,8 @@ const weekday = (ymd: string): string =>
 const offsetText = (n: number): string => (n < 0 ? `${-n} d.u. antes da data` : `+${n} d.u.`);
 
 /**
- * Simulador: datas que a cadência geraria a partir de uma data, com feriados e
- * fins de semana.
+ * Simulator: dates the cadence would generate from a date, with holidays and
+ * weekends.
  */
 function Simulator({
   cadence,

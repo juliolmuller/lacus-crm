@@ -22,8 +22,7 @@ export const DealNotFound = (): React.JSX.Element => (
 const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
 
 /**
- * Conteúdo do drawer da negociação: dados, nova interação e linha do tempo
- * unificada.
+ * Deal drawer content: data, new interaction and timeline unificada.
  */
 export function DealDetailView({
   d,

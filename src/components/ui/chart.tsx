@@ -5,15 +5,14 @@ import { ResponsiveContainer, Tooltip, type TooltipContentProps } from 'recharts
 
 import { cn } from '@/lib/utils';
 
-// Base: componente `chart` do shadcn/ui (recharts 3), enxuto e com os tokens deste projeto.
+// Base: the shadcn/ui `chart` component (recharts 3), trimmed and using this project's tokens.
 export type ChartConfig = Record<string, { color: string; label: string }>;
 
 const ChartContext = createContext<ChartConfig | null>(null);
 const useChartConfig = (): ChartConfig => use(ChartContext) ?? {};
 
 /**
- * Define `--color-<chave>` por gráfico; as marcas usam
- * `fill="var(--color-chave)"`.
+ * Defines `--color-<key>` per chart; the marks use `fill="var(--color-chave)"`.
  */
 export function ChartContainer({
   config,
@@ -53,7 +52,7 @@ export const ChartTooltip = Tooltip;
 const formatPtBr = (v: number): string => v.toLocaleString('pt-BR');
 
 /**
- * Tooltip no estilo do projeto: rótulo, bolinha da cor da série, valor com
+ * Tooltip in the project style: label, series-colored dot, value with
  * tabular-nums.
  */
 export function ChartTooltipContent({

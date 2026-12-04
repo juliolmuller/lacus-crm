@@ -21,12 +21,12 @@ import {
 
 export interface BarDatum {
   /**
-   * Cor da marca; padrão: série 1.
+   * Brand color; default: series 1.
    */
   fill?: string;
   name: string;
   /**
-   * Rótulo direto no fim da barra (ex.: "12 · R$ 3.000,00")
+   * Direct label at the end of the bar (e.g. "12 · R$ 3.000,00")
    */
   text: string;
   value: number;
@@ -38,8 +38,8 @@ const lineConfig = {
 } satisfies ChartConfig;
 
 /**
- * Resumo para leitores de tela: o gráfico é uma imagem e a tabela traz os
- * mesmos números.
+ * Summary for screen readers: the chart is an image and the table carries the
+ * same numbers.
  */
 function DataTable({
   caption,
@@ -86,8 +86,8 @@ function DataTable({
 }
 
 /**
- * Barras horizontais de uma série só (magnitude): rótulo direto, grade
- * discreta, uma cor.
+ * Horizontal bars of a single series (magnitude): direct label, discreet grid,
+ * one color.
  */
 export function HBarChart({
   data,
@@ -97,11 +97,11 @@ export function HBarChart({
 }: {
   data: BarDatum[];
   /**
-   * O que o gráfico mostra; vira o texto alternativo e a legenda da tabela.
+   * What the chart shows; becomes the alternative text and the table caption.
    */
   label: string;
   /**
-   * Espaço à direita para o rótulo direto.
+   * Space on the right for the direct label.
    */
   labelWidth?: number;
   nameWidth?: number;
@@ -184,8 +184,7 @@ export function HBarChart({
 }
 
 /**
- * Linha de 14 dias com o orçamento diário tracejado; o tooltip mostra dia e
- * valor.
+ * 14-day line with the dashed daily budget; the tooltip shows day and value.
  */
 export function Sparkline({
   data,

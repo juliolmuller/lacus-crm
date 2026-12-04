@@ -1,7 +1,7 @@
 import { Construction } from 'lucide-react';
 
 /**
- * Página provisória das rotas que as próximas fases preenchem.
+ * Provisional page for the routes that the next phases fill in.
  */
 export function Placeholder({ title, phase }: { phase: number; title: string }): React.JSX.Element {
   return (

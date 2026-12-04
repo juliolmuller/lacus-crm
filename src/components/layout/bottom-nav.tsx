@@ -8,13 +8,13 @@ import { cn } from '@/lib/utils';
 import { isActive, mobileNav } from './nav';
 
 /**
- * "Mais" também ativa nas rotas que vivem dentro dele.
+ * "Mais" is also active on the routes that live inside it.
  */
 const moreRoutes = ['/queue', '/settings'];
 
 /**
- * Barra com os 5 itens, alvos ≥ 44px. Sem posição própria: quem usa decide
- * (fixa no shell, em quadro no guia de design).
+ * Bar with the 5 items, targets ≥ 44px. No position of its own: whoever uses it
+ * decides (fixed in the shell, framed in the design guide).
  */
 export function BottomNavBar({
   pathname,
@@ -58,7 +58,7 @@ export function BottomNavBar({
 }
 
 /**
- * Navegação inferior (< 1024px), fixa, respeitando safe-area-inset.
+ * Bottom navigation (< 1024px), fixed, respecting safe-area-inset.
  */
 export function BottomNav(): React.JSX.Element {
   return (

@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Bloco da tela inicial: título, ação opcional no canto e o conteúdo.
+ * Home screen block: title, optional corner action and the content.
  */
 export function Panel({
   title,

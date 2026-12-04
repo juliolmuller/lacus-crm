@@ -21,9 +21,10 @@ interface Subject {
 }
 
 /**
- * Modo `ask`: antes de registrar uma interação, mostra as mudanças de etapa e
- * de status que ela causaria e deixa o dono aplicar, só registrar ou cancelar.
- * `confirm` resolve `proceed` (com a decisão, se houve diálogo) ou `cancel`.
+ * `ask` mode: before recording an interaction, shows the stage and status
+ * changes it would cause and lets the owner apply, just record or cancel.
+ * `confirm` resolves `proceed` (with the decision, if there was a dialog) or
+ * `cancel`.
  */
 export function useInteractionEffectsConfirm(): {
   confirm: (s: Subject) => Promise<Confirmation>;
@@ -54,7 +55,7 @@ export function useInteractionEffectsConfirm(): {
     if (!r.prompt) return { kind: 'proceed' };
 
     return new Promise<Confirmation>((resolve) => {
-      resolverRef.current?.({ kind: 'cancel' }); // um diálogo pendente nunca fica sem resposta
+      resolverRef.current?.({ kind: 'cancel' }); // a pending dialog is never left without an answer
       resolverRef.current = resolve;
       setPrompt(r.prompt);
     });

@@ -20,7 +20,7 @@ const today = (): string =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
 /**
- * Ganho (valor final + data) e Perdido (motivo + texto): obrigatórios ao soltar
+ * Won (final value + date) and Lost (reason + text): required when dropping
  * nessas colunas.
  */
 export function CloseDialogs({
@@ -35,7 +35,7 @@ export function CloseDialogs({
   const [pending, start] = useTransition();
   const [reason, setReason] = useState('');
 
-  if (!closing) return null; // o estado dos campos nasce a cada abertura
+  if (!closing) return null; // the field state is born on each open
 
   const submit = (fn: () => Promise<{ error?: string; ok: boolean }>, ok: string): void =>
     start(async () => {

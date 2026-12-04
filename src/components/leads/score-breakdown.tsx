@@ -11,7 +11,7 @@ const LABEL: Record<keyof Breakdown, string> = {
 };
 
 /**
- * Score com o detalhamento por critério (pontos ganhos / peso).
+ * Score with the per-criterion breakdown (points earned / weight).
  */
 export function ScoreBreakdown({
   score,

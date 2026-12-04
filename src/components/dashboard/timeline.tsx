@@ -12,8 +12,7 @@ export interface TimelineEntry {
 }
 
 /**
- * Linha do tempo vertical: ícone, texto e horário; a lista é ordenada por quem
- * chama.
+ * Vertical timeline: icon, text and time; the list is sorted by whoever chama.
  */
 export function Timeline({
   items,

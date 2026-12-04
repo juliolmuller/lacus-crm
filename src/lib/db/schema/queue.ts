@@ -21,7 +21,7 @@ export const prospectingQueue = pgTable(
     sortOrder: integer('sort_order').notNull(), // execution order; reordering touches this, never position
     skippedAt: tstz('skipped_at'),
     claimedAt: tstz('claimed_at'), // 30 min lease
-    claimedRunId: text('claimed_run_id'), // `runId` da rotina que pegou o item: refazer o claim devolve o mesmo
+    claimedRunId: text('claimed_run_id'), // `runId` of the routine that claimed the item: claiming again returns the same
     attempts: integer('attempts').default(0),
   },
   (t) => [

@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { type Alert } from '@/lib/services/dashboard';
 
 /**
- * Alertas de fila e orçamento. Google e sincronização já aparecem no banner do
- * shell.
+ * Queue and budget alerts. Google and sync already show up in the shell shell.
  */
 export function DashboardAlerts({ alerts }: { alerts: Alert[] }): null | React.JSX.Element {
   const own = alerts.filter((a) => a.kind === 'queue_errors' || a.kind === 'over_budget');

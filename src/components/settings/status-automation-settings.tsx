@@ -35,7 +35,7 @@ const effects: ReadonlyArray<{ help: string; key: keyof StatusAutomation; legend
 ];
 
 /**
- * Automação de status: um modo (perguntar, aplicar, não aplicar) por efeito.
+ * Status automation: one mode (ask, apply, do not apply) per effect.
  */
 export function StatusAutomationSettings({
   initial,

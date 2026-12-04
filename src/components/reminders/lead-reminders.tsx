@@ -12,8 +12,8 @@ import { snoozeLabel, type SnoozePreset, snoozePresets } from '@/lib/followups/s
 import { ReminderItem, type ReminderView } from './reminder-item';
 
 /**
- * Lembretes de um lead/negociação (drawers) com criação rápida: título +
- * atalhos de data.
+ * Reminders of a lead/deal (drawers) with quick creation: title + date
+ * shortcuts.
  */
 export function LeadReminders({
   leadId,

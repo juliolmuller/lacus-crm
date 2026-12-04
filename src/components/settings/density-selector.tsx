@@ -17,20 +17,19 @@ function saveDensity(d: Density): void {
   try {
     localStorage.setItem('density', d);
   } catch {
-    // localStorage indisponível (navegação privada ou bloqueado): segue com o padrão
+    // localStorage unavailable (private browsing or blocked): goes on with the default
   }
 }
 
 /**
- * Densidade das tabelas. O valor efetivo mora em `<html data-density>` (o
- * script do layout aplica o padrão: confortável no celular, compacto no
- * desktop).
+ * Table density. The effective value lives in `<html data-density>` (the layout
+ * script applies the default: comfortable on mobile, compact on desktop).
  */
 export function DensitySelector(): React.JSX.Element {
   const [density, setDensity] = useState<Density>('comfortable');
 
   useEffect(() => {
-    // eslint-disable-next-line @eslint-react/set-state-in-effect -- lê o valor efetivo só no cliente
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- reads the effective value on the client only
     setDensity((document.documentElement.dataset.density as Density) || 'comfortable');
   }, []);
 

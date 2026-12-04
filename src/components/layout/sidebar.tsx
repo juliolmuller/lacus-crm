@@ -53,10 +53,10 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line @eslint-react/set-state-in-effect -- lê o valor salvo só no cliente
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- reads the saved value on the client only
       setCollapsed(localStorage.getItem('sidebar') === 'collapsed');
     } catch {
-      // localStorage indisponível (navegação privada ou bloqueado): segue com o padrão
+      // localStorage unavailable (private browsing or blocked): goes on with the default
     }
   }, []);
 
@@ -66,7 +66,7 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
     try {
       localStorage.setItem('sidebar', collapsed ? 'open' : 'collapsed');
     } catch {
-      // localStorage indisponível (navegação privada ou bloqueado): segue com o padrão
+      // localStorage unavailable (private browsing or blocked): goes on with the default
     }
   };
 

@@ -10,8 +10,8 @@ import { Panel } from './panel';
 const dm = (ymd: string): string => `${ymd.slice(8)}/${ymd.slice(5, 7)}`;
 
 /**
- * Uso da API hoje × orçamento (estourou: vermelho, ícone e texto), 14 dias e a
- * fila.
+ * API usage today × budget (exceeded: red, icon and text), 14 days and the
+ * queue.
  */
 export function ProspectingCard({ p }: { p: Prospecting }): React.JSX.Element {
   const pct = Math.min(100, (p.requestsToday / p.budget) * 100);

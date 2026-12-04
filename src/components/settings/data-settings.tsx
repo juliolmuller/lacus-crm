@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 type Suppression = Awaited<ReturnType<typeof listSuppression>>;
 
 /**
- * Dados: importar e exportar CSV, lista de supressão e a explicação de
+ * Data: import and export CSV, suppression list and the explanation of
  * LGPD/opt-out.
  */
 export function DataSettings({ suppression }: { suppression: Suppression }): React.JSX.Element {
@@ -18,7 +18,7 @@ export function DataSettings({ suppression }: { suppression: Suppression }): Rea
         <Link href="/leads/import" className={cn(buttonVariants({ variant: 'secondary' }))}>
           Importar CSV
         </Link>
-        {/* rota que devolve arquivo: navegação completa, não <Link> */}
+        {/* route that returns a file: full navigation, not <Link> */}
         <a href="/api/leads/export" className={cn(buttonVariants({ variant: 'secondary' }))}>
           Exportar CSV
         </a>

@@ -30,7 +30,7 @@ export function easterSunday(year: number): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(dayOfMonth).padStart(2, '0')}`;
 }
 
-// Nacionais fixos (inclui 20/11, nacional desde a Lei 14.759/2023) e Curitiba (8/set).
+// Fixed national holidays (includes 20/11, national since Law 14.759/2023) and Curitiba (8/Sep).
 const FIXED: Array<[string, string]> = [
   ['01-01', 'Confraternização Universal'],
   ['04-21', 'Tiradentes'],

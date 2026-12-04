@@ -30,8 +30,7 @@ export interface PreviewLead {
 const blank: TemplateInput = { key: '', name: '', channel: 'whatsapp', body: '', active: true };
 
 /**
- * Prévia com um lead escolhido: variáveis faltando ficam visíveis e bloqueiam o
- * envio.
+ * Preview with a chosen lead: missing variables stay visible and block envio.
  */
 function Preview({
   body,

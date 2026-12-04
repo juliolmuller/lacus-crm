@@ -49,8 +49,8 @@ const reminderPlain: ReminderView = {
 const at = (h: number): Date => new Date(Date.UTC(2026, 10, 19, h));
 
 /**
- * KPI card, gráfico, linha do tempo e navegação inferior com dados fictícios
- * (SPEC 7.3).
+ * KPI card, chart, timeline and bottom navigation with fictional data (SPEC
+ * 7.3).
  */
 export function DashboardDemo(): React.JSX.Element {
   return (

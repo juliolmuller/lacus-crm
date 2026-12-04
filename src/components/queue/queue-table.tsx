@@ -170,14 +170,14 @@ function Row({ r, a, canDrag }: { a: Actions; canDrag: boolean; r: QueueRow }): 
 }
 
 /**
- * Fila de prospecção (SPEC 6.5): ordem editável por arrastar (ou Espaço +
- * setas) e ações por item.
+ * Prospecting queue (SPEC 6.5): order editable by dragging (or Space + arrows)
+ * and per-item actions.
  */
 export function QueueTable({ rows }: { rows: QueueRow[] }): React.JSX.Element {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [items, setItems] = useState(rows);
-  // novo `rows` do servidor (depois de router.refresh) substitui a ordem local
+  // a new `rows` from the server (after router.refresh) replaces the local order
   const [seen, setSeen] = useState(rows);
 
   if (seen !== rows) {

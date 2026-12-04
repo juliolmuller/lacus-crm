@@ -9,8 +9,8 @@ import { Dialog } from '@/components/ui/dialog';
 const KEY = 'ios-install-hint';
 
 /**
- * Mostra uma vez, no Safari do iOS, como instalar (SPEC 8).
- * `navigator.standalone` falso = ainda no navegador.
+ * Shows once, in iOS Safari, how to install (SPEC 8). `navigator.standalone`
+ * false = still in the browser.
  */
 export function IosInstallHint(): React.JSX.Element {
   const [open, setOpen] = useState(false);
@@ -21,12 +21,12 @@ export function IosInstallHint(): React.JSX.Element {
 
     try {
       if (ios && standalone === false && !localStorage.getItem(KEY)) {
-        // eslint-disable-next-line @eslint-react/set-state-in-effect -- detecção só no cliente
+        // eslint-disable-next-line @eslint-react/set-state-in-effect -- client-only detection
         setOpen(true);
         localStorage.setItem(KEY, '1');
       }
     } catch {
-      // localStorage indisponível (navegação privada ou bloqueado): segue com o padrão
+      // localStorage unavailable (private browsing or blocked): goes on with the default
     }
   }, []);
 

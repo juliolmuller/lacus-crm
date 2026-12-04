@@ -5,7 +5,7 @@ import { type BarDatum, HBarChart } from './charts';
 import { Empty, Panel } from './panel';
 
 /**
- * Barras por etapa (quantidade e R$) e a conversão entre etapas consecutivas.
+ * Bars per stage (count and R$) and the conversion between consecutive stages.
  */
 export function FunnelCard({ stages }: { stages: Funnel }): React.JSX.Element {
   const data: BarDatum[] = stages.map((s) => ({

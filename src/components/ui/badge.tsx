@@ -58,8 +58,8 @@ export function StatusBadge({
 }
 
 /**
- * Faixas: >= 70 alto, 40-69 médio, < 40 baixo. O número vai com rótulo
- * acessível, nunca só cor.
+ * Bands: >= 70 high, 40-69 medium, < 40 low. The number comes with an
+ * accessible label, never color alone.
  */
 export function ScoreBadge({ score }: { score: number }): React.JSX.Element {
   const [band, label] =

@@ -20,10 +20,10 @@ export function ThemeSelector(): React.JSX.Element {
 
   useEffect(() => {
     try {
-      // eslint-disable-next-line @eslint-react/set-state-in-effect -- lê o valor salvo só no cliente
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- reads the saved value on the client only
       setTheme((localStorage.getItem('theme') as Theme) || 'system');
     } catch {
-      // localStorage indisponível (navegação privada ou bloqueado): segue com o padrão
+      // localStorage unavailable (private browsing or blocked): goes on with the default
     }
   }, []);
 
@@ -47,7 +47,7 @@ export function ThemeSelector(): React.JSX.Element {
     try {
       localStorage.setItem('theme', t);
     } catch {
-      // localStorage indisponível (navegação privada ou bloqueado): segue com o padrão
+      // localStorage unavailable (private browsing or blocked): goes on with the default
     }
   };
 

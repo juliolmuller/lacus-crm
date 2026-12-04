@@ -6,8 +6,8 @@ import { type ReactNode } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 
 /**
- * Drawer lateral: abre sobre a página enquanto `?<param>=` estiver na URL;
- * fechar remove o parâmetro.
+ * Side drawer: opens over the page while `?<param>=` is in the URL; closing
+ * removes the parameter.
  */
 export function UrlDrawer({
   param,

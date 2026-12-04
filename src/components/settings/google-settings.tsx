@@ -77,7 +77,7 @@ export function GoogleSettings(p: Props): React.JSX.Element {
         </p>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {/* rota que redireciona ao Google: precisa ser navegação completa, não <Link> */}
+          {/* route that redirects to Google: must be full navigation, not <Link> */}
           <a
             href="/api/google/connect"
             className={buttonVariants({

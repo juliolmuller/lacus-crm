@@ -5,7 +5,8 @@ import { type ReactNode, useEffect } from 'react';
 import { toast } from 'sonner';
 
 /**
- * Avisa quando há service worker novo esperando; "Atualizar" ativa e recarrega.
+ * Warns when a new service worker is waiting; "Atualizar" activates and
+ * reloads.
  */
 function UpdateToast(): null {
   const { serwist } = useSerwist();
@@ -36,9 +37,9 @@ function UpdateToast(): null {
 }
 
 /**
- * Registra o service worker (só em produção). `cacheOnNavigation` fica
- * desligado de propósito: ele guardaria HTML autenticado. `reloadOnOnline`
- * também, para não perder o que está sendo digitado.
+ * Registers the service worker (production only). `cacheOnNavigation` is off on
+ * purpose: it would store authenticated HTML. `reloadOnOnline` too, so what is
+ * being typed is not lost.
  */
 export function PwaProvider({ children }: { children: ReactNode }): React.JSX.Element {
   return (

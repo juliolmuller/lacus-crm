@@ -13,7 +13,7 @@ const isStandalone = (): boolean =>
   || (navigator as { standalone?: boolean } & Navigator).standalone === true;
 
 /**
- * Instruções do iOS (Safari não tem `beforeinstallprompt`).
+ * Instructions for iOS (Safari has no `beforeinstallprompt`).
  */
 export function IosSteps(): React.JSX.Element {
   return (
@@ -28,15 +28,15 @@ export function IosSteps(): React.JSX.Element {
 }
 
 /**
- * "Mais": botão "Instalar app" (Chrome/Android) ou as instruções (iOS). Some
- * com o app instalado.
+ * "Mais": "Instalar app" button (Chrome/Android) or the instructions (iOS).
+ * Goes away once the app is installed.
  */
 export function InstallApp(): null | React.JSX.Element {
   const [prompt, setPrompt] = useState<InstallEvent | null>(null);
   const [mode, setMode] = useState<'installed' | 'ios' | 'other'>('other');
 
   useEffect(() => {
-    // eslint-disable-next-line @eslint-react/set-state-in-effect -- detecção só no cliente
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- client-only detection
     setMode(isStandalone() ? 'installed' : isIos() ? 'ios' : 'other');
 
     const onPrompt = (e: Event): void => {
