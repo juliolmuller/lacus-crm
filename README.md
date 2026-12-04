@@ -2,79 +2,101 @@ Copyright (c) 2026 Lacus Solutions
 
 # Lacus CRM
 
-CRM web pessoal de prospecção da Lacus Solutions (Curitiba/PR). Reúne leads (importados da planilha ou criados pela rotina de prospecção), funil de negociações, lembretes sincronizados com o Google Calendar, follow-ups que **nunca enviam nada sozinhos**, fila de prospecção e acesso por MCP e REST. É um app de um único usuário (o dono), instalável como PWA.
+Personal prospecting CRM for Lacus Solutions (Curitiba/PR). It brings together leads (imported from the spreadsheet or created by the prospecting routine), a funnel of deals, reminders synced with Google Calendar, follow-ups that **never send anything on their own**, a prospecting queue, and MCP and REST access. It is a single-user app (the owner), installable as a PWA.
 
-Especificação em `docs/SPEC.md`; decisões e desvios por fase em `docs/DECISIONS.md` e `docs/PLAN.md`; design em `DESIGN.md`.
+Specification in `docs/SPEC.md`; decisions and deviations per phase in `docs/DECISIONS.md` and `docs/PLAN.md`; design in `DESIGN.md`.
 
-## Requisitos
+## Requirements
 
-Node 26, Bun 1.4 e Docker (Postgres 17 local).
+Node 26, Bun 1.4 and Docker (local Postgres 17).
 
-## Rodando localmente
+## Running locally
 
 ```bash
 bun install
-docker compose up -d            # Postgres em localhost:54329
-cp .env.example .env.local      # preencha (veja abaixo)
+docker compose up -d            # Postgres on localhost:54329
+cp .env.example .env.local      # fill it in (see below)
 bun run db:migrate
 bun run db:seed
 bun run dev                        # http://localhost:3000
 ```
 
-O `bun run dev` (e o `bunx next dev`) **avisa** no terminal quando há migrations pendentes (`[db] N migrations pendentes… Rode bun run db:migrate`); ele não migra sozinho nem trava a subida, e fica quieto com o banco em dia. Em produção, as migrations são aplicadas no build (`docs/DEPLOY.md`, passo 4).
+`bun run dev` (and `bunx next dev`) **warns** in the terminal when there are pending migrations (`[db] N migrations pendentes… Rode bun run db:migrate`); it does not migrate on its own or block startup, and it stays quiet when the database is up to date. In production, migrations are applied at build time (`docs/DEPLOY.md`, step 4).
 
-### Variáveis de ambiente (`.env.local`)
+### Environment variables (`.env.local`)
 
-Gere `BETTER_AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) e `CRON_SECRET` (`openssl rand -hex 24`). `DATABASE_URL=postgres://lacus:lacus@localhost:54329/lacus_crm` para o Docker local. O app valida tudo no boot (`src/lib/env.ts`) e diz o que falta. A lista completa, por ambiente, está em `docs/DEPLOY.md`.
+Generate `BETTER_AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) and `CRON_SECRET` (`openssl rand -hex 24`). `DATABASE_URL=postgres://lacus:lacus@localhost:54329/lacus_crm` for the local Docker. The app validates everything at boot (`src/lib/env.ts`) and tells you what is missing. The full list, per environment, is in `docs/DEPLOY.md`.
 
-### Login com Vercel (precisa de você)
+### Sign in with Vercel (needs you)
 
-1. No painel da Vercel, crie um app em Settings > Apps (Sign in with Vercel) chamado **Lacus CRM**.
-2. Callback: `http://localhost:3000/api/auth/callback/vercel`. Escopos: `openid email profile`.
-3. Copie o Client ID e o Client Secret para `VERCEL_CLIENT_ID` e `VERCEL_CLIENT_SECRET`.
-4. Entre uma vez: em dev, o acesso negado mostra o `sub` recebido. Coloque-o em `OWNER_VERCEL_USER_ID` (ou, como alternativa, o e-mail verificado em `OWNER_EMAIL`) e entre de novo.
+1. In the Vercel dashboard, create an app under Settings > Apps (Sign in with Vercel) named **Lacus CRM**.
+2. Callback: `http://localhost:3000/api/auth/callback/vercel`. Scopes: `openid email profile`.
+3. Copy the Client ID and the Client Secret into `VERCEL_CLIENT_ID` and `VERCEL_CLIENT_SECRET`.
+4. Sign in once: in dev, the denied-access screen shows the `sub` it received. Put it in `OWNER_VERCEL_USER_ID` (or, alternatively, the verified email in `OWNER_EMAIL`) and sign in again.
 
-### Nichos e dados reais
+### Niches and real data
 
-O seed lê `.data/nichos.csv` (fora do git), exportado da aba "Nichos" da planilha; sem o arquivo, a etapa é ignorada. Os demais CSVs também ficam em `.data/`. `bun run db:import` importa na ordem nichos, cidades, fila, leads, top leads e uso da API; é idempotente e grava `.data/import-report.json` e `.data/dnc-candidates.md` (candidatos a "Não contatar", **nunca aplicados**). Na interface: `/leads/importar` e **Exportar** na tela de leads.
+The seed reads `.data/nichos.csv` (outside git), exported from the "Nichos" tab of the spreadsheet; without the file, the step is skipped. The other CSVs also live in `.data/`. `bun run db:import` imports in the order niches, cities, queue, leads, top leads and API usage; it is idempotent and writes `.data/import-report.json` and `.data/dnc-candidates.md` (candidates for "Não contatar", **never applied**). In the interface: `/leads/importar` and **Exportar** on the leads screen.
 
 ## Scripts
 
-| Script                                          | O que faz                                                                                                              |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `bun run dev` / `build` / `start`               | Next.js (Turbopack)                                                                                                    |
-| `bun run check`                                 | typecheck + lint + testes unitários                                                                                    |
-| `bun run test:int`                              | integração num banco `<nome>_test` (criado e migrado sozinho)                                                          |
-| `bun run e2e`                                   | Playwright (desktop e Pixel 7) contra `next dev`, num banco `<nome>_e2e` **recriado a cada execução** (nunca o de dev) |
-| `bun run e2e:pwa`                               | PWA, painel e MCP contra o build de produção (porta 3101), também no banco `<nome>_e2e`                                |
-| `bun run db:generate`                           | gera migration do schema Drizzle                                                                                       |
-| `bun run db:migrate` / `db:rollback [n\|all]`   | aplica (sob advisory lock, numa transação) / desfaz migrations (`drizzle/down/*.down.sql`)                             |
-| `bun run db:status [--quiet] [--strict]`        | diz se o banco está atrás das migrations do repositório (`--strict` sai com 1 se houver pendentes)                     |
-| `bun run db:seed`                               | seeds idempotentes                                                                                                     |
-| `bun run db:import [--insert-only] [--dry-run]` | importa os CSVs de `.data/`                                                                                            |
-| `bun run icons`                                 | regenera os ícones em `public/brand`                                                                                   |
+| Script                                          | What it does                                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `bun run dev` / `build` / `start`               | Next.js (Turbopack)                                                                                                            |
+| `bun run check`                                 | typecheck + lint + unit tests                                                                                                  |
+| `bun run test:int`                              | integration in a `<name>_test` database (created and migrated automatically)                                                   |
+| `bun run e2e`                                   | Playwright (desktop and Pixel 7) against `next dev`, in a `<name>_e2e` database **recreated on every run** (never the dev one) |
+| `bun run e2e:pwa`                               | PWA, dashboard and MCP against the production build (port 3101), also in the `<name>_e2e` database                             |
+| `bun run db:generate`                           | generates a migration from the Drizzle schema                                                                                  |
+| `bun run db:migrate` / `db:rollback [n\|all]`   | applies (under an advisory lock, in one transaction) / rolls back migrations (`drizzle/down/*.down.sql`)                       |
+| `bun run db:status [--quiet] [--strict]`        | tells whether the database is behind the repository's migrations (`--strict` exits with 1 if any are pending)                  |
+| `bun run db:seed`                               | idempotent seeds                                                                                                               |
+| `bun run db:import [--insert-only] [--dry-run]` | imports the CSVs from `.data/`                                                                                                 |
+| `bun run icons`                                 | regenerates the icons in `public/brand`                                                                                        |
 
-Commits seguem Conventional Commits (commitlint + husky). Atalho no app: `Ctrl+K` / `⌘K` abre a paleta (busca de leads e ações rápidas) no desktop.
+Commits follow Conventional Commits (commitlint + husky). In-app shortcut: `Ctrl+K` / `⌘K` opens the palette (lead search and quick actions) on desktop.
 
-## Mapa da arquitetura
+## Architecture map
 
-| Pasta                                   | O que tem                                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `src/app/(app)/`                        | telas protegidas: painel, leads, funil, lembretes, fila, configurações, design system                   |
-| `src/app/api/`                          | `auth` (Better Auth), `mcp` e `mcp/prospecting` (MCP), `v1` (REST + OpenAPI), `jobs`, `google`, `leads` |
-| `src/app/.well-known/`                  | metadados OAuth do MCP (RFC 8414 e 9728)                                                                |
-| `src/lib/services/`                     | **toda a regra de negócio**; Server Actions, REST e MCP são adaptadores finos                           |
-| `src/lib/api/`                          | `ops.ts`: operações compartilhadas por MCP e REST; `rest.ts`: rotas, auth de PAT e OpenAPI              |
-| `src/lib/auth/`, `src/proxy.ts`         | Better Auth (Vercel + OAuth do MCP), DAL `requireOwner`, CSP e checagem otimista de sessão              |
-| `src/lib/db/`, `drizzle/`               | schema Drizzle, migrations e `down/` para rollback                                                      |
-| `src/lib/followups/`, `src/lib/google/` | motor de regras e dias úteis; Google Calendar (outbox)                                                  |
-| `src/components/`                       | UI por área; `src/components/ui` são os primitivos do design system                                     |
-| `tests/`                                | `unit`, `int` (banco `_test`), `e2e` e `pwa` (banco `_e2e`)                                             |
+| Folder                                  | What's there                                                                                              |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/app/(app)/`                        | protected screens: dashboard, leads, funnel, reminders, queue, settings, design system                    |
+| `src/app/api/`                          | `auth` (Better Auth), `mcp` and `mcp/prospecting` (MCP), `v1` (REST + OpenAPI), `jobs`, `google`, `leads` |
+| `src/app/.well-known/`                  | MCP OAuth metadata (RFC 8414 and 9728)                                                                    |
+| `src/lib/services/`                     | **all the business rules**; Server Actions, REST and MCP are thin adapters                                |
+| `src/lib/api/`                          | `ops.ts`: operations shared by MCP and REST; `rest.ts`: routes, PAT auth and OpenAPI                      |
+| `src/lib/auth/`, `src/proxy.ts`         | Better Auth (Vercel + MCP OAuth), the `requireOwner` DAL, CSP and the optimistic session check            |
+| `src/lib/db/`, `drizzle/`               | Drizzle schema, migrations and `down/` for rollback                                                       |
+| `src/lib/followups/`, `src/lib/google/` | rules engine and business days; Google Calendar (outbox)                                                  |
+| `src/components/`                       | UI per area; `src/components/ui` holds the design system primitives                                       |
+| `tests/`                                | `unit`, `int` (`_test` database), `e2e` and `pwa` (`_e2e` database)                                       |
 
-## Documentação
+## Glossary
 
-- `docs/DEPLOY.md`: checklist de produção, variáveis por ambiente, DNS, callbacks, Google, Schedule e smoke pós-deploy.
-- `docs/OPERATIONS.md`: PWA, MCP e REST (exemplos `claude mcp add` e `curl`).
-- `docs/ROTINA.md`: conectores do claude.ai e o prompt da rotina agendada.
-- `docs/GOOGLE.md`: configuração do Google Calendar.
-- `docs/DECISIONS.md`: decisões e desvios de cada fase.
+Recurring product terms, so every doc translates them the same way. The UI term is what the screen shows (Brazilian Portuguese); a dash means there is no matching UI label.
+
+| Term                      | UI term             | Notes                                                                                                    |
+| ------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------- |
+| lead                      | "Lead"              | a prospected business                                                                                    |
+| deal                      | "Negociação"        | an opportunity on the funnel (`deals` in code)                                                           |
+| funnel                    | "Funil"             | the deal board; its columns are **stages** ("Etapas")                                                    |
+| reminder                  | "Lembrete"          | synced to Google Calendar                                                                                |
+| follow-up                 | "Follow-up"         | rule-generated suggestion; never sends anything on its own                                               |
+| prospecting queue         | "Fila"              | candidates waiting to become leads                                                                       |
+| prospecting routine       | —                   | the scheduled claude.ai routine (`docs/ROUTINE.md`); the UI only calls it "Rotina" in the token settings |
+| niche                     | "Nicho"             | business segment, with ticket and openness                                                               |
+| region / city             | "Cidade / bairro"   | as in the CSV header and the create-lead form                                                            |
+| dashboard                 | "Início"            | the home screen (bottom navigation label)                                                                |
+| settings                  | "Configurações"     |                                                                                                          |
+| "More" tab                | "Mais"              | mobile overflow screen                                                                                   |
+| postpone / postponed deal | "Adiar" / "Adiada"  | `snooze` in code                                                                                         |
+| do not contact            | "Não contatar"      | candidates are reported, never applied automatically                                                     |
+| won / lost                | "Ganha" / "Perdida" | closing stages and deal statuses                                                                         |
+
+## Documentation
+
+- `docs/DEPLOY.md`: production checklist, variables per environment, DNS, callbacks, Google, Schedule and post-deploy smoke test.
+- `docs/OPERATIONS.md`: PWA, MCP and REST (`claude mcp add` and `curl` examples).
+- `docs/ROUTINE.md`: claude.ai connectors and the scheduled routine prompt.
+- `docs/GOOGLE.md`: Google Calendar setup.
+- `docs/DECISIONS.md`: decisions and deviations of each phase.

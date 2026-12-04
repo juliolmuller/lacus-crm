@@ -162,7 +162,7 @@ The Vercel Terms of Service (section 4, "Hobby Plan") say: "You shall only use t
 6. **Upsert**: `updated` includes matched ones that did not change (with `changed: []`), so repetition is observable without duplicating. A nonexistent niche rejects the whole batch (nothing written). An invalid region becomes `skipped: invalid_region`.
 7. **Shortcut: in-memory rate limit** (fixed 1 min window per token, per instance), without the database count the briefing cited as a fallback. With the few Hobby instances the error is small; switch to a database counter if rigor is needed. `last_used_at` is rewritten at most once per minute.
 8. **Queue (UI)**: reordering only with the list unfiltered (drag with the mouse, or Space + arrows); the filter is client-side (the queue has hundreds of rows). "Ordem" is the original `position` (immutable); the execution order is the position in the list (`sort_order`).
-9. **Not tested locally**: the complete OAuth flow with claude.ai (needs a public HTTPS URL) and a real run of the routine. The metadata, the 401 with `resource_metadata` and the invalid JWT 401 are tested; the rest is in `docs/ROTINA.md` as a manual step.
+9. **Not tested locally**: the complete OAuth flow with claude.ai (needs a public HTTPS URL) and a real run of the routine. The metadata, the 401 with `resource_metadata` and the invalid JWT 401 are tested; the rest is in `docs/ROUTINE.md` as a manual step.
 
 ## Phase 8: Polish and deploy preparation
 
@@ -441,7 +441,7 @@ Decision:
 2. **Response** `{ interaction, reminderIds, effects: { proposed, applied } }`. In `deal`, each effect carries `dealId`, `fromStageId`, `toStageId` and the keys `fromStageKey`/`toStageKey`, so the assistant can call `crm_move_deal` with `stageKey`; `leadStatus` is `{ from, to }` or `null`.
 3. **`crm_save_diagnosis`**: `advance` now defaults to `false` and there is `sync_lead_status` (`false`), which decides whether the stage change takes the lead's status along (without it, `advance: true` would still change the status implicitly; this goes beyond the issue's text). The response carries `dealMoved: { dealId, moved, suggested, reason? }` (`suggested: true` when the deal was in "A diagnosticar" and just was not moved) and `leadStatus: { proposed, applied }`.
 4. **`crm_move_deal`**: `sync_lead_status` (`false`) applies between open stages and the response of those moves carries `leadStatus: { proposed, applied }`. **Ganho and Perdido always update the status** (the response is just the deal, without `leadStatus`), and **reopening** a closed deal still forces the status (item 5 of "Status automation per effect"), otherwise the lead would stay as Cliente/Perdido with an open deal.
-5. **The diagnosis skill keeps the behavior** by asking explicitly: `docs/skills/diagnosticar-lead.md` passes `advance: true` and `sync_lead_status: true`, since the owner already confirmed the summary before the call and "the next lead" (`status: ["new"]` + `hasPriority`) depends on the status advancing.
+5. **The diagnosis skill keeps the behavior** by asking explicitly: `docs/skills/diagnose-lead.md` passes `advance: true` and `sync_lead_status: true`, since the owner already confirmed the summary before the call and "the next lead" (`status: ["new"]` + `hasPriority`) depends on the status advancing.
 
 Consequences:
 
@@ -771,3 +771,56 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.** `package.json` overrides `@semantic-release/npm` with an empty local package (`tools/stubs/semantic-release-npm`). The real plugin, the npm CLI and the vulnerable `tar` are no longer installed. Checked with `semantic-release --dry-run` on Node 26.14: every plugin of `.releaserc` loads and the run only stops at GitHub authentication, as expected without a token.
 
 **Consequences.** `bun run audit:deps` passes (3 moderate and 1 low remain, below the `high` threshold). If the release ever needs the npm plugin (publishing, or a `.releaserc` without explicit `plugins`), remove the override and the stub, and fix the `tar` advisory another way (a newer `@semantic-release/npm`, or `bun audit --ignore`). The note in "Node 26 and semantic-release 26" about the bundled npm CLI is now moot.
+
+## English output in scripts and root config (#88)
+
+**Context.** Step 8 of the English translation (#8). The scripts in `scripts/` print messages to developers, to the Vercel build log and, in one case, to the owner (`.data/dnc-candidates.md`). Some of the text a script prints is not built in the script: `src/lib/db/migrations.ts` produces `formatMigrationStatus`, `MigrationLockTimeoutError`, the `DATABASE_URL_UNPOOLED é obrigatória…` error of `resolveDeployAction` and `ManualMigrationError`.
+
+**Decision.**
+
+1. Comments and developer-facing output of `scripts/*.ts`, `.env.example`, `next.config.ts`, `playwright*.config.ts` and `drizzle.config.ts` are in English. Line count and order, stdout/stderr channel, exit codes and `-- lacus:manual` handling are unchanged. The `migrate: <tag>` and `rollback: <tag>` prefixes are kept.
+2. Messages that come from `src/lib/db/migrations.ts` are **not** changed here. They belong to the `src/lib` translation step, together with `tests/int/migration-status.test.ts` (which asserts `'DATABASE_URL não definida'`). Until then the build log mixes English (script lines) and Portuguese (library messages).
+3. `.data/dnc-candidates.md` is in English, but the product term **"Não contatar"** stays because it matches the UI button.
+4. Input file names in `.data/` (`nichos.csv`, `cidades.csv`, `fila.csv`, `uso-da-api.csv`, `leads_PR-Curitiba.csv`, `top-leads.csv`) are not renamed: they are the owner's exported spreadsheets.
+5. The keys of `.data/import-report.json` and of the `db:import` console output become English (`nichos`→`niches`, `cidades`→`regions`, `fila`→`queue`, `usoApi`→`apiUsage`). Nothing reads that file; it is regenerated on every run.
+6. Config values are untouched, including the Portuguese Playwright project names (`painel-desktop`, `painel-mobile`) and the spec regexes. They are identifiers and file names for the renaming step.
+7. The older entry about the emergency skip keeps its Portuguese quote of the old output; the line now reads `WARNING: migrations skipped by SKIP_DB_MIGRATIONS…`.
+
+**Consequences.** `docs/DEPLOY.md` quotes the new output. Anyone grepping old Portuguese build-log lines must use the English ones. Seeded business data (stage, template and rule names and bodies) is byte-identical.
+
+## Routine and lead-diagnosis docs: English names, Portuguese prompt and skill (#95)
+
+(04/12/2026)
+
+**Context.** Step 15 of #8. `docs/ROTINA.md` documents the claude.ai prospecting routine and holds its scheduled-task prompt; `docs/skills/diagnosticar-lead.md` is the skill the owner uploads to claude.ai. Both had Portuguese names, and parts of them are instructions that make Claude write Portuguese for Brazilian leads, so they are business content rather than documentation.
+
+**Decision.**
+
+1. The files are `docs/ROUTINE.md` and `docs/skills/diagnose-lead.md`, moved with `git mv` so history follows.
+2. In `ROUTINE.md` the explanatory prose is English. The fenced prompt block (including the Python script, `languageCode: "pt-BR"` and the `<CHAVE_PLACES_API>` placeholder) is unchanged byte for byte and labeled as intentionally Portuguese. Connector names, URLs, CRM UI labels (**Autorizar acesso**, **Fila**, **Marcar como pendente**, ...), claude.ai menu labels (pt-BR interface) and the sample phrases the owner types to Claude stay verbatim.
+3. The skill file is content in its entirety and is only renamed (a 100% rename), including the front matter `name: 'diagnosticar-lead'`, which is not changed without the owner's agreement. Its English explanation lives in `ROUTINE.md` (sections 3 and 4), so no prose leaks into the uploaded skill.
+4. References in other docs are path-only edits; the surrounding Portuguese sentences belong to their own #8 steps. Older entries of this file got the path updated in place and nothing else.
+5. `src/components/settings/token-settings.tsx` mentions `docs/ROTINA.md` in a UI string. Only the file name token changed to `ROUTINE.md`; the Portuguese words are untouched. This is the one deliberate exception to "never change a UI string": it is a repository path, and leaving it would point to a file that no longer exists.
+
+**Consequences.** The prompt block and the skill bytes did not change, so the owner has nothing to re-paste or re-upload for this change. The skill keeps its claude.ai name `diagnosticar-lead` while the repo file is `diagnose-lead.md`; renaming the front matter would create a new skill in claude.ai, so the old one would have to be deleted and the new one uploaded (documented in `ROUTINE.md` section 4). The anchor link from `ROUTINE.md` to `OPERATIONS.md#efeitos-explícitos-mudança-incompatível-35` depends on that heading staying Portuguese; update it when `OPERATIONS.md` is translated.
+
+## Docs translation: glossary and quoted UI copy (04/12/2026)
+
+**Context.** Issue #91, step 11 of #8, is the first doc translation. The later steps (SPEC, PLAN, DECISIONS, DEPLOY, GOOGLE, ROTINA, skills) need one shared vocabulary and one rule for text that the screen shows in Brazilian Portuguese.
+
+**Decision.**
+
+1. The glossary of recurring product terms lives in `README.md` (`## Glossary`), the repo's entry point. `DESIGN.md` links to it.
+2. UI labels, menu paths and on-screen messages quoted in docs stay in pt-BR byte for byte, in quotes or bold (for example "Não contatar", Configurações > Aparência, and the `[db] N migrations pendentes…` terminal output while the script still prints it in Portuguese).
+3. Code spans, commands, paths and file names that have not been renamed yet (`docs/ROTINA.md`, `.data/nichos.csv`) are untouched.
+4. Comments inside fenced shell blocks are prose and are translated.
+
+**Consequences.** Later doc translations reuse the glossary terms and extend the glossary when they add a recurring term. `docs/SPEC.md` still calls the brand section of `DESIGN.md` "Marca" until SPEC is translated.
+
+## Comment-only edits to applied migrations (04/12/2026)
+
+**Context.** Issue #89 (step 9 of the #8 translation) translates the Portuguese comments in `drizzle/*.sql` and `drizzle/down/*.sql`. Item 5 of "Migrações automáticas no deploy de produção" says existing migrations are not edited.
+
+**Decision.** drizzle-orm 0.45.x identifies applied migrations by `created_at` (the journal `when`): `migrate()` in `pg-core/dialect.js` applies a migration only when the last applied row's `created_at` is lower than its `folderMillis`. The sha256 `hash` it stores in `drizzle.__drizzle_migrations` is never compared, and our status, deploy and rollback code (`src/lib/db/migrations.ts`, `scripts/rollback.ts`) also use `created_at` only. So comments in applied migrations may be edited. Statements, `--> statement-breakpoint` markers and the journal may not. The `-- lacus:manual` marker cannot be added to an applied migration after the fact: it only matters for pending migrations, which is why `0005` stays on the legacy list. No translated comment may start with `lacus:manual`.
+
+**Consequences.** The stored `hash` differs between databases migrated before and after this change; that is harmless. If a future drizzle upgrade starts validating hashes, these edits would surface there, so re-check this on drizzle-orm major upgrades (v1).

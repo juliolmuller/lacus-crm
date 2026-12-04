@@ -1,4 +1,4 @@
--- Down de 0001_schema: remove tabelas (índices e FKs caem junto) e enums.
+-- Down for 0001_schema: drops the tables (indexes and FKs go with them) and the enums.
 DROP TABLE IF EXISTS "suppression_list" CASCADE;
 DROP TABLE IF EXISTS "settings" CASCADE;
 DROP TABLE IF EXISTS "saved_views" CASCADE;

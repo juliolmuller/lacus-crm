@@ -5,13 +5,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['pg'],
   async headers() {
-    // CSP (com nonce) é definido no proxy.ts; os demais ficam aqui.
+    // CSP (with nonce) is set in proxy.ts; the other headers live here.
     return [
       {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          // só a origem, mesmo em navegações do mesmo site: o Web Analytics lê `document.referrer` e a URL de uma tela interna (`/leads/<id>?q=…`) não pode sair
+          // origin only, even for same-site navigations: Web Analytics reads `document.referrer`, and the URL of an internal screen (`/leads/<id>?q=…`) must not leak
           { key: 'Referrer-Policy', value: 'strict-origin' },
           {
             key: 'Permissions-Policy',

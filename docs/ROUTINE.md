@@ -1,22 +1,24 @@
-# Rotina de prospecção (claude.ai)
+# Prospecting routine (claude.ai)
 
-A rotina é uma tarefa agendada no claude.ai que prospecta uma região e um nicho por execução. Ela fala com o CRM por dois conectores OAuth. A lógica de busca (Places API e filtros F0 a F8) continua na rotina; o CRM só guarda a fila, o uso da API e os leads.
+The routine is a scheduled task in claude.ai that prospects one region and one niche per run. It talks to the CRM through two OAuth connectors. The search logic (Places API and the F0 to F8 filters) stays in the routine; the CRM only stores the queue, the API usage and the leads.
 
-## 1. Adicionar os conectores personalizados
+## 1. Add the custom connectors
 
-Pré-requisito: o app publicado em `https://lacuscrm.juliolmuller.com` e você logado nele (login Vercel).
+Prerequisite: the app is published at `https://lacuscrm.juliolmuller.com` and you are signed in to it (Vercel login).
 
-1. No claude.ai, abra **Configurações > Conectores** (em planos de equipe, só o dono da organização adiciona).
-2. Clique em **Adicionar conector personalizado**.
-3. Conector completo: nome `Lacus CRM`, URL `https://lacuscrm.juliolmuller.com/api/mcp`. Deixe client ID e secret em branco (o CRM usa Client ID Metadata Document). Clique em **Adicionar**.
-4. O claude.ai abre a tela de login (Vercel) e depois a tela **Autorizar acesso** do CRM com os escopos `read`, `write` e `prospecting`. Clique em **Permitir**.
-5. Repita para o conector da rotina: nome `Lacus CRM Prospecção`, URL `https://lacuscrm.juliolmuller.com/api/mcp/prospecting`. Aqui o acesso é só `prospecting`.
-6. Confira em **Configurações do CRM > Conectores autorizados**: os dois devem aparecer. Para cortar o acesso, clique em Revogar (vale em até 15 minutos).
-7. Teste numa conversa com o conector ligado: "Use `api_usage_today` e diga quanto resta". Deve responder `{requestsToday, budget, remaining}`.
+1. In claude.ai, open **Configurações > Conectores** (on team plans, only the organization owner can add connectors).
+2. Click **Adicionar conector personalizado**.
+3. Full connector: name `Lacus CRM`, URL `https://lacuscrm.juliolmuller.com/api/mcp`. Leave client ID and secret blank (the CRM uses a Client ID Metadata Document). Click **Adicionar**.
+4. claude.ai opens the (Vercel) login screen and then the CRM's **Autorizar acesso** screen with the `read`, `write` and `prospecting` scopes. Click **Permitir**.
+5. Repeat for the routine's connector: name `Lacus CRM Prospecção`, URL `https://lacuscrm.juliolmuller.com/api/mcp/prospecting`. Here the access is `prospecting` only.
+6. Check **Configurações do CRM > Conectores autorizados**: both must be listed. To cut access off, click Revogar (it takes effect within 15 minutes).
+7. Test in a conversation with the connector enabled: ask "Use `api_usage_today` e diga quanto resta" (that is, "use `api_usage_today` and tell me how much is left"). It must answer `{requestsToday, budget, remaining}`.
 
-## 2. Prompt da tarefa agendada
+## 2. Scheduled task prompt
 
-Crie a tarefa agendada (por exemplo, a cada 2 horas em dias úteis) com só o conector `Lacus CRM Prospecção` (a Places API é chamada por um script, ver o prompt). Prompt:
+Create the scheduled task (for example, every 2 hours on business days) with only the `Lacus CRM Prospecção` connector (the Places API is called by a script, see the prompt).
+
+The prompt below is intentionally in Brazilian Portuguese: it drives Claude's output for Brazilian leads. Paste it exactly as is, without editing or translating it. Prompt:
 
 ```text
 Tarefa de prospecção da LACUS Solutions, um freelancer de tecnologia que vende sites e melhorias de presença online para pequenos negócios de serviço, sempre de forma remota. Execute tudo sem pedir confirmação.
@@ -151,24 +153,39 @@ Curto: cidade/bairro e nicho, funil, requisições usadas nesta execução e sal
 "pos <position> <regionLabel> / <nicheName>: <created> criados, <skipped> ignorados, <requests> requisições"
 ```
 
-Notas do fluxo:
+Flow notes:
 
-- **Chave da Places API:** troque `<CHAVE_PLACES_API>` pela chave só no prompt da tarefa no claude.ai; ela não entra no repositório nem no CRM. No Google Cloud, restrinja a chave à API "Places API (New)".
-- **Falha da Places (erro HTTP ou cota):** a tarefa registra o uso e **não conclui** o item; o lease de 30 minutos o devolve à fila sozinho. Só falha definitiva usa `status: "error"`, e nesse caso o item volta pela tela Fila (**Marcar como pendente**).
-- **Duplicados:** a rotina não lê leads, então candidatos que já existem são analisados de novo e o CRM os descarta no upsert (`updated` com `changed` vazio, ou `skipped`). Não duplica; só gasta análise.
-- **Campos que o CRM não recebe:** e-mail, outras redes, reclamações, porte e data do CNPJ da planilha antiga vão em texto dentro de `digitalSignals`.
+- **Places API key:** replace `<CHAVE_PLACES_API>` with the key only in the task prompt in claude.ai; it never goes into the repository or the CRM. In Google Cloud, restrict the key to the "Places API (New)" API.
+- **Places failure (HTTP error or quota):** the task logs the usage and does **not** complete the item; the 30-minute lease returns it to the queue on its own. Only a definitive failure uses `status: "error"`, and in that case the item comes back through the **Fila** screen (**Marcar como pendente**).
+- **Duplicates:** the routine does not read leads, so candidates that already exist are analyzed again and the CRM discards them on upsert (`updated` with an empty `changed`, or `skipped`). Nothing is duplicated; it only costs analysis.
+- **Fields the CRM does not receive:** email, other social networks, complaints, company size and the CNPJ date from the old spreadsheet go as text inside `digitalSignals`.
 
-- O `runId` base é a hora cheia UTC: duas execuções na mesma hora reaproveitam o mesmo item e não mudam nada (`queue_complete` só altera item pendente). Para repetir um teste, espere a próxima hora ou use outro `runId` base.
-- O `runId` torna tudo idempotente: repetir `queue_claim_next` devolve o mesmo item; repetir `crm_upsert_leads` não duplica nem altera nada; `api_usage_log` é único por `runId`; `queue_complete` só muda item ainda pendente.
-- Se a execução morrer no meio, o lease de 30 minutos solta o item; uma nova execução (outro `runId` base) pega o próximo pendente. Para refazer um item concluído com erro, use **Marcar como pendente** na tela Fila.
-- Itens suprimidos ou marcados "Não contatar" voltam em `skipped` e nunca são recriados; campos escritos por você (status, notas, próxima ação etc.) nunca são sobrescritos.
+- The base `runId` is the UTC full hour: two runs in the same hour reuse the same item and change nothing (`queue_complete` only changes a pending item). To repeat a test, wait for the next hour or use another base `runId`.
+- The `runId` makes everything idempotent: repeating `queue_claim_next` returns the same item; repeating `crm_upsert_leads` neither duplicates nor changes anything; `api_usage_log` is unique per `runId`; `queue_complete` only changes an item that is still pending.
+- If a run dies midway, the 30-minute lease releases the item; a new run (another base `runId`) takes the next pending one. To redo an item completed with an error, use **Marcar como pendente** on the **Fila** screen.
+- Suppressed items or items marked "Não contatar" come back in `skipped` and are never recreated; fields you wrote yourself (status, notes, next action, etc.) are never overwritten.
 
-### Mudança de contrato (#35)
+### Contract change (#35)
 
-`crm_log_interaction`, `crm_save_diagnosis` e `crm_move_deal` deixaram de mover a negociação e de mudar o status do lead por padrão (detalhes em [OPERATIONS.md](OPERATIONS.md#efeitos-explícitos-mudança-incompatível-35)). A rotina de prospecção usa só o conector de prospecção e **não é afetada**, mas qualquer rotina, skill ou instrução mantida no claude.ai que chame essas três ferramentas precisa ser atualizada à mão: passar `advance_deal`/`sync_lead_status` (ou `advance`/`sync_lead_status` no diagnóstico), ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`. A referência atualizada para colar no claude.ai é `docs/skills/diagnosticar-lead.md`.
+`crm_log_interaction`, `crm_save_diagnosis` and `crm_move_deal` no longer move the deal or change the lead status by default (details in [OPERATIONS.md](OPERATIONS.md#explicit-effects-breaking-change-35)). The prospecting routine only uses the prospecting connector and is **not affected**, but any routine, skill or instruction kept in claude.ai that calls these three tools must be updated by hand: pass `advance_deal`/`sync_lead_status` (or `advance`/`sync_lead_status` for the diagnosis), or propose the effects to the owner and apply them with `crm_move_deal` / `crm_update_lead`. The up-to-date reference to paste into claude.ai is `docs/skills/diagnose-lead.md`.
 
-## 3. O que só você pode testar (⏳)
+## 3. Lead-diagnosis skill
 
-1. Adicionar os dois conectores (passo 1) e ver o fluxo OAuth fechar: login Vercel, **Autorizar acesso**, conector ativo. Requer a URL pública HTTPS.
-2. Rodar a tarefa uma vez manualmente e conferir na tela **Fila** o item `Concluído`, "Leads adicionados" e o painel de uso da API.
-3. Rodar a mesma tarefa de novo com o mesmo `runId` (peça no prompt "use o runId 2026-11-20T14-pos12") e conferir que nada mudou.
+`docs/skills/diagnose-lead.md` is the claude.ai skill that researches a lead, saves the diagnosis with `crm_save_diagnosis` (`advance: true`, `sync_lead_status: true`) and drafts message 1. It needs the full `Lacus CRM` connector (the prospecting connector does not expose these tools).
+
+The file is deliberately all in Brazilian Portuguese: every line is an instruction to Claude that produces Portuguese, lead-facing output, and the file is the exact artifact uploaded to claude.ai. Its name in claude.ai is the front matter `name` (`diagnosticar-lead`), not the file name `diagnose-lead.md`.
+
+To install it, upload the file as a skill in claude.ai (the file's front matter is the skill metadata).
+
+## 4. Owner steps when these files change
+
+- **The prompt block in section 2 changes:** open the scheduled task in claude.ai and replace its prompt with the new block, substituting `<CHAVE_PLACES_API>` with the real key again.
+- **`docs/skills/diagnose-lead.md` changes:** re-upload it to claude.ai, replacing the existing `diagnosticar-lead` skill.
+- **The front matter `name` changes** (only with the owner's agreement): delete the old skill in claude.ai before uploading the new one, otherwise both stay active.
+- **The #95 rename itself** (from `docs/ROUTINE.md` and `docs/skills/diagnosticar-lead.md`): neither file's Claude-facing content changed, so no action is needed in claude.ai.
+
+## 5. What only you can test (⏳)
+
+1. Add both connectors (step 1 of section 1) and watch the OAuth flow complete: Vercel login, **Autorizar acesso**, connector active. It requires the public HTTPS URL.
+2. Run the task once manually and check on the **Fila** screen the `Concluído` item, "Leads adicionados" and the API usage panel.
+3. Run the same task again with the same `runId` (ask in the prompt: "use o runId 2026-11-20T14-pos12", that is, "use the runId …") and check that nothing changed.
