@@ -118,7 +118,7 @@ Passo a passo completo em `docs/GOOGLE.md`. Resumo do que fazer para produção:
 ## 7. Conectores do claude.ai e tokens
 
 1. Em `https://lacuscrm.juliolmuller.com/configuracoes#tokens`, crie um token (`read`+`write`) para o Claude Code e teste `claude mcp add` (comandos em `docs/OPERATIONS.md`).
-2. Adicione os dois conectores do claude.ai e agende a rotina seguindo `docs/ROTINA.md` (precisa da URL pública HTTPS).
+2. Adicione os dois conectores do claude.ai e agende a rotina seguindo `docs/ROUTINE.md` (precisa da URL pública HTTPS).
 3. Confira os conectores em **Configurações > Conectores autorizados**.
 
 ## 7.1. Web Analytics
@@ -139,7 +139,7 @@ Passo a passo completo em `docs/GOOGLE.md`. Resumo do que fazer para produção:
 - [ ] `curl -H "Authorization: Bearer <PAT>" https://lacuscrm.juliolmuller.com/api/v1/leads?limit=1` devolve 200.
 - [ ] `POST /api/jobs/followups` e `POST /api/jobs/resume-deals` (passo 6, cada um com seu `X-Run-Id`) respondem 200.
 - [ ] No celular: instalar o app (Android: menu "Instalar app"; iOS: Compartilhar > Adicionar à Tela de Início); abrir offline mostra `/~offline` com os dados do último snapshot.
-- [ ] Uma execução manual da rotina (`docs/ROTINA.md`): item da Fila vira "Concluído" e o painel de uso da API conta as requisições.
+- [ ] Uma execução manual da rotina (`docs/ROUTINE.md`): item da Fila vira "Concluído" e o painel de uso da API conta as requisições.
 - [ ] Web Analytics (após habilitar no passo 7.1), com o console aberto em `/login` e `/privacidade`: o script do Analytics carrega (por padrão `/_vercel/insights/script.js`; confira na aba Rede o caminho que o deploy realmente usa, porque a Vercel pode injetar um caminho próprio do projeto) e um POST de pageview sai com a URL sem parâmetros e sem referrer com caminho (no máximo a origem); não há erro de CSP. Numa página interna (`/leads`) nenhum evento é enviado. O evento aparece na aba Analytics. Se o caminho real não for `/_vercel/insights/*`, ajuste a exclusão em `src/proxy.ts` e a regra `NEVER` em `src/lib/pwa/cache-rules.ts`.
 - [ ] Vercel > Logs sem erros 5xx depois dessas chamadas.
 
