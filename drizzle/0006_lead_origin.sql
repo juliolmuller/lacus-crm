@@ -1,4 +1,4 @@
--- Lead origin (docs/DECISIONS.md, "Origem do lead"). Expand/contract: the old
+-- Lead origin (docs/DECISIONS.md, "Lead origin"). Expand/contract: the old
 -- "data_source" column stays in the database and only the code stops using it, so the
 -- previous code keeps working between the migration and the promotion. The DROP comes later.
 CREATE TYPE "public"."lead_origin" AS ENUM('prospecting_automatic', 'prospecting_manual', 'referral', 'getninjas', 'website', 'instagram', 'other', 'unknown');--> statement-breakpoint
