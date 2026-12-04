@@ -1,6 +1,6 @@
--- Origem do lead (docs/DECISIONS.md, "Origem do lead"). Expand/contract: a coluna
--- antiga "data_source" continua no banco, só o código deixa de usá-la, para o código
--- anterior seguir funcionando entre a migration e a promoção. O DROP vem depois.
+-- Lead origin (docs/DECISIONS.md, "Lead origin"). Expand/contract: the old
+-- "data_source" column stays in the database and only the code stops using it, so the
+-- previous code keeps working between the migration and the promotion. The DROP comes later.
 CREATE TYPE "public"."lead_origin" AS ENUM('prospecting_automatic', 'prospecting_manual', 'referral', 'getninjas', 'website', 'instagram', 'other', 'unknown');--> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN "origin" "lead_origin" DEFAULT 'unknown' NOT NULL;--> statement-breakpoint
 -- O backfill não pode mexer em updated_at (a lista ordena por ele): o trigger fica
