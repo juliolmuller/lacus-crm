@@ -580,9 +580,9 @@ Context: issues, PRs, commits and code kept coming out in Brazilian Portuguese e
 Decision:
 
 1. **One rule, in `AGENTS.md` ("Language")**: English for issues, PRs, review comments, commits, comments, identifiers, routes, file names, test names, logs, config and docs. Portuguese stays only for UI strings (until #9), user-facing messages, lead-facing templates, seeded business data and fixtures' business content.
-2. **Legacy Portuguese is not a style to copy.** New and changed text is English even next to Portuguese neighbors; unrelated text is translated by #8, not in passing; UI strings are never translated outside #9.
+2. **Legacy Portuguese is not a style to copy** *(superseded 04/12/2026: the corpus is translated, see "Codebase and docs in English")*. New and changed text is English even next to Portuguese neighbors; unrelated text is translated by #8, not in passing; UI strings are never translated outside #9.
 3. **The workflows follow the rule instead of overriding it**: the planner, the implementer and the reviewer all write in English, and the reviewer treats Portuguese outside the exemptions as a finding. `.github/pull_request_template.md` gives PRs the same English headings.
-4. **New entries in this file are English.** The existing Portuguese sections stay as they are until #8 translates them; superseded ones are marked, never deleted.
+4. **New entries in this file are English.** The existing Portuguese sections were translated under #8; superseded ones are marked, never deleted.
 5. **#8 was reopened** (its remaining steps are the routes, comments, tests, scripts and docs) so that #9 stays blocked until the codebase is actually in English.
 
 Consequence: the issue workflow changes reach `claude-issue.yml` runs only when this lands on `main`, because its `issues` and `issue_comment` events use the workflow on the default branch. `claude-review.yml` runs on `pull_request`, which uses the workflow from the PR's merge commit, so its new prompt can be exercised on an eligible PR (with the `@claude` label) before merge. The reviewer reports metadata findings (PR title, body, commit subject), which have no changed line to anchor to, in one PR-level comment. Nothing prevents a Portuguese slip mechanically: commitlint cannot check the language, so the reviewer's finding is the enforcement. Existing Portuguese docs and code keep pulling agents toward Portuguese until #8 is done.
@@ -880,3 +880,17 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 3. **`code` is the stable contract.** `error.code` (REST and MCP) does not change; clients branch on it, never on `message`.
 
 **Consequence.** The claude.ai prospecting routine and any client that copied tool descriptions must refresh them (the PR lists the changed texts). Documentation that quotes these messages was updated in the same change.
+
+## Codebase and docs in English (04/12/2026)
+
+**Context.** Closes the translation tracked in #8 (sub-issues #81–#96). The repository was written in Portuguese first; agents kept copying that style, so the whole corpus was translated in small, separately reviewed slices.
+
+**Decision.**
+
+1. **Everything that is not UI text is English**: code comments, identifiers, file and route names, test titles, scripts, config, docs, issues, PRs and commit messages. The route mapping is in "English route segments (#81)"; the doc renames (`docs/ROUTINE.md`, `docs/skills/diagnose-lead.md`) are in "Routine and lead-diagnosis docs (#95)"; the technical message split is in "Non-UI technical messages in English".
+2. **Where Portuguese is allowed**: UI strings and user-facing errors (until the i18n work in #9), lead-facing message templates, seeded niches and regions, the business content of fixtures, the Portuguese prompt and skill blocks (they drive Portuguese output), quoted UI copy and labels in docs and comments (for example "Não contatar", "A diagnosticar"), stage and status labels as data, and the business-rule error messages listed in the technical-messages decision.
+3. **No cheap automated guard.** A lint or CI rule that fails on Portuguese comments would need a stop-word heuristic with many false positives (quoted UI labels, fixtures, "São Paulo"), and a model-based check duplicates the Language rule that `claude-review.yml` already enforces on every PR. Reviewed and rejected; revisit if Portuguese starts creeping back.
+4. **Agent instructions** (`AGENTS.md`, `claude-issue.yml`) no longer describe the corpus as half-translated.
+
+**Consequence.** A leftover sweep (stop words and accented characters outside quotes, Portuguese file names) finds only the exceptions above.
+

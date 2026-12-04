@@ -534,9 +534,7 @@ jobs:
                English: commit messages, code comments, identifiers, route and
                file names, test names, docs and DECISIONS entries, PR title and
                body. Only UI strings (and lead-facing templates and business
-               data) stay in Brazilian Portuguese. Much of the existing code and
-               docs is still Portuguese: do not copy that style, and do not
-               translate unrelated text or any UI string.
+               data) stay in Brazilian Portuguese. Never translate a UI string.
             3. Loop until all of these pass, fixing what fails:
                bun run lint, bun run typecheck, bun run test, bun run test:int
                (Postgres is running at DATABASE_URL).
