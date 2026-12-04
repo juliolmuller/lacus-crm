@@ -8,7 +8,7 @@ import {
   previewScoreAction,
   recomputeScoresAction,
   saveScoreAction,
-} from '@/app/(app)/configuracoes/actions';
+} from '@/app/(app)/settings/actions';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { ticketLabel } from '@/lib/leads/labels';

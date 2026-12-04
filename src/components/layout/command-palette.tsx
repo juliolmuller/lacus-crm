@@ -11,9 +11,9 @@ import { normalizeName } from '@/lib/normalize';
 type Hit = Awaited<ReturnType<typeof searchLeadsForPalette>>[number];
 const ACTIONS: Array<{ href: string; icon: ReactNode; label: string }> = [
   { label: 'Novo lead', href: '/leads?novo=1', icon: <Plus className="size-4" aria-hidden /> },
-  { label: 'Lembretes de hoje', href: '/lembretes', icon: <Bell className="size-4" aria-hidden /> },
-  { label: 'Funil', href: '/funil', icon: <Columns3 className="size-4" aria-hidden /> },
-  { label: 'Fila', href: '/fila', icon: <ListChecks className="size-4" aria-hidden /> },
+  { label: 'Lembretes de hoje', href: '/reminders', icon: <Bell className="size-4" aria-hidden /> },
+  { label: 'Funil', href: '/funnel', icon: <Columns3 className="size-4" aria-hidden /> },
+  { label: 'Fila', href: '/queue', icon: <ListChecks className="size-4" aria-hidden /> },
   { label: 'Leads', href: '/leads', icon: <Users className="size-4" aria-hidden /> },
 ];
 

@@ -18,6 +18,22 @@ test('sem sessão, rotas protegidas redirecionam para /login', async ({ page }) 
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('the English protected routes redirect to /login without a session', async ({ page }) => {
+  for (const path of ['/funnel', '/reminders', '/queue', '/settings', '/more', '/leads/import']) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(/\/login$/);
+  }
+});
+
+test('the English public pages open without a session', async ({ page }) => {
+  for (const path of ['/about', '/privacy', '/terms']) {
+    const response = await page.goto(path);
+
+    expect(response?.status(), path).toBe(200);
+    await expect(page, path).toHaveURL(new RegExp(`${path}$`));
+  }
+});
+
 test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMobile }) => {
   await page.goto('/api/e2e/login');
   await expect(page).toHaveURL('/');
@@ -46,7 +62,7 @@ test('com o bypass, o shell renderiza e o rodapé aparece', async ({ page, isMob
   if (isMobile) {
     await expect(async () => {
       await nav.getByRole('link', { name: 'Mais' }).click(); // antes da hidratação o clique pode se perder
-      await expect(page).toHaveURL(/\/mais$/, { timeout: 3000 });
+      await expect(page).toHaveURL(/\/more$/, { timeout: 3000 });
     }).toPass();
 
     const main = page.getByRole('main');
@@ -66,7 +82,7 @@ test('/design-system abre atrás do login e mostra a marca', async ({ page }) =>
 });
 
 test('Configurações > Aparência leva ao Design System', async ({ page, isMobile }) => {
-  await page.goto('/api/e2e/login?next=/configuracoes');
+  await page.goto('/api/e2e/login?next=/settings');
 
   const link = page
     .locator('div:has(> #aparencia)')
@@ -111,7 +127,7 @@ test('login e páginas públicas sem erros de console, sem violação de CSP e s
     });
   });
 
-  for (const path of ['/login', '/privacidade']) {
+  for (const path of ['/login', '/privacy']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
     // dá tempo de a hidratação e de scripts tardios rodarem antes de checar
@@ -143,10 +159,10 @@ test('navegação completa de uma página interna para uma pública não leva o 
     // clique num <a> comum: carga completa, como o redirect de uma sessão expirada
     const link = document.createElement('a');
 
-    link.href = '/privacidade';
+    link.href = '/privacy';
     document.body.append(link);
     link.click();
   });
-  await expect(page).toHaveURL(/\/privacidade$/);
+  await expect(page).toHaveURL(/\/privacy$/);
   expect(await page.evaluate(() => document.referrer)).toBe(`${origin}/`);
 });

@@ -16,7 +16,7 @@ vi.mock('@/lib/google/context', () => ({}));
 vi.mock('@/lib/google/oauth', () => ({}));
 vi.mock('@/lib/services/calendar-sync', () => ({}));
 
-const { saveStatusAutomationAction } = await import('@/app/(app)/configuracoes/actions');
+const { saveStatusAutomationAction } = await import('@/app/(app)/settings/actions');
 
 const valid = {
   interactionOutbound: 'auto',

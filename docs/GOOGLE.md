@@ -16,7 +16,7 @@ Use the Google Cloud project you already have (do not create another one).
 
 1. **APIs & Services → Library**: search for "Google Calendar API" and click **Enable**.
 2. **Google Auth Platform** (console menu). If it is the first time, click **Get started**.
-   - **Branding**: app name ("Lacus CRM"), support email and developer email.
+   - **Branding**: app name ("Lacus CRM"), support email and developer email. If you fill in the app domain links, use the public pages `https://lacuscrm.juliolmuller.com/about` (home page), `/privacy` (privacy policy) and `/terms` (terms of service).
    - **Audience**: user type **External**. Under "Test users", add your Gmail while the app is in testing.
    - **Data Access**: **Add or remove scopes** and check `.../auth/calendar.app.created`. The `openid` and `email` scopes are already basic.
 3. **Clients → Create client**: type **Web application**, name "Lacus CRM". Under **Authorized redirect URIs** enter exactly:
@@ -49,14 +49,14 @@ If Google revokes access anyway (password changed, access removed at myaccount.g
 
 ## Manual test (⏳ depends on the real credentials)
 
-1. `bun run dev`, open `/configuracoes#google` and click **Conectar Google Calendar** (Connect Google Calendar). Authorize (accept the unverified app screen, if it appears). It returns to `/configuracoes?google=connected`, with the status "Conectado (seu e-mail)" (Connected, with your email).
+1. `bun run dev`, open `/settings#google` and click **Conectar Google Calendar** (Connect Google Calendar). Authorize (accept the unverified app screen, if it appears). It returns to `/settings?google=connected`, with the status "Conectado (seu e-mail)" (Connected, with your email).
 2. In Google Calendar, check that the **Lacus CRM – Follow-ups** calendar exists (time zone America/Sao_Paulo).
-3. **Create**: in `/leads/<id>` → **Lembretes** (Reminders) tab, create "Teste" with "Amanhã, 9h30" (tomorrow, 9:30). Within a few seconds the event "Follow-up: <lead> – Teste" appears in the calendar, with a description (next action, phone, WhatsApp link, lead link) and 10-minute and at-time alerts. The reminder's icon in `/lembretes` turns green (synced).
-4. **Edit**: in `/lembretes` → **Editar** (Edit), change the title and the time. The event changes name and time in Calendar (no duplicate).
+3. **Create**: in `/leads/<id>` → **Lembretes** (Reminders) tab, create "Teste" with "Amanhã, 9h30" (tomorrow, 9:30). Within a few seconds the event "Follow-up: <lead> – Teste" appears in the calendar, with a description (next action, phone, WhatsApp link, lead link) and 10-minute and at-time alerts. The reminder's icon in `/reminders` turns green (synced).
+4. **Edit**: in `/reminders` → **Editar** (Edit), change the title and the time. The event changes name and time in Calendar (no duplicate).
 5. **Complete**: **Concluir** (Complete). The event disappears from Calendar and the reminder goes to **Concluídos** (Completed).
 6. **Cancel** (Editar → Cancelar lembrete) and **deleting the lead** also remove the event.
 7. **Deleted in Google**: create a reminder, delete the event directly in Calendar and edit the reminder in the CRM: the event is recreated (404/410 → recreate).
-8. **Re-sincronizar tudo** (Re-sync everything) in `/configuracoes#google`: with duplicate events in the calendar for the same reminder, only one is left.
+8. **Re-sincronizar tudo** (Re-sync everything) in `/settings#google`: with duplicate events in the calendar for the same reminder, only one is left.
 9. **invalid_grant**: at myaccount.google.com/permissions remove the app's access, create or edit a reminder and run the job (or wait). The banner "O Google Calendar precisa ser reconectado" (Google Calendar needs to be reconnected) appears; **Reconectar** reactivates it and the pending reminders sync.
 10. **Job**: `curl -X POST -H "Authorization: Bearer $CRON_SECRET" -H "X-Run-Id: teste-1" http://localhost:3000/api/jobs/followups` returns `duplicate:false`; repeating with the same `X-Run-Id` returns `{"duplicate":true}`.
 

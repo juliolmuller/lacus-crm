@@ -4,7 +4,7 @@ import { query } from './db';
 
 test('automação de status: salva os modos e mantém após recarregar', async ({ page }) => {
   try {
-    await page.goto('/api/e2e/login?next=/configuracoes');
+    await page.goto('/api/e2e/login?next=/settings');
 
     const section = page.locator('div:has(> #automacao)');
     const group = (name: RegExp): ReturnType<typeof section.getByRole> =>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { deleteRuleAction, saveRuleAction } from '@/app/(app)/configuracoes/actions';
+import { deleteRuleAction, saveRuleAction } from '@/app/(app)/settings/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';

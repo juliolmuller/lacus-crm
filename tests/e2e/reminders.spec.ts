@@ -40,7 +40,7 @@ test('lembretes: adiar leva para Próximos; concluir leva para Concluídos', asy
   await addReminder(lead.id, `Ligar ${tag}`, "now() - interval '2 hours'");
   await addReminder(lead.id, `Enviar ${tag}`, "now() - interval '1 hour'");
 
-  await page.goto('/api/e2e/login?next=/lembretes?tab=overdue');
+  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
   await expect(page.getByRole('heading', { name: 'Lembretes', level: 1 })).toBeVisible();
   await expect(item(page, `Ligar ${tag}`)).toContainText('Atrasado');
 
@@ -86,7 +86,7 @@ test('lembretes: atalho da sessão do Claude só com link do lead', async ({ pag
   await addReminder(withSession.id, `Com ${tag}`, "now() - interval '2 hours'");
   await addReminder(without.id, `Sem ${tag}`, "now() - interval '2 hours'");
 
-  await page.goto('/api/e2e/login?next=/lembretes?tab=overdue');
+  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
 
   const link = (title: string, name: string): Locator =>
     item(page, title).getByRole('link', { name: `Sessão do Claude de ${name}` });
@@ -104,13 +104,13 @@ test('concluir registrando uma interação', async ({ page }) => {
   const lead = await seedLead(`E2E Concluir ${tag}`);
 
   await addReminder(lead.id, `Retorno ${tag}`, "now() - interval '1 hour'");
-  await page.goto('/api/e2e/login?next=/lembretes?tab=overdue');
+  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
   await item(page, `Retorno ${tag}`).getByRole('button', { name: 'Concluir' }).click();
 
   const dialog = page.getByRole('dialog');
 
   await dialog.getByLabel('Registrar uma interação junto').check();
-  // nota não muda etapa nem status: o teste não depende do modo de automação (confirmar-efeitos.spec.ts cobre o diálogo)
+  // nota não muda etapa nem status: o teste não depende do modo de automação (confirm-effects.spec.ts cobre o diálogo)
   await dialog.getByLabel('Tipo').selectOption('note');
   await dialog.getByLabel('Resumo').fill(`Falei por telefone ${tag}`);
   await dialog.getByRole('button', { name: 'Concluir', exact: true }).click();
@@ -174,7 +174,7 @@ test('o cartão do funil mostra o próximo follow-up, em vermelho se atrasado', 
   const lead = await seedLead(`E2E Cartão ${tag}`, 'to_contact');
 
   await addReminder(lead.id, `Atrasado ${tag}`, "now() - interval '3 hours'");
-  await page.goto('/api/e2e/login?next=/funil');
+  await page.goto('/api/e2e/login?next=/funnel');
 
   const card = page.getByRole('button', { name: new RegExp(`^E2E Cartão ${tag}`) });
 
@@ -202,7 +202,7 @@ test.describe('somente desktop', () => {
     );
 
     try {
-      await page.goto('/api/e2e/login?next=/lembretes');
+      await page.goto('/api/e2e/login?next=/reminders');
 
       const banner = page.getByTestId('google-banner');
 

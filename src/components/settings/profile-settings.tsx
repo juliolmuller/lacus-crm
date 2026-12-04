@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { saveProfileAction } from '@/app/(app)/configuracoes/actions';
+import { saveProfileAction } from '@/app/(app)/settings/actions';
 import { Button } from '@/components/ui/button';
 import { Field, TextareaField } from '@/components/ui/field';
 

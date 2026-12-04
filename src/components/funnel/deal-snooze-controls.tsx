@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { unsnoozeDealAction } from '@/app/(app)/funil/actions';
+import { unsnoozeDealAction } from '@/app/(app)/funnel/actions';
 import { Button } from '@/components/ui/button';
 import { formatResumeDate } from '@/lib/format';
 import { isDealActive } from '@/lib/funnel/deal-snooze';

@@ -43,7 +43,7 @@ test('paleta ⌘K: abre com Ctrl+K, acha lead por nome, executa ação e fecha c
     await expect(palette).toBeVisible();
     await palette.getByRole('combobox').fill('fila');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/fila$/);
+    await expect(page).toHaveURL(/\/queue$/);
 
     await page.keyboard.press('Control+k');
     await expect(palette).toBeVisible();
@@ -55,7 +55,7 @@ test('paleta ⌘K: abre com Ctrl+K, acha lead por nome, executa ação e fecha c
 });
 
 test('configurações: score com prévia, aparência (densidade), dados e sobre', async ({ page }) => {
-  await page.goto('/api/e2e/login?next=/configuracoes');
+  await page.goto('/api/e2e/login?next=/settings');
 
   const preview = page.getByTestId('score-preview');
 
@@ -89,7 +89,7 @@ test('densidade padrão: confortável no celular, compacto no desktop', async ({
   page,
   isMobile,
 }) => {
-  await page.goto('/api/e2e/login?next=/configuracoes');
+  await page.goto('/api/e2e/login?next=/settings');
   await expect(page.locator('html')).toHaveAttribute(
     'data-density',
     isMobile ? 'comfortable' : 'compact',
@@ -97,7 +97,7 @@ test('densidade padrão: confortável no celular, compacto no desktop', async ({
 });
 
 test('tema: trocado em Configurações e mantido após recarregar', async ({ page }) => {
-  await page.goto('/api/e2e/login?next=/configuracoes');
+  await page.goto('/api/e2e/login?next=/settings');
 
   const html = page.locator('html');
 
@@ -154,7 +154,7 @@ test('barra lateral: sem seletor de tema', async ({ page, isMobile }) => {
 test('barra lateral: Configurações no rodapé, acima de Sair', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a barra lateral é do desktop');
 
-  await page.goto('/api/e2e/login?next=/configuracoes');
+  await page.goto('/api/e2e/login?next=/settings');
 
   const sidebar = page.locator('aside');
   const link = sidebar
@@ -230,7 +230,7 @@ test('scrollbars: thin and themed in both themes on /design-system', async ({
   expect(dark).toMatchObject({ width: 'thin', color: 'rgb(127, 136, 150) rgba(0, 0, 0, 0)' });
   expect(light).toMatchObject({ width: 'thin', color: 'rgb(98, 108, 123) rgba(0, 0, 0, 0)' });
 
-  await page.goto('/funil');
+  await page.goto('/funnel');
 
   const column = page.getByRole('list', { name: /^Cartões de/ }).first();
 

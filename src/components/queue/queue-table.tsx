@@ -28,7 +28,7 @@ import {
   moveToTopAction,
   reorderQueueAction,
   skipQueueAction,
-} from '@/app/(app)/fila/actions';
+} from '@/app/(app)/queue/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -342,7 +342,7 @@ export function QueueTable({ rows }: { rows: QueueRow[] }): React.JSX.Element {
                 Limpar filtros
               </Button>
             ) : (
-              <Link href="/configuracoes#tokens" className={buttonVariants()}>
+              <Link href="/settings#tokens" className={buttonVariants()}>
                 Conectar a rotina
               </Link>
             )

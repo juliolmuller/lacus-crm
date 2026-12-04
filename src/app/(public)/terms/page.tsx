@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CONTACT_EMAIL, publicMetadata, RESPONSIBLE, UPDATED_AT } from '../site';
 
 export const metadata = publicMetadata(
-  '/termos',
+  '/terms',
   'Termos de Uso',
   'Termos de Uso do Lacus CRM, um aplicativo pessoal de prospecção.',
 );
@@ -31,7 +31,7 @@ export default function TermosPage(): React.JSX.Element {
       <h2>3. Google Agenda</h2>
       <p>
         A integração é opcional e pode ser desconectada a qualquer momento. O tratamento dos dados
-        está descrito na <Link href="/privacidade">Política de Privacidade</Link>.
+        está descrito na <Link href="/privacy">Política de Privacidade</Link>.
       </p>
 
       <h2>4. Alterações</h2>

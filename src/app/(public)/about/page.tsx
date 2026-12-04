@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CONTACT_EMAIL, publicMetadata } from '../site';
 
 export const metadata = publicMetadata(
-  '/sobre',
+  '/about',
   'Sobre',
   'Lacus CRM: CRM pessoal de prospecção que cria lembretes de follow-up numa agenda própria do Google Agenda.',
 );
@@ -39,8 +39,8 @@ export default function SobrePage(): React.JSX.Element {
       </p>
       <p>
         Detalhes sobre os dados tratados estão na{' '}
-        <Link href="/privacidade">Política de Privacidade</Link>. As regras de uso estão nos{' '}
-        <Link href="/termos">Termos de Uso</Link>.
+        <Link href="/privacy">Política de Privacidade</Link>. As regras de uso estão nos{' '}
+        <Link href="/terms">Termos de Uso</Link>.
       </p>
 
       <h2>Contato</h2>

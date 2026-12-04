@@ -165,7 +165,7 @@ test('rotas proibidas e HTML autenticado nunca entram no cache; logout limpa o r
 });
 
 test('"Instalar app" aparece em Mais com beforeinstallprompt', async ({ page }) => {
-  await page.goto('/api/e2e/login?next=/mais');
+  await page.goto('/api/e2e/login?next=/more');
   await expect(page.getByRole('heading', { name: 'Mais', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Instalar app' })).toHaveCount(0);
   await page.evaluate(() => {

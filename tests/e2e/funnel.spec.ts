@@ -39,7 +39,7 @@ async function moveVia(page: Page, name: string, stage: string): Promise<void> {
 }
 
 async function openFunnel(page: Page): Promise<void> {
-  await page.goto('/api/e2e/login?next=/funil');
+  await page.goto('/api/e2e/login?next=/funnel');
   await expect(page.getByRole('heading', { name: 'Funil', level: 1 })).toBeVisible();
 }
 
@@ -114,7 +114,7 @@ test('criar deal pelo lead → mover → ganhar', async ({ page }) => {
   await page.goto(`/api/e2e/login?next=/leads/${lead!.id}`);
   await page.getByRole('tab', { name: 'Negociação' }).click();
   await page.getByRole('button', { name: 'Criar negociação' }).first().click();
-  await expect(page).toHaveURL(/\/funil\?deal=/);
+  await expect(page).toHaveURL(/\/funnel\?deal=/);
 
   const drawer = page.getByRole('dialog', { name: lead!.name });
 
@@ -321,7 +321,7 @@ test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) =>
   const [a] = await seed([`E2E Erro ${stamp()}`], 'to_diagnose');
 
   await openFunnel(page);
-  await page.route('**/funil', (route) =>
+  await page.route('**/funnel', (route) =>
     route.request().method() === 'POST' ? route.abort('failed') : route.continue(),
   );
   await moveVia(page, a!.name, 'Abordado');
@@ -329,7 +329,7 @@ test('erro simulado no servidor desfaz o movimento e avisa', async ({ page }) =>
   await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
   await expect(moveBtn(page, 'A diagnosticar', a!.name)).toBeFocused();
   await expect(cardIn(page, 'Abordado', a!.name)).toHaveCount(0);
-  await page.unroute('**/funil');
+  await page.unroute('**/funnel');
   await page.reload();
   await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
 });
@@ -607,7 +607,7 @@ test.describe('atualização ao voltar para a aba', () => {
     const s = stamp();
     const [a, b] = await seed([`E2E Drawer A ${s}`, `E2E Drawer B ${s}`], 'to_diagnose');
 
-    await page.goto(`/api/e2e/login?next=/funil?deal=${a!.dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel?deal=${a!.dealId}`);
 
     const title = page.getByLabel('Título');
 
@@ -662,7 +662,7 @@ test.describe('adiar negociação', () => {
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
   async function openDeal(page: Page, dealId: string): Promise<void> {
-    await page.goto(`/api/e2e/login?next=/funil?deal=${dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel?deal=${dealId}`);
     await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeVisible();
   }
 
@@ -748,7 +748,7 @@ test.describe('adiar negociação', () => {
 
     const old = await snoozedUntil(dealId);
 
-    await page.goto(`/api/e2e/login?next=/funil?deal=${dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel?deal=${dealId}`);
     await expect(page.getByText(/Adiada até/)).toBeVisible();
     await page.getByRole('button', { name: 'Alterar data' }).click();
 
@@ -768,7 +768,7 @@ test.describe('adiar negociação', () => {
 
     const before = await dueAt(leadId);
 
-    await page.goto(`/api/e2e/login?next=/funil?deal=${dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel?deal=${dealId}`);
     await page.getByRole('button', { name: 'Reativar agora' }).click();
     await expect(page.getByText('Negociação reativada.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeVisible();
@@ -782,7 +782,7 @@ test.describe('adiar negociação', () => {
       const [row] = await seed([`E2E Adiar ${status} ${stamp()}`], 'to_diagnose');
 
       await query('update deals set status = $2 where id = $1', [row!.dealId, status]);
-      await page.goto(`/api/e2e/login?next=/funil?deal=${row!.dealId}`);
+      await page.goto(`/api/e2e/login?next=/funnel?deal=${row!.dealId}`);
       await expect(page.getByRole('heading', { name: 'Dados' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Adiar negociação' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Reativar agora' })).toHaveCount(0);

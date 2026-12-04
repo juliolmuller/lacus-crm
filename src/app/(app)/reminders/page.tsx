@@ -41,7 +41,7 @@ export default async function Page({
         {tabs.map((t) => (
           <Link
             key={t.id}
-            href={`/lembretes?tab=${t.id}`}
+            href={`/reminders?tab=${t.id}`}
             aria-current={t.id === tab ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 px-3 py-2 text-body whitespace-nowrap',

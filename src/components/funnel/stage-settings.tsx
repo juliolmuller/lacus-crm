@@ -26,7 +26,7 @@ import {
   archiveStageAction,
   reorderStagesAction,
   saveStageAction,
-} from '@/app/(app)/configuracoes/actions';
+} from '@/app/(app)/settings/actions';
 import { Button } from '@/components/ui/button';
 import { bareControl } from '@/components/ui/field';
 import { stageColors } from '@/lib/funnel/status-sync';

@@ -36,7 +36,7 @@ Generate `BETTER_AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`
 
 ### Niches and real data
 
-The seed reads `.data/nichos.csv` (outside git), exported from the "Nichos" tab of the spreadsheet; without the file, the step is skipped. The other CSVs also live in `.data/`. `bun run db:import` imports in the order niches, cities, queue, leads, top leads and API usage; it is idempotent and writes `.data/import-report.json` and `.data/dnc-candidates.md` (candidates for "Não contatar", **never applied**). In the interface: `/leads/importar` and **Exportar** on the leads screen.
+The seed reads `.data/nichos.csv` (outside git), exported from the "Nichos" tab of the spreadsheet; without the file, the step is skipped. The other CSVs also live in `.data/`. `bun run db:import` imports in the order niches, cities, queue, leads, top leads and API usage; it is idempotent and writes `.data/import-report.json` and `.data/dnc-candidates.md` (candidates for "Não contatar", **never applied**). In the interface: `/leads/import` and **Exportar** on the leads screen.
 
 ## Scripts
 

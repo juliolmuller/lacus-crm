@@ -23,7 +23,7 @@ vi.mock('@/lib/services/deals', async (orig) => ({
 vi.mock('@/lib/services/interactions', () => ({}));
 vi.mock('@/lib/services/status-automation', () => ({}));
 
-const { snoozeDealAction, unsnoozeDealAction } = await import('@/app/(app)/funil/actions');
+const { snoozeDealAction, unsnoozeDealAction } = await import('@/app/(app)/funnel/actions');
 const { DealError } = await import('@/lib/services/deals');
 
 const dealId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';

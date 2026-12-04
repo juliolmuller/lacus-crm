@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 // Rotas que não exigem cookie de sessão (SPEC 5.3). Cada handler faz a própria checagem.
 const PUBLIC = [
   /^\/login(\/|$)/,
-  /^\/(sobre|privacidade|termos)$/, // páginas públicas exigidas pelo OAuth do Google
+  /^\/(about|privacy|terms)$/, // public pages required by the Google OAuth consent screen
   /^\/api\/auth(\/|$)/,
   /^\/api\/mcp(\/|$)/,
   /^\/api\/v1(\/|$)/,

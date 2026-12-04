@@ -6,9 +6,9 @@ import { Logo } from '@/components/brand/logo';
 import { CONTACT_EMAIL } from './site';
 
 const LINKS = [
-  { href: '/sobre', label: 'Sobre' },
-  { href: '/privacidade', label: 'Política de Privacidade' },
-  { href: '/termos', label: 'Termos de Uso' },
+  { href: '/about', label: 'Sobre' },
+  { href: '/privacy', label: 'Política de Privacidade' },
+  { href: '/terms', label: 'Termos de Uso' },
 ];
 
 /**
@@ -23,7 +23,7 @@ export default function PublicLayout({
     <div className="flex min-h-dvh flex-col pt-(--safe-top)">
       <header className="border-b border-border">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Link href="/sobre" aria-label="Lacus CRM, página inicial">
+          <Link href="/about" aria-label="Lacus CRM, página inicial">
             <Logo variant="lockup" size={28} />
           </Link>
           <Link href="/login" className="text-body text-text-muted hover:text-text">

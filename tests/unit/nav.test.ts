@@ -19,8 +19,8 @@ describe('nav', () => {
   });
 
   it('isActive cobre subrotas de Configurações', () => {
-    expect(isActive(settingsNav.href, '/configuracoes')).toBe(true);
-    expect(isActive(settingsNav.href, '/configuracoes/abc')).toBe(true);
-    expect(isActive(settingsNav.href, '/configuracoes-x')).toBe(false);
+    expect(isActive(settingsNav.href, '/settings')).toBe(true);
+    expect(isActive(settingsNav.href, '/settings/abc')).toBe(true);
+    expect(isActive(settingsNav.href, '/settings-x')).toBe(false);
   });
 });

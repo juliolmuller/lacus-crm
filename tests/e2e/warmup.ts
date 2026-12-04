@@ -10,18 +10,18 @@ export default async function warmup(): Promise<void> {
   for (const path of [
     '/login',
     '/',
-    '/mais',
+    '/more',
     '/leads',
     `/leads?lead=${nil}`,
     `/leads/${nil}`,
-    '/leads/importar',
+    '/leads/import',
     '/api/leads/export',
     '/api/leads/import',
     '/design-system',
-    '/funil',
-    `/funil?deal=${nil}`,
-    '/configuracoes',
-    '/lembretes',
+    '/funnel',
+    `/funnel?deal=${nil}`,
+    '/settings',
+    '/reminders',
   ]) {
     await fetch(base + path, { headers: { cookie } });
   }

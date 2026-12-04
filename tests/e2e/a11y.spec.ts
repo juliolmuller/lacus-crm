@@ -37,15 +37,15 @@ async function open(
 const routes = [
   ['/', 'Início', (p: Page): Locator => p.getByTestId('kpis')],
   ['/leads', 'Leads', (p: Page): Locator => p.getByRole('table')],
-  ['/funil', 'Funil', (p: Page): Locator => p.getByRole('list', { name: /^Cartões de/ }).first()],
+  ['/funnel', 'Funil', (p: Page): Locator => p.getByRole('list', { name: /^Cartões de/ }).first()],
   [
-    '/lembretes',
+    '/reminders',
     'Lembretes',
     (p: Page): Locator => p.getByRole('navigation', { name: 'Filtro de lembretes' }),
   ],
-  ['/fila', 'Fila', (p: Page): Locator => p.getByRole('table')],
+  ['/queue', 'Fila', (p: Page): Locator => p.getByRole('table')],
   [
-    '/configuracoes',
+    '/settings',
     'Configurações',
     (p: Page): Locator => p.getByRole('heading', { name: 'Perfil', level: 2 }),
   ],
@@ -122,7 +122,7 @@ for (const theme of ['light', 'dark'] as const) {
         "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 30, snoozed_at = now() where id = $1",
         [lead!.dealId],
       );
-      await open(page, theme, '/funil?snoozed=true', 'Funil');
+      await open(page, theme, '/funnel?snoozed=true', 'Funil');
       await expect(page.getByText('Adiada até').first()).toBeVisible();
       await scan(page);
     } finally {
@@ -158,7 +158,7 @@ for (const theme of ['light', 'dark'] as const) {
     );
 
     try {
-      await open(page, theme, '/funil', 'Funil');
+      await open(page, theme, '/funnel', 'Funil');
       await page.getByRole('button', { name: `Mover ${lead!.name} para…` }).click();
       await expect(page.getByRole('menu')).toBeVisible();
       await scan(page);
@@ -185,20 +185,20 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.goto('/leads/importar');
+    await page.goto('/leads/import');
     await page.getByLabel('Arquivo CSV').setInputFiles('tests/fixtures/leads-e2e.csv');
     await expect(page.getByLabel('Origem dos leads novos')).toBeVisible();
     await scan(page);
   });
 
   test(`axe: seção Automação de status no tema ${theme}`, async ({ page }) => {
-    await open(page, theme, '/configuracoes', 'Configurações');
+    await open(page, theme, '/settings', 'Configurações');
     await page.locator('#automacao').scrollIntoViewIfNeeded();
     await scan(page, 'div:has(> #automacao)');
   });
 
   test(`axe: editores de regra e de modelo no tema ${theme}`, async ({ page }) => {
-    await open(page, theme, '/configuracoes', 'Configurações');
+    await open(page, theme, '/settings', 'Configurações');
     for (const [id, dialog] of [
       ['followups', 'Editar regra'],
       ['modelos', 'Editar modelo'],
@@ -244,7 +244,7 @@ for (const theme of ['light', 'dark'] as const) {
     );
 
     try {
-      await open(page, theme, `/funil?deal=${lead!.dealId}`, 'Funil');
+      await open(page, theme, `/funnel?deal=${lead!.dealId}`, 'Funil');
       await page.getByRole('button', { name: 'Adiar negociação' }).click();
       await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeVisible();
       await scan(page);

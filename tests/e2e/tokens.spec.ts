@@ -5,7 +5,7 @@ import { query } from './db';
 test('criar token → copiar uma única vez → usar → revogar', async ({ page, request }, info) => {
   const name = `e2e-token-${Date.now()}-${info.project.name}`;
 
-  await page.goto('/api/e2e/login?next=/configuracoes');
+  await page.goto('/api/e2e/login?next=/settings');
   await page.getByLabel('Nome do token').fill(name);
   await page.getByRole('button', { name: 'Criar token' }).click();
 

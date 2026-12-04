@@ -5,8 +5,8 @@ import { pointToE2eDatabase } from './tests/e2e/env';
 const db = pointToE2eDatabase(); // server and tests use `<db>_e2e`, never the development database
 
 const port = 3100;
-const settingsSpec = /configuracoes\.spec\.ts$/;
-const effectsSpec = /confirmar-efeitos\.spec\.ts$/;
+const settingsSpec = /settings\.spec\.ts$/;
+const effectsSpec = /confirm-effects\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'tests/e2e',

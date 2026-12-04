@@ -10,7 +10,7 @@ import { isActive, mobileNav } from './nav';
 /**
  * "Mais" também ativa nas rotas que vivem dentro dele.
  */
-const moreRoutes = ['/fila', '/configuracoes'];
+const moreRoutes = ['/queue', '/settings'];
 
 /**
  * Barra com os 5 itens, alvos ≥ 44px. Sem posição própria: quem usa decide
@@ -34,7 +34,7 @@ export function BottomNavBar({
         {mobileNav.map(({ href, label, Icon }) => {
           const active =
             isActive(href, pathname)
-            || (href === '/mais' && moreRoutes.some((r) => isActive(r, pathname)));
+            || (href === '/more' && moreRoutes.some((r) => isActive(r, pathname)));
 
           return (
             <li key={href}>

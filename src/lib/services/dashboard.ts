@@ -607,27 +607,27 @@ export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
     out.push({
       kind: 'google_reauth',
       message: 'O Google Calendar precisa ser reconectado.',
-      href: '/configuracoes#google',
+      href: '/settings#google',
     });
   else if (g.status === 'active' && g.errors > 0)
     out.push({
       kind: 'sync_errors',
       message: `${g.errors} ${g.errors === 1 ? 'lembrete não sincronizou' : 'lembretes não sincronizaram'} com o Google Calendar.`,
-      href: '/configuracoes#google',
+      href: '/settings#google',
     });
 
   if (p.queue.error > 0)
     out.push({
       kind: 'queue_errors',
       message: `${p.queue.error} ${p.queue.error === 1 ? 'item da fila de prospecção está' : 'itens da fila de prospecção estão'} com erro.`,
-      href: '/fila',
+      href: '/queue',
     });
 
   if (p.overBudget)
     out.push({
       kind: 'over_budget',
       message: `O uso da API de Places hoje (${p.requestsToday}) passou do orçamento diário (${p.budget}).`,
-      href: '/fila',
+      href: '/queue',
     });
 
   return out;

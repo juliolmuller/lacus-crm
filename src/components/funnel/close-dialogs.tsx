@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { loseDealAction, winDealAction } from '@/app/(app)/funil/actions';
+import { loseDealAction, winDealAction } from '@/app/(app)/funnel/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
