@@ -68,7 +68,7 @@ describe('resolveDeployAction', () => {
 describe('formatMigrationStatus', () => {
   it('database up to date', () => {
     expect(formatMigrationStatus({ kind: 'up-to-date', applied: 6 })).toBe(
-      'Banco em dia (6 migrations aplicadas).',
+      'Database up to date (6 applied migrations).',
     );
   });
 
@@ -78,7 +78,7 @@ describe('formatMigrationStatus', () => {
         kind: 'pending',
         pending: [{ idx: 6, tag: '0006_a', when: 1 }],
       }),
-    ).toBe('1 migration pendente: 0006_a. Rode `bun run db:migrate`.');
+    ).toBe('1 pending migration: 0006_a. Run `bun run db:migrate`.');
     expect(
       formatMigrationStatus({
         kind: 'pending',
@@ -87,12 +87,12 @@ describe('formatMigrationStatus', () => {
           { idx: 7, tag: '0007_b', when: 2 },
         ],
       }),
-    ).toBe('2 migrations pendentes: 0006_a, 0007_b. Rode `bun run db:migrate`.');
+    ).toBe('2 pending migrations: 0006_a, 0007_b. Run `bun run db:migrate`.');
   });
 
   it('database ahead of the code', () => {
     expect(formatMigrationStatus({ kind: 'ahead', unknown: [123, 456] })).toBe(
-      'O banco tem migrations que não existem neste código (123, 456): você está num branch mais antigo?',
+      'The database has migrations that do not exist in this code (123, 456): are you on an older branch?',
     );
   });
 
@@ -100,7 +100,7 @@ describe('formatMigrationStatus', () => {
     const text = formatMigrationStatus({ kind: 'unreachable', reason: 'ECONNREFUSED' });
 
     expect(text).toBe(
-      'Não foi possível checar as migrations (ECONNREFUSED). Suba o Postgres com `docker compose up -d`.',
+      'Could not check the migrations (ECONNREFUSED). Start Postgres with `docker compose up -d`.',
     );
   });
 });

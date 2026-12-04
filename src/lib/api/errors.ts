@@ -69,12 +69,12 @@ export function toApiError(e: unknown): ApiError {
 
     return new ApiError(
       'internal_error',
-      `${e.message}. Confira se as migrations foram aplicadas.`,
+      `${e.message}. Check that the migrations have been applied.`,
     );
   }
 
   if (e instanceof ZodError)
-    return new ApiError('validation_error', 'Entrada inválida', zodDetails(e.issues));
+    return new ApiError('validation_error', 'Invalid input', zodDetails(e.issues));
 
   if (e instanceof LeadError)
     return new ApiError(
@@ -100,5 +100,5 @@ export function toApiError(e: unknown): ApiError {
 
   console.error('api error', e);
 
-  return new ApiError('internal_error', 'Erro interno');
+  return new ApiError('internal_error', 'Internal error');
 }

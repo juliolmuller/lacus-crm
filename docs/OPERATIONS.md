@@ -83,15 +83,17 @@ The niche's `ticket` and `openness` fields (in `niches_list` and in the `niche` 
 A tool that fails responds with `isError` and the text `code: message`. On `validation_error` the text also carries the issues, and `structuredContent.error` repeats `{code, message, details}`:
 
 ```text
-validation_error: Entrada inválida
+validation_error: Invalid input
 [{"path":"patch.priority","code":"invalid_value","message":"Invalid option: ..."}]
 ```
 
 `crm_update_lead` with an empty `patch` writes nothing and returns the current lead.
 
-### Error `internal_error: Configuração inválida no banco: <chave>`
+The `code` is the stable contract: clients must branch on `error.code`, never on `message`, whose text can change.
 
-A `settings` value stored in the database does not pass the key's current schema: it is almost always a pending migration (for example `0005`, which renamed `ticketPoints` from `alto/medio/baixo` to `high/medium/low`). The Production deploy normally applies migrations, so the cause is usually a skipped deploy (`SKIP_DB_MIGRATIONS`), a manual migration (`-- lacus:manual`, like `0005`) or a failed build: check the build log on Vercel. To confirm, run `bun run db:status` with the Neon `DATABASE_URL_UNPOOLED`; if any are pending, apply them as in `docs/DEPLOY.md` (step 4). To inspect the value, `select value from settings where key = '<chave>';`.
+### Error `internal_error: Invalid setting in the database: <key>`
+
+A `settings` value stored in the database does not pass the key's current schema: it is almost always a pending migration (for example `0005`, which renamed `ticketPoints` from `alto/medio/baixo` to `high/medium/low`). The Production deploy normally applies migrations, so the cause is usually a skipped deploy (`SKIP_DB_MIGRATIONS`), a manual migration (`-- lacus:manual`, like `0005`) or a failed build: check the build log on Vercel. To confirm, run `bun run db:status` with the Neon `DATABASE_URL_UNPOOLED`; if any are pending, apply them as in `docs/DEPLOY.md` (step 4). To inspect the value, `select value from settings where key = '<key>';`.
 
 ### REST (`/api/v1`)
 

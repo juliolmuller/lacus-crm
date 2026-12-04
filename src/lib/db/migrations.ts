@@ -38,7 +38,7 @@ const MANUAL_MARKER = /^--\s*lacus:manual\b/m;
 
 export class MigrationLockTimeoutError extends Error {
   public constructor() {
-    super('Outra migração está em andamento (lock ocupado)');
+    super('Another migration is in progress (lock held)');
     this.name = 'MigrationLockTimeoutError';
   }
 }
@@ -47,7 +47,7 @@ export class ManualMigrationError extends Error {
   public readonly tags: string[];
 
   public constructor(tags: string[]) {
-    super(`${tags.length} migration(s) manual(is) pendente(s): ${tags.join(', ')}`);
+    super(`${tags.length} pending manual migration(s): ${tags.join(', ')}`);
     this.name = 'ManualMigrationError';
     this.tags = tags;
   }
@@ -60,13 +60,13 @@ export async function readJournal(folder = 'drizzle'): Promise<JournalEntry[]> {
 }
 
 function ident(name: string): string {
-  if (!/^[A-Z_]\w*$/i.test(name)) throw new Error(`Identificador inválido: ${name}`);
+  if (!/^[A-Z_]\w*$/i.test(name)) throw new Error(`Invalid identifier: ${name}`);
 
   return `"${name}"`;
 }
 
 /**
- * Mirrors drizzle: pending = journal entry newer than the last aplicada.
+ * Mirrors drizzle: pending = journal entry newer than the last applied.
  */
 export async function getMigrationStatus(
   client: ClientBase,
@@ -122,14 +122,14 @@ export async function checkMigrationStatus(
   url: string | undefined,
   opts: { folder?: string; timeoutMs?: number } = {},
 ): Promise<CheckedMigrationStatus> {
-  if (!url) return { kind: 'unreachable', reason: 'DATABASE_URL não definida' };
+  if (!url) return { kind: 'unreachable', reason: 'DATABASE_URL is not set' };
 
   const { timeoutMs = 3000, folder } = opts;
 
   try {
     await readJournal(folder);
   } catch (err) {
-    return { kind: 'unreachable', reason: `journal de migrations ilegível: ${safeReason(err)}` };
+    return { kind: 'unreachable', reason: `unreadable migrations journal: ${safeReason(err)}` };
   }
 
   let client: Client | undefined;
@@ -159,15 +159,15 @@ function plural(n: number, one: string, many: string): string {
 export function formatMigrationStatus(status: CheckedMigrationStatus): string {
   switch (status.kind) {
     case 'ahead':
-      return `O banco tem migrations que não existem neste código (${status.unknown.join(', ')}): você está num branch mais antigo?`;
+      return `The database has migrations that do not exist in this code (${status.unknown.join(', ')}): are you on an older branch?`;
     case 'pending':
-      return `${plural(status.pending.length, 'migration pendente', 'migrations pendentes')}: ${status.pending
+      return `${plural(status.pending.length, 'pending migration', 'pending migrations')}: ${status.pending
         .map((e) => e.tag)
-        .join(', ')}. Rode \`bun run db:migrate\`.`;
+        .join(', ')}. Run \`bun run db:migrate\`.`;
     case 'unreachable':
-      return `Não foi possível checar as migrations (${status.reason}). Suba o Postgres com \`docker compose up -d\`.`;
+      return `Could not check the migrations (${status.reason}). Start Postgres with \`docker compose up -d\`.`;
     case 'up-to-date':
-      return `Banco em dia (${plural(status.applied, 'migration aplicada', 'migrations aplicadas')}).`;
+      return `Database up to date (${plural(status.applied, 'applied migration', 'applied migrations')}).`;
   }
 }
 
@@ -239,7 +239,7 @@ export function resolveDeployAction(env: Record<string, string | undefined>): De
     return {
       action: 'error',
       message:
-        'DATABASE_URL_UNPOOLED é obrigatória no build de produção: a URL com pooler (PgBouncer) quebra o advisory lock das migrations.',
+        'DATABASE_URL_UNPOOLED is required in the production build: the pooled (PgBouncer) URL breaks the migrations advisory lock.',
     };
   }
 

@@ -12,7 +12,7 @@ export const maxDuration = 60;
  * without an id, every call runs (the job is safe).
  */
 async function handle(req: Request): Promise<Response> {
-  if (!(await jobAuthorized(req))) return new Response('Não autorizado', { status: 401 });
+  if (!(await jobAuthorized(req))) return new Response('Unauthorized', { status: 401 });
 
   const executionId = req.headers.get('ce-id') ?? req.headers.get('x-run-id');
   const result = await runFollowupsJob(getDb(), syncContext(), { executionId });

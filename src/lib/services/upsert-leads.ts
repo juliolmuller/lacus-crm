@@ -57,7 +57,7 @@ export async function upsertLeads(
     for (const l of input.leads) {
       const n = await resolveNiche(tx, l.nicheName);
 
-      if (!n) throw new UpsertError('UNKNOWN_NICHE', `Nicho inexistente: "${l.nicheName}"`);
+      if (!n) throw new UpsertError('UNKNOWN_NICHE', `Unknown niche: "${l.nicheName}"`);
 
       nicheOf.set(l.nicheName, n);
     }

@@ -34,7 +34,7 @@ const summary = (r: unknown): string => {
   const o = r as null | Record<string, unknown>;
 
   if (o && Array.isArray(o.items))
-    return `${o.items.length} item(ns)${o.nextCursor ? ', há mais (nextCursor)' : ''}`;
+    return `${o.items.length} item(s)${o.nextCursor ? ', more available (nextCursor)' : ''}`;
 
   if (o && Array.isArray(o.created))
     return `criados ${o.created.length}, atualizados ${(o.updated as unknown[]).length}, ignorados ${(o.skipped as unknown[]).length}`;
@@ -137,7 +137,7 @@ async function scopeGate(
 
     if (o && !allows(scopes, o.scopes))
       return {
-        denied: rpcError(403, `Escopo insuficiente para ${o.name}`, {
+        denied: rpcError(403, `Insufficient scope for ${o.name}`, {
           'WWW-Authenticate': `Bearer error="insufficient_scope", scope="${o.scopes.join(' ')}", resource_metadata="${metadataUrl(kind)}"`,
         }),
       };
@@ -183,12 +183,12 @@ export function mcpPost(kind: Kind) {
       const v = await verifyToken(getDb(), bearer);
 
       if (!v.ok)
-        return rpcError(401, 'Token inválido, revogado ou expirado', {
+        return rpcError(401, 'Invalid, revoked or expired token', {
           'WWW-Authenticate': `Bearer error="invalid_token", resource_metadata="${metadataUrl(kind)}"`,
         });
 
       if (!withinRateLimit(v.token.id))
-        return rpcError(429, 'Limite de 120 requisições por minuto', { 'Retry-After': '60' });
+        return rpcError(429, 'Limit of 120 requests per minute', { 'Retry-After': '60' });
 
       return serve(req, kind, { actor: `mcp:${v.token.id}`, scopes: v.token.scopes });
     }

@@ -33,8 +33,11 @@ describe('toApiError', () => {
     expect(log).toHaveBeenCalledWith('setting error', 'score_thresholds', []);
   });
 
-  it('ZodError continua validation_error', () => {
-    expect(toApiError(new ZodError([])).code).toBe('validation_error');
+  it('ZodError stays validation_error', () => {
+    const err = toApiError(new ZodError([]));
+
+    expect(err.code).toBe('validation_error');
+    expect(err.message).toBe('Invalid input');
   });
 
   it('ZodError becomes validation_error with compact details and path', () => {
@@ -59,17 +62,20 @@ describe('toolError', () => {
     const r = toolError(toApiError(zodError()));
 
     expect(r.isError).toBe(true);
-    expect(r.content[0]?.text.startsWith('validation_error: Entrada inválida\n')).toBe(true);
+    expect(r.content[0]?.text.startsWith('validation_error: Invalid input\n')).toBe(true);
     expect(r.content[0]?.text).toContain('patch.channel');
     expect(r.structuredContent.error.code).toBe('validation_error');
     expect(r.structuredContent.error.details).toBeDefined();
   });
 
   it('other codes carry no details', () => {
-    const r = toolError(new ApiError('internal_error', 'Erro interno', { segredo: 1 }));
+    const r = toolError(new ApiError('internal_error', 'Internal error', { segredo: 1 }));
 
-    expect(r.content[0]?.text).toBe('internal_error: Erro interno');
-    expect(r.structuredContent.error).toEqual({ code: 'internal_error', message: 'Erro interno' });
+    expect(r.content[0]?.text).toBe('internal_error: Internal error');
+    expect(r.structuredContent.error).toEqual({
+      code: 'internal_error',
+      message: 'Internal error',
+    });
   });
 });
 
