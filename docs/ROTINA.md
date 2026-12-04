@@ -165,7 +165,7 @@ Notas do fluxo:
 
 ### Mudança de contrato (#35)
 
-`crm_log_interaction`, `crm_save_diagnosis` e `crm_move_deal` deixaram de mover a negociação e de mudar o status do lead por padrão (detalhes em [OPERATIONS.md](OPERATIONS.md#efeitos-explícitos-mudança-incompatível-35)). A rotina de prospecção usa só o conector de prospecção e **não é afetada**, mas qualquer rotina, skill ou instrução mantida no claude.ai que chame essas três ferramentas precisa ser atualizada à mão: passar `advance_deal`/`sync_lead_status` (ou `advance`/`sync_lead_status` no diagnóstico), ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`. A referência atualizada para colar no claude.ai é `docs/skills/diagnosticar-lead.md`.
+`crm_log_interaction`, `crm_save_diagnosis` e `crm_move_deal` deixaram de mover a negociação e de mudar o status do lead por padrão (detalhes em [OPERATIONS.md](OPERATIONS.md#explicit-effects-breaking-change-35)). A rotina de prospecção usa só o conector de prospecção e **não é afetada**, mas qualquer rotina, skill ou instrução mantida no claude.ai que chame essas três ferramentas precisa ser atualizada à mão: passar `advance_deal`/`sync_lead_status` (ou `advance`/`sync_lead_status` no diagnóstico), ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`. A referência atualizada para colar no claude.ai é `docs/skills/diagnosticar-lead.md`.
 
 ## 3. O que só você pode testar (⏳)
 

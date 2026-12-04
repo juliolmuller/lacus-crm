@@ -1,43 +1,43 @@
-# Operação
+# Operations
 
-## PWA (instalar e usar offline)
+## PWA (install and use offline)
 
-O app é instalável e abre offline em `/~offline`, com o último snapshot (lembretes de hoje e atrasados, 50 leads de topo). O service worker só existe em build de produção (`next build`); em `next dev` ele fica desligado.
+The app is installable and opens offline at `/~offline`, with the latest snapshot (today's and overdue reminders, the top 50 leads). The service worker only exists in a production build (`next build`); it is off in `next dev`.
 
-### Checagem rápida no desktop (Chrome)
+### Quick check on desktop (Chrome)
 
-1. Abra o site em produção, entre e navegue um pouco.
-2. DevTools > Application > Manifest: sem erros de instalabilidade; Service Workers: `/serwist/sw.js` ativo e controlando a página; Cache Storage: `offline-snapshot` com `/api/offline/snapshot`.
-3. Application > Service Workers > Offline (ou Network > Offline), recarregue: aparece "Você está offline: dados de dd/mm hh:mm" com a lista.
-4. Saia (Sair): o cache `offline-snapshot` some.
+1. Open the production site, sign in and browse around a bit.
+2. DevTools > Application > Manifest: no installability errors; Service Workers: `/serwist/sw.js` active and controlling the page; Cache Storage: `offline-snapshot` with `/api/offline/snapshot`.
+3. Application > Service Workers > Offline (or Network > Offline), reload: "Você está offline: dados de dd/mm hh:mm" (you are offline: data from dd/mm hh:mm) appears with the list.
+4. Sign out ("Sair"): the `offline-snapshot` cache disappears.
 
-### Android (Chrome), teste do Júlio
+### Android (Chrome), Júlio's test
 
-1. Abra o endereço de produção no Chrome e entre com a Vercel.
-2. Menu Mais > "Instalar app" (ou menu do Chrome > Instalar app). Confirme.
-3. Abra pelo ícone na tela inicial: deve abrir em tela cheia, sem barra do navegador. Pressione e segure o ícone: aparecem os atalhos "Novo lead", "Lembretes de hoje" e "Funil".
-4. Modo avião, abra o app: deve aparecer `/~offline` com os dados. Desligue o modo avião e o app volta ao normal.
-5. Faça login de novo dentro do app instalado: a tela da Vercel abre em tela cheia (sem popup).
+1. Open the production address in Chrome and sign in with Vercel.
+2. **Mais** (More) menu > "Instalar app" (Install app), or Chrome menu > Instalar app. Confirm.
+3. Open it from the home screen icon: it should open full screen, with no browser bar. Press and hold the icon: the shortcuts "Novo lead" (New lead), "Lembretes de hoje" (Today's reminders) and "Funil" (Funnel) appear.
+4. Turn on airplane mode and open the app: `/~offline` should appear with the data. Turn airplane mode off and the app goes back to normal.
+5. Sign in again inside the installed app: the Vercel screen opens full screen (no popup).
 
-### iOS (Safari), teste do Júlio
+### iOS (Safari), Júlio's test
 
-1. Abra o endereço no **Safari** e entre. Na primeira visita aparece o diálogo "Instale o Lacus CRM"; as mesmas instruções ficam em Mais.
-2. Compartilhar > "Adicionar à Tela de Início" > Adicionar.
-3. Abra pelo ícone: deve abrir em tela cheia (standalone). Repita o teste offline do passo 4 do Android.
-4. Se o login não persistir depois de instalar, entre de novo dentro do app (o iOS guarda os cookies do app instalado separados do Safari).
+1. Open the address in **Safari** and sign in. On the first visit the "Instale o Lacus CRM" (Install Lacus CRM) dialog appears; the same instructions stay under **Mais**.
+2. Compartilhar > "Adicionar à Tela de Início" > Adicionar (Share > Add to Home Screen > Add).
+3. Open it from the icon: it should open full screen (standalone). Repeat the offline test from Android step 4.
+4. If the login does not persist after installing, sign in again inside the app (iOS keeps the installed app's cookies separate from Safari's).
 
-### Atualizações
+### Updates
 
-Depois de um deploy, o app instalado mostra o aviso "Nova versão disponível"; toque em "Atualizar" para trocar o worker e recarregar. Sem tocar, a versão nova entra quando todas as janelas do app forem fechadas.
+After a deploy, the installed app shows the "Nova versão disponível" (new version available) notice; tap "Atualizar" (Update) to swap the worker and reload. If you do not tap, the new version takes over once all the app windows are closed.
 
-### Testes automatizados
+### Automated tests
 
-- `bun run e2e:pwa` faz o build e roda na porta 3101, contra produção, os testes de PWA (manifest, worker, offline, caches proibidos, logout, instalação) e o e2e do painel (desktop e celular).
-- Lighthouse (mobile) contra o build local: `next start` com `E2E_AUTH_BYPASS=1 E2E_PROD_BUILD=1` (mais as variáveis de produção de mentira que estão em `playwright.pwa.config.ts`), pegue o cookie em `/api/e2e/login?next=/` e passe em `--extra-headers`.
+- `bun run e2e:pwa` builds and runs, on port 3101 against a production build, the PWA tests (manifest, worker, offline, forbidden caches, logout, installation) and the dashboard e2e (desktop and mobile).
+- Lighthouse (mobile) against the local build: `next start` with `E2E_AUTH_BYPASS=1 E2E_PROD_BUILD=1` (plus the fake production variables in `playwright.pwa.config.ts`), get the cookie from `/api/e2e/login?next=/` and pass it in `--extra-headers`.
 
-## MCP e API REST
+## MCP and REST API
 
-Endereço de produção: `https://lacuscrm.juliolmuller.com`. Toda chamada usa um token pessoal (PAT, `lcrm_...`) criado em **Configurações > Tokens de API e conectores**. O texto completo aparece uma única vez; no banco fica só o hash (SHA-256). Escopos: `read`, `write` (inclui `read`) e `prospecting` (fila e uso da API). Limite de 120 requisições por minuto por token. `crm_log_interaction` (e `POST /leads/:id/interactions`) recebe `summary` como título curto (recomendado até ~120 caracteres) e `body` opcional, com o detalhe, até 5000 caracteres; acima disso devolve `validation_error`. `crm_get_lead` devolve o `body` das interações.
+Production address: `https://lacuscrm.juliolmuller.com`. Every call uses a personal access token (PAT, `lcrm_...`) created under **Configurações > Tokens de API e conectores** (Settings > API tokens and connectors). The full text is shown only once; only the hash (SHA-256) is stored in the database. Scopes: `read`, `write` (includes `read`) and `prospecting` (queue and API usage). Limit of 120 requests per minute per token. `crm_log_interaction` (and `POST /leads/:id/interactions`) takes `summary` as a short title (up to ~120 characters recommended) and an optional `body` with the detail, up to 5000 characters; above that it returns `validation_error`. `crm_get_lead` returns the interactions' `body`.
 
 ### Claude Code
 
@@ -48,7 +48,7 @@ claude mcp add --transport http lacus-crm https://lacuscrm.juliolmuller.com/api/
 claude mcp list
 ```
 
-Para versionar a configuração num projeto, use um `.mcp.json` (o token fica no ambiente; não use nomes reservados como `ANTHROPIC_*`):
+To version the configuration in a project, use a `.mcp.json` (the token stays in the environment; do not use reserved names such as `ANTHROPIC_*`):
 
 ```json
 {
@@ -64,38 +64,38 @@ Para versionar a configuração num projeto, use um `.mcp.json` (o token fica no
 
 `/api/mcp` exposes the 20 SPEC 9.1 tools plus `crm_save_diagnosis`, `crm_update_deal`, `crm_snooze_deal` and `crm_unsnooze_deal`, 24 in total (tools the token scope does not cover are left out of the list). `crm_save_diagnosis` saves the diagnosis fields and records the text as an internal note in a single transaction; only with `advance: true` does it move the open deal from "A diagnosticar" to "A abordar" (the lead status follows only with `sync_lead_status: true`). `crm_update_lead` accepts the same fields, and `crm_search_leads` filters by `origin`, `hasPriority`/`hasSessionUrl` and sorts by `priority`. `crm_update_deal` (`write` scope) sets or clears the amount of any deal (open, won or lost), never moves the deal or changes the lead status, and writes an audit entry. The amount is a number or a string with a dot as the decimal separator, no thousands separator, up to 10 integer digits and 2 decimals; `null` clears it, and it is stored as a 2-decimal string. `crm_create_deal` follows the same rule, and a malformed amount returns `validation_error` with path `value`. `crm_snooze_deal` (`write` scope) takes `dealId` and `resume_on` (`YYYY-MM-DD`, São Paulo, after today and at most one year ahead), postpones an open deal (replacing the date if it is already postponed), recalculates its open reminders and returns `{deal, remindersMoved}`; a bad date gives `validation_error`, a won or lost deal `conflict`, an unknown deal `not_found`. `crm_unsnooze_deal` (`write` scope) reactivates a deal immediately without moving its reminders back (they keep the dates they got when the deal was postponed) and, on a deal that is not postponed, returns it unchanged. `crm_get_lead` exposes `snoozedUntil` and `snoozedAt` on `openDeal`. `crm_dashboard_summary` leaves postponed deals (and reminders linked to them) out of the open-deal numbers (KPIs, funnel bars, follow-ups) unless `include_snoozed` is `true` (default `false`). The diagnosis skill that uses these tools is in `docs/skills/diagnosticar-lead.md`. `/api/mcp/prospecting` exposes only `queue_claim_next`, `queue_complete`, `api_usage_today`, `api_usage_log`, `crm_upsert_leads`, `niches_list` and `regions_list`. Without a token, or with a revoked or expired one, the response is 401 (with `WWW-Authenticate` pointing to the resource metadata); with insufficient scope, 403.
 
-### Efeitos explícitos (mudança incompatível, #35)
+### Explicit effects (breaking change, #35)
 
-MCP e REST **não movem negociação nem mudam o status do lead por conta própria**, e **ignoram a configuração `status_automation`** (ela vale só para a interface). Só as flags contam, todas `false` por padrão:
+MCP and REST **do not move a deal or change the lead status on their own**, and **ignore the `status_automation` setting** (it only applies to the UI). Only the flags count, all `false` by default:
 
-- `crm_log_interaction` (e `POST /leads/:id/interactions`): `advance_deal` leva a negociação aberta para a etapa da interação; `sync_lead_status` muda o status (Abordado/Respondeu e o da etapa de destino). A resposta traz `effects.proposed` e `effects.applied`, com `deal` (`fromStageKey`/`toStageKey`, para usar em `crm_move_deal`) e `leadStatus`. Interação, último contato, canal, "Não contatar" (`opt_out`) e regras valem sempre.
-- `crm_save_diagnosis`: `advance` (mover de "A diagnosticar" para "A abordar") e `sync_lead_status` (o status acompanha a etapa). `dealMoved.suggested` indica que a negociação estava elegível e `leadStatus.proposed` mostra o que mudaria.
-- `crm_move_deal`: `sync_lead_status` vale entre etapas abertas, e nesse caso (e ao reabrir) a resposta traz `leadStatus.proposed`/`applied`. Ganho e Perdido devolvem só a negociação e sempre atualizam o status; reabrir uma negociação encerrada também.
+- `crm_log_interaction` (and `POST /leads/:id/interactions`): `advance_deal` moves the open deal to the interaction's stage; `sync_lead_status` changes the status (Abordado/Respondeu and the one of the target stage). The response carries `effects.proposed` and `effects.applied`, with `deal` (`fromStageKey`/`toStageKey`, to use in `crm_move_deal`) and `leadStatus`. The interaction, last contact, channel, "Não contatar" (do not contact, `opt_out`) and rules always apply.
+- `crm_save_diagnosis`: `advance` (move from "A diagnosticar" to "A abordar") and `sync_lead_status` (the status follows the stage). `dealMoved.suggested` indicates the deal was eligible and `leadStatus.proposed` shows what would change.
+- `crm_move_deal`: `sync_lead_status` applies between open stages, and in that case (and on reopening) the response carries `leadStatus.proposed`/`applied`. Ganho (won) and Perdido (lost) return only the deal and always update the status; reopening a closed deal does too.
 
-Quem chama de fora (skills e rotinas do claude.ai) precisa passar as flags ou propor os efeitos ao dono e aplicá-los com `crm_move_deal` / `crm_update_lead`.
+Outside callers (claude.ai skills and routines) must pass the flags, or propose the effects to the owner and apply them with `crm_move_deal` / `crm_update_lead`.
 
-A **origem do lead** (`origin`) é o enum `lead_origin` (`prospecting_automatic`, `prospecting_manual`, `referral`, `getninjas`, `website`, `instagram`, `other`, `unknown`), documentado como enum no OpenAPI e no JSON Schema do MCP. Aparece nos payloads de lead (`crm_get_lead`, `crm_search_leads`). `crm_upsert_leads` aceita `origin` opcional (padrão `prospecting_automatic`), **só na criação**: um lead que já existe mantém a origem. `crm_update_lead` e `crm_save_diagnosis` aceitam `origin` no `patch`, e `crm_search_leads` filtra por ele. Um valor fora do enum devolve `validation_error` com o caminho do campo (ex.: `leads.0.origin`).
+The **lead origin** (`origin`) is the `lead_origin` enum (`prospecting_automatic`, `prospecting_manual`, `referral`, `getninjas`, `website`, `instagram`, `other`, `unknown`), documented as an enum in the OpenAPI and in the MCP JSON Schema. It shows up in lead payloads (`crm_get_lead`, `crm_search_leads`). `crm_upsert_leads` accepts an optional `origin` (default `prospecting_automatic`), **on creation only**: a lead that already exists keeps its origin. `crm_update_lead` and `crm_save_diagnosis` accept `origin` in the `patch`, and `crm_search_leads` filters by it. A value outside the enum returns `validation_error` with the field path (e.g. `leads.0.origin`).
 
-Os campos `ticket` e `openness` do nicho (em `niches_list` e no `niche` de `queue_claim_next`, além do equivalente na REST) valem `high`, `medium` ou `low`. Antes da migration `0005` eram `alto|medio|baixo` e `alta|media|baixa`; rotinas e scripts que comparam esses valores precisam usar os novos.
+The niche's `ticket` and `openness` fields (in `niches_list` and in the `niche` of `queue_claim_next`, plus the REST equivalent) are `high`, `medium` or `low`. Before migration `0005` they were `alto|medio|baixo` and `alta|media|baixa`; routines and scripts that compare these values must use the new ones.
 
-### Erros das ferramentas
+### Tool errors
 
-Uma ferramenta que falha responde com `isError` e o texto `código: mensagem`. Em `validation_error` o texto traz também as issues, e `structuredContent.error` repete `{code, message, details}`:
+A tool that fails responds with `isError` and the text `code: message`. On `validation_error` the text also carries the issues, and `structuredContent.error` repeats `{code, message, details}`:
 
 ```text
 validation_error: Entrada inválida
 [{"path":"patch.priority","code":"invalid_value","message":"Invalid option: ..."}]
 ```
 
-`crm_update_lead` com `patch` vazio não grava nada e devolve o lead atual.
+`crm_update_lead` with an empty `patch` writes nothing and returns the current lead.
 
-### Erro `internal_error: Configuração inválida no banco: <chave>`
+### Error `internal_error: Configuração inválida no banco: <chave>`
 
-Um valor de `settings` guardado no banco não passa no schema atual da chave: quase sempre é uma migration pendente (por exemplo a `0005`, que renomeou `ticketPoints` de `alto/medio/baixo` para `high/medium/low`). O deploy de Production normalmente aplica as migrations, então a causa costuma ser um deploy pulado (`SKIP_DB_MIGRATIONS`), uma migration manual (`-- lacus:manual`, como a `0005`) ou um build que falhou: olhe o log do build na Vercel. Para confirmar, rode `bun run db:status` com `DATABASE_URL_UNPOOLED` do Neon; se houver pendentes, aplique-as como em `docs/DEPLOY.md` (passo 4). Para conferir, `select value from settings where key = '<chave>';`.
+A `settings` value stored in the database does not pass the key's current schema: it is almost always a pending migration (for example `0005`, which renamed `ticketPoints` from `alto/medio/baixo` to `high/medium/low`). The Production deploy normally applies migrations, so the cause is usually a skipped deploy (`SKIP_DB_MIGRATIONS`), a manual migration (`-- lacus:manual`, like `0005`) or a failed build: check the build log on Vercel. To confirm, run `bun run db:status` with the Neon `DATABASE_URL_UNPOOLED`; if any are pending, apply them as in `docs/DEPLOY.md` (step 4). To inspect the value, `select value from settings where key = '<chave>';`.
 
 ### REST (`/api/v1`)
 
-Referência gerada dos schemas: `GET https://lacuscrm.juliolmuller.com/api/v1/openapi.json`. Erros: `{"error": {"code", "message", "details?"}}`, com `details` no formato acima (`[{path, code, message}]`) em `validation_error`.
+Reference generated from the schemas: `GET https://lacuscrm.juliolmuller.com/api/v1/openapi.json`. Errors: `{"error": {"code", "message", "details?"}}`, with `details` in the format above (`[{path, code, message}]`) on `validation_error`.
 
 ```bash
 H="Authorization: Bearer $LACUS_CRM_TOKEN"; B=https://lacuscrm.juliolmuller.com/api/v1
@@ -116,6 +116,6 @@ curl -H "$H" -X POST https://lacuscrm.juliolmuller.com/api/jobs/followups -H 'X-
 curl -H "$H" -X POST https://lacuscrm.juliolmuller.com/api/jobs/resume-deals -H 'X-Run-Id: manual-2'  # retoma negociações adiadas; o X-Run-Id é único entre os jobs
 ```
 
-### Conectores OAuth (claude.ai)
+### OAuth connectors (claude.ai)
 
-O claude.ai usa OAuth (Client ID Metadata Document, sem registro dinâmico): o login é o da Vercel, a tela `/consent` pede os escopos e o acesso aparece em **Configurações > Conectores autorizados**, onde dá para revogar (o acesso já emitido expira em até 15 minutos). Passo a passo em `docs/ROTINA.md`.
+claude.ai uses OAuth (Client ID Metadata Document, no dynamic registration): the login is the Vercel one, the `/consent` screen asks for the scopes and the access shows up under **Configurações > Conectores autorizados** (Settings > Authorized connectors), where it can be revoked (access already issued expires within 15 minutes). Step by step in `docs/ROTINA.md`.
