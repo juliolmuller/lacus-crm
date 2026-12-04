@@ -63,7 +63,7 @@ describe('applyStageLeadStatusAction', () => {
     applyStageLeadStatus.mockResolvedValue(change);
   });
 
-  it('rejeita dados inválidos sem gravar nada', async () => {
+  it('rejects invalid data without writing anything', async () => {
     const r = await applyStageLeadStatusAction({ dealId: 'x', stageId: 1 });
 
     expect(r).toEqual({ ok: false, error: 'Dados inválidos' });
@@ -71,12 +71,12 @@ describe('applyStageLeadStatusAction', () => {
     expect(rememberStageLeadStatusMode).not.toHaveBeenCalled();
   });
 
-  it('checa o dono antes de tudo', async () => {
+  it('checks the owner before anything else', async () => {
     requireOwner.mockRejectedValue(new Error('unauthorized'));
     await expect(applyStageLeadStatusAction({})).rejects.toThrow('unauthorized');
   });
 
-  it('aplica e grava o modo na mesma transação', async () => {
+  it('applies and records the mode in the same transaction', async () => {
     const r = await applyStageLeadStatusAction({
       dealId,
       stageId: 4,
@@ -88,7 +88,7 @@ describe('applyStageLeadStatusAction', () => {
     expect(rememberStageLeadStatusMode).toHaveBeenCalledWith(tx, true);
   });
 
-  it('só grava o modo quando não aplica', async () => {
+  it('only records the mode when it does not apply', async () => {
     const r = await applyStageLeadStatusAction({
       dealId,
       stageId: 4,

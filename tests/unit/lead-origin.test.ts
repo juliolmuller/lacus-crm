@@ -4,10 +4,10 @@ import { leadOrigin } from '@/lib/db/schema/enums';
 import { leadOrigins, originLabel } from '@/lib/leads/labels';
 
 describe('lead_origin', () => {
-  it('o enum do banco e a lista de chaves são idênticos, na mesma ordem', () => {
+  it('the database enum and the key list are identical, in the same order', () => {
     expect([...leadOrigin.enumValues]).toEqual([...leadOrigins]);
   });
-  it('toda chave tem rótulo pt-BR único', () => {
+  it('every key has a unique pt-BR label', () => {
     expect(Object.keys(originLabel)).toEqual([...leadOrigins]);
 
     const labels = Object.values(originLabel);

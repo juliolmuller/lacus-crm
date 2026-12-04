@@ -23,7 +23,7 @@ describe('normalizePhone', () => {
 });
 
 describe('normalizeName', () => {
-  it('tira acento, caixa e pontuação', () => {
+  it('strips accents, case and punctuation', () => {
     expect(normalizeName('  Lumiê  Odontologia — Sítio Cercado! ')).toBe(
       'lumie odontologia sitio cercado',
     );
@@ -43,15 +43,15 @@ describe('parseCityNeighborhood', () => {
       'PR - Curitiba - Alto Boqueirão',
     );
   });
-  it('sem bairro e com espaços ao redor da barra', () => {
+  it('without a neighborhood and with spaces around the slash', () => {
     expect(parseCityNeighborhood('Curitiba/PR')?.label).toBe('PR - Curitiba');
     expect(parseCityNeighborhood(' Jaraguá do Sul / sc ')?.label).toBe('SC - Jaraguá do Sul');
   });
-  it('aceita o próprio label', () => {
+  it('accepts the label itself', () => {
     expect(parseCityNeighborhood('PR - Curitiba - Xaxim')?.neighborhood).toBe('Xaxim');
     expect(parseCityNeighborhood('SC - Chapecó')?.neighborhood).toBeNull();
   });
-  it('inválido → null e ida e volta', () => {
+  it('invalid → null and round trip', () => {
     expect(parseCityNeighborhood('Curitiba')).toBeNull();
     expect(parseCityNeighborhood('')).toBeNull();
 

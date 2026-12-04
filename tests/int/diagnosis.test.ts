@@ -63,7 +63,7 @@ const stageKey = async (tx: Db, dealId: string): Promise<string> => {
 };
 
 describe('saveDiagnosis', () => {
-  it('grava os campos, registra a nota e move A diagnosticar para A abordar', () =>
+  it('saves the fields, records the note and moves "A diagnosticar" to "A abordar"', () =>
     inTx(async (tx) => {
       const [lead] = await world(tx);
       const deal = await createDeal(tx, { leadId: lead!.id, source: 'ui' });
@@ -99,7 +99,7 @@ describe('saveDiagnosis', () => {
       });
     }));
 
-  it('com advance falso, não move a negociação', () =>
+  it('with advance false, it does not move the deal', () =>
     inTx(async (tx) => {
       const [lead] = await world(tx);
       const deal = await createDeal(tx, { leadId: lead!.id, source: 'ui' });
@@ -124,7 +124,7 @@ describe('saveDiagnosis', () => {
       expect(await stageKey(tx, deal.id)).toBe('to_diagnose');
     }));
 
-  it('com advance e sem syncLeadStatus, move a negociação e deixa o status', () =>
+  it('with advance and without syncLeadStatus, it moves the deal and leaves the status', () =>
     inTx(async (tx) => {
       const [lead] = await world(tx);
       const deal = await createDeal(tx, { leadId: lead!.id, source: 'ui' });
@@ -146,7 +146,7 @@ describe('saveDiagnosis', () => {
       expect(await stageKey(tx, deal.id)).toBe('to_contact');
     }));
 
-  it('só move quem está em A diagnosticar e explica quando não move', () =>
+  it('only moves what is in "A diagnosticar" and explains when it does not move', () =>
     inTx(async (tx) => {
       const [a, b] = await world(tx, ['Lead A', 'Lead B']);
       const deal = await createDeal(tx, { leadId: a!.id, source: 'ui' });
@@ -184,8 +184,8 @@ describe('saveDiagnosis', () => {
     }));
 });
 
-describe('busca por prioridade e link da sessão', () => {
-  it('filtra e ordena pela menor prioridade', () =>
+describe('search by priority and session link', () => {
+  it('filters and sorts by the lowest priority', () =>
     inTx(async (tx) => {
       const [a, b, c] = await world(tx, ['Aaa', 'Bbb', 'Ccc']);
 

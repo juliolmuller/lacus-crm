@@ -15,8 +15,8 @@ const db = drizzle(pool, { schema }) as unknown as Db;
 afterAll(() => pool.end());
 
 /**
- * Cada teste roda numa transação revertida; os serviços abrem SAVEPOINTs dentro
- * dela.
+ * Each test runs in a rolled-back transaction; the services open SAVEPOINTs
+ * inside dela.
  */
 export async function inTx(fn: (tx: Db) => Promise<void>): Promise<void> {
   try {

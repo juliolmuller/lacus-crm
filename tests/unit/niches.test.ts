@@ -6,7 +6,7 @@ const header =
   '"Nicho","Ticket do serviço","Abertura a site novo","Por que costuma comprar","O que oferecer primeiro"';
 
 describe('parseNichesCsv', () => {
-  it('converte rótulos pt-BR (com acento) para os enums', () => {
+  it('converts pt-BR labels (with accents) to the enums', () => {
     const [n] = parseNichesCsv(`${header}\n"Clínicas","Médio","Média","porque, sim","oferta"`);
 
     expect(n).toMatchObject({
@@ -17,7 +17,7 @@ describe('parseNichesCsv', () => {
     });
   });
 
-  it('deixa ticket e abertura nulos quando a planilha não tem, e recusa valores desconhecidos', () => {
+  it('leaves ticket and opening null when the spreadsheet has none, and refuses unknown values', () => {
     expect(parseNichesCsv(`${header}\n"X","","","",""`)[0]).toMatchObject({
       ticket: null,
       openness: null,

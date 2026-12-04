@@ -13,7 +13,7 @@ const rect = (left: number, top: number, size = 32): Rect => ({
 const view = { width: 800, height: 600 };
 
 describe('placeMenu', () => {
-  it('abre abaixo, alinhado pela borda direita', () => {
+  it('opens below, aligned to the right edge', () => {
     expect(placeMenu(rect(400, 100), { width: 180, height: 200 }, view)).toEqual({
       left: 432 - 180,
       top: 136,
@@ -21,7 +21,7 @@ describe('placeMenu', () => {
     });
   });
 
-  it('vira para cima perto da borda inferior', () => {
+  it('flips upward near the bottom edge', () => {
     expect(placeMenu(rect(400, 560), { width: 180, height: 200 }, view)).toEqual({
       left: 252,
       top: 560 - 4 - 200,
@@ -29,7 +29,7 @@ describe('placeMenu', () => {
     });
   });
 
-  it('prende à direita em janela estreita', () => {
+  it('clamps to the right in a narrow window', () => {
     const r = placeMenu(rect(340, 100), { width: 200, height: 100 }, { width: 360, height: 640 });
 
     expect(r.left).toBe(360 - 8 - 200);
@@ -39,13 +39,13 @@ describe('placeMenu', () => {
     expect(placeMenu(rect(0, 100), { width: 200, height: 100 }, view).left).toBe(8);
   });
 
-  it('alinha pelo início com align start', () => {
+  it('aligns to the start with align start', () => {
     expect(
       placeMenu(rect(400, 100), { width: 180, height: 100 }, view, { align: 'start' }).left,
     ).toBe(400);
   });
 
-  it('limita a altura quando não cabe em nenhum lado', () => {
+  it('limits the height when it fits on neither side', () => {
     const r = placeMenu(rect(400, 250), { width: 180, height: 900 }, view);
 
     expect(r.maxHeight).toBeDefined();

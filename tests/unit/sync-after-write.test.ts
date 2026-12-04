@@ -28,7 +28,7 @@ describe('syncAfterWrite', () => {
     afterThrows = false;
   });
 
-  it('agenda o sync do Calendar depois de uma escrita', async () => {
+  it('schedules the Calendar sync after a write', async () => {
     syncAfterWrite(['write']);
     expect(queued).toHaveLength(1);
     await queued[0]!();
@@ -37,13 +37,13 @@ describe('syncAfterWrite', () => {
     });
   });
 
-  it('não agenda nada em operações só de leitura ou só de prospecção', () => {
+  it('schedules nothing on read-only or prospecting-only operations', () => {
     syncAfterWrite(['read']);
     syncAfterWrite(['prospecting']);
     expect(queued).toHaveLength(0);
   });
 
-  it('não derruba a ferramenta se `after` falhar', () => {
+  it('does not bring the tool down if `after` fails', () => {
     afterThrows = true;
     expect(() => syncAfterWrite(['write', 'prospecting'])).not.toThrow();
   });

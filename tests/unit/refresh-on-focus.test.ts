@@ -27,14 +27,14 @@ afterEach(() => {
 });
 
 describe('createRefreshGate', () => {
-  it('atualiza no sinal com a página visível e online', () => {
+  it('refreshes on the signal with the page visible and online', () => {
     const { gate, refresh } = setup();
 
     gate.signal();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('respeita o intervalo mínimo (5000 ms por padrão)', () => {
+  it('respects the minimum interval (5000 ms by default)', () => {
     const { clock, gate, refresh } = setup();
 
     gate.signal();
@@ -47,7 +47,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('respeita um intervalo personalizado', () => {
+  it('respects a custom interval', () => {
     const { clock, gate, refresh } = setup(1000);
 
     gate.signal();
@@ -57,7 +57,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('nunca sobrepõe: com um refresh em andamento, ignora até o settle', () => {
+  it('never overlaps: with a refresh in progress, it ignores until settle', () => {
     const { clock, gate, refresh } = setup();
 
     gate.signal();
@@ -69,7 +69,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('offline não atualiza; ao voltar, o próximo sinal atualiza', () => {
+  it('offline does not refresh; when back, the next signal refreshes', () => {
     const { flags, gate, refresh } = setup();
 
     flags.online = false;
@@ -80,7 +80,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('ocupado adia e roda uma vez ao liberar, mesmo dentro do intervalo', () => {
+  it('busy defers and runs once on release, even within the interval', () => {
     const { gate, refresh } = setup();
 
     gate.signal();
@@ -95,7 +95,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('liberar sem nada pendente não atualiza', () => {
+  it('releasing with nothing pending does not refresh', () => {
     const { gate, refresh } = setup();
 
     gate.setBusy(true);
@@ -103,7 +103,7 @@ describe('createRefreshGate', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('liberado oculto ou offline não atualiza; o próximo sinal atualiza', () => {
+  it('released hidden or offline does not refresh; the next signal refreshes', () => {
     const { flags, gate, refresh } = setup();
 
     gate.setBusy(true);
@@ -116,7 +116,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('pendente com refresh em andamento roda no settle', () => {
+  it('pending with a refresh in progress runs on settle', () => {
     const { gate, refresh } = setup();
 
     gate.signal();
@@ -128,7 +128,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('refresh que lança é silencioso e não trava o gate', () => {
+  it('a refresh that throws is silent and does not lock the gate', () => {
     const { clock, gate, refresh } = setup();
 
     refresh.mockImplementationOnce(() => {
@@ -140,7 +140,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('a trava se solta sozinha depois de 30 s', () => {
+  it('the lock releases itself after 30 s', () => {
     vi.useFakeTimers();
 
     const { clock, gate, refresh } = setup();
@@ -155,7 +155,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('a trava de segurança roda o refresh adiado que estava esperando', () => {
+  it('the safety lock runs the deferred refresh that was waiting', () => {
     vi.useFakeTimers();
 
     const { gate, refresh } = setup();
@@ -169,7 +169,7 @@ describe('createRefreshGate', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('settle sem refresh em andamento nem pendente não atualiza', () => {
+  it('settle with no refresh in progress nor pending does not refresh', () => {
     const { gate, refresh } = setup();
 
     gate.settle();
@@ -178,7 +178,7 @@ describe('createRefreshGate', () => {
 });
 
 describe('bindRefreshSignals', () => {
-  it('focus e visibilitychange juntos atualizam uma vez', () => {
+  it('focus and visibilitychange together refresh once', () => {
     const { gate, refresh } = setup();
     const win = new EventTarget();
     const doc = new EventTarget();
@@ -189,7 +189,7 @@ describe('bindRefreshSignals', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('cada sinal sozinho dispara', () => {
+  it('each signal alone fires', () => {
     for (const kind of ['focus', 'visibilitychange'] as const) {
       const { gate, refresh } = setup();
       const win = new EventTarget();
@@ -201,7 +201,7 @@ describe('bindRefreshSignals', () => {
     }
   });
 
-  it('visibilitychange com a página oculta não faz nada', () => {
+  it('visibilitychange with the page hidden does nothing', () => {
     const { flags, gate, refresh } = setup();
     const doc = new EventTarget();
 
@@ -211,7 +211,7 @@ describe('bindRefreshSignals', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('desligar para de escutar', () => {
+  it('turning off stops listening', () => {
     const { gate, refresh } = setup();
     const win = new EventTarget();
     const unbind = bindRefreshSignals(gate, win, new EventTarget());

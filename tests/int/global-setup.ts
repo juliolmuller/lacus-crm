@@ -4,9 +4,9 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 
 /**
- * Os testes de integração rodam num banco próprio (`<nome>_test`), criado e
- * migrado aqui. Assim a base de desenvolvimento, com os dados reais importados,
- * nunca é tocada.
+ * Integration tests run in their own database (`<name>_test`), created and
+ * migrated here. That way the development database, with the real imported
+ * data, is never touched.
  */
 export default async function setup(): Promise<void> {
   config({ path: '.env.local', quiet: true });
@@ -27,7 +27,7 @@ export default async function setup(): Promise<void> {
 
   await admin.end();
   url.pathname = `/${name}`;
-  process.env.DATABASE_URL = url.toString(); // os workers herdam
+  process.env.DATABASE_URL = url.toString(); // the workers inherit it
 
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 

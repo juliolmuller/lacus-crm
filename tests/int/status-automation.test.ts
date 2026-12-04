@@ -74,8 +74,8 @@ const msg = (leadId: string, direction: 'inbound' | 'outbound') =>
 const history = (tx: Db, dealId: string) =>
   tx.select().from(dealStageHistory).where(eq(dealStageHistory.dealId, dealId));
 
-describe('logInteraction com efeitos escolhidos', () => {
-  it('sem a opção aplica tudo e applied = proposed', async () => {
+describe('logInteraction with chosen effects', () => {
+  it('without the option it applies everything and applied = proposed', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead, deal } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -89,7 +89,7 @@ describe('logInteraction com efeitos escolhidos', () => {
     });
   });
 
-  it('outbound com tudo desligado: só interação, último contato e canal', async () => {
+  it('outbound with everything off: only interaction, last contact and channel', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead, deal } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -109,7 +109,7 @@ describe('logInteraction com efeitos escolhidos', () => {
     });
   });
 
-  it('inbound com tudo desligado: nada se move', async () => {
+  it('inbound with everything off: nothing moves', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead, deal } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -124,7 +124,7 @@ describe('logInteraction com efeitos escolhidos', () => {
     });
   });
 
-  it('só mover a negociação não aplica o status da etapa', async () => {
+  it('moving the deal only does not apply the stage status', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead, deal } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -140,7 +140,7 @@ describe('logInteraction com efeitos escolhidos', () => {
     });
   });
 
-  it('só o status: muda o lead e deixa a negociação onde está', async () => {
+  it('status only: changes the lead and leaves the deal where it is', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead, deal } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -155,7 +155,7 @@ describe('logInteraction com efeitos escolhidos', () => {
     });
   });
 
-  it('concluir lembrete repassa os efeitos à interação registrada', async () => {
+  it('completing a reminder passes the effects on to the logged interaction', async () => {
     for (const [on, status, key] of [
       [false, 'to_contact', 'to_diagnose'],
       [true, 'contacted', 'contacted'],
@@ -175,7 +175,7 @@ describe('logInteraction com efeitos escolhidos', () => {
       });
   });
 
-  it('opt_out segue valendo com os efeitos desligados', async () => {
+  it('opt_out still applies with the effects off', async () => {
     await inTx(async (tx) => {
       const { leadId, lead } = await world(tx);
 
@@ -190,8 +190,8 @@ describe('logInteraction com efeitos escolhidos', () => {
   });
 });
 
-describe('moveDeal com syncLeadStatus', () => {
-  it('false: muda a etapa, não o status; propõe e não aplica', async () => {
+describe('moveDeal with syncLeadStatus', () => {
+  it('false: changes the stage, not the status; proposes and does not apply', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -208,7 +208,7 @@ describe('moveDeal com syncLeadStatus', () => {
     });
   });
 
-  it('sem a opção sincroniza como antes', async () => {
+  it('without the option it syncs as before', async () => {
     await inTx(async (tx) => {
       const { leadId, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -219,7 +219,7 @@ describe('moveDeal com syncLeadStatus', () => {
     });
   });
 
-  it('reabrir uma negociação encerrada força o status mesmo com false', async () => {
+  it('reopening a closed deal forces the status even with false', async () => {
     for (const close of ['won', 'lost'] as const)
       await inTx(async (tx) => {
         const { leadId, stage, lead } = await world(tx);
@@ -238,8 +238,8 @@ describe('moveDeal com syncLeadStatus', () => {
   });
 });
 
-describe('configuração status_automation', () => {
-  it('sem linha no banco usa os padrões', async () => {
+describe('status_automation configuration', () => {
+  it('without a row in the database it uses the defaults', async () => {
     await inTx(async (tx) => {
       expect(await interactionEffectsFor(tx, 'outbound')).toEqual({
         advanceDeal: false,
@@ -253,7 +253,7 @@ describe('configuração status_automation', () => {
     });
   });
 
-  it('só "auto" aplica; interna nunca', async () => {
+  it('only "auto" applies; internal never', async () => {
     await inTx(async (tx) => {
       await saveSetting(tx, 'status_automation', {
         interactionOutbound: 'auto',
@@ -277,7 +277,7 @@ describe('configuração status_automation', () => {
     });
   });
 
-  it('de ponta a ponta: o modo decide o que a interação faz', async () => {
+  it('end to end: the mode decides what the interaction does', async () => {
     for (const [mode, applied] of [
       ['auto', true],
       ['ask', false],
@@ -327,8 +327,8 @@ const setMode = (tx: Db, o: Mode, i: Mode) =>
     stageLeadStatus: 'auto',
   });
 
-describe('confirmação dos efeitos (modo ask)', () => {
-  it('interactionPrompt lista a etapa e o status que mudariam', async () => {
+describe('effects confirmation (ask mode)', () => {
+  it('interactionPrompt lists the stage and the status that would change', async () => {
     await inTx(async (tx) => {
       const { leadId, stage } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -348,7 +348,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
     });
   });
 
-  it('interactionPrompt é null sem mudança ou fora do modo ask', async () => {
+  it('interactionPrompt is null without a change or outside ask mode', async () => {
     await inTx(async (tx) => {
       const { leadId, stage } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
@@ -373,7 +373,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
     });
   });
 
-  it('a decisão vale mais que o modo configurado', async () => {
+  it('the decision outweighs the configured mode', async () => {
     await inTx(async (tx) => {
       await setMode(tx, 'off', 'auto');
 
@@ -392,7 +392,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
     });
   });
 
-  it('rememberInteractionMode muda só a chave da direção', async () => {
+  it('rememberInteractionMode changes only the direction key', async () => {
     await inTx(async (tx) => {
       await setMode(tx, 'ask', 'ask');
       await rememberInteractionMode(tx, 'inbound', true);
@@ -411,7 +411,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
     });
   });
 
-  it('rememberStageLeadStatusMode muda só stageLeadStatus', async () => {
+  it('rememberStageLeadStatusMode changes only stageLeadStatus', async () => {
     await inTx(async (tx) => {
       await setMode(tx, 'ask', 'ask');
       await rememberStageLeadStatusMode(tx, true);
@@ -442,7 +442,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
       return { ...w, d };
     };
 
-    it('aplica o status da etapa atual', async () => {
+    it('applies the status of the current stage', async () => {
       await inTx(async (tx) => {
         const { stage, lead, d } = await setup(tx);
 
@@ -453,7 +453,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
       });
     });
 
-    it('não volta o status (só para frente)', async () => {
+    it('does not move the status back (forward only)', async () => {
       await inTx(async (tx) => {
         const { stage, lead, d, leadId } = await setup(tx);
 
@@ -466,7 +466,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
       });
     });
 
-    it('ignora quando a negociação já mudou de etapa', async () => {
+    it('ignores it when the deal already changed stage', async () => {
       await inTx(async (tx) => {
         const { stage, lead, d } = await setup(tx);
 
@@ -477,7 +477,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
       });
     });
 
-    it('ignora negociação encerrada', async () => {
+    it('ignores a closed deal', async () => {
       await inTx(async (tx) => {
         const { stage, d } = await setup(tx);
 
@@ -490,7 +490,7 @@ describe('confirmação dos efeitos (modo ask)', () => {
     });
   });
 
-  it('previewInteraction não grava nada', async () => {
+  it('previewInteraction writes nothing', async () => {
     await inTx(async (tx) => {
       const { leadId } = await world(tx);
 

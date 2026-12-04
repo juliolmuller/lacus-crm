@@ -16,8 +16,8 @@ import { greeting, renderTemplate } from '@/lib/followups/templates';
 import { isInvalidGrant } from '@/lib/google/calendar-api';
 import { buildEvent } from '@/lib/google/event';
 
-describe('dias úteis', () => {
-  it('Páscoa e feriados móveis de 2026 e 2027', () => {
+describe('business days', () => {
+  it('Easter and movable holidays of 2026 and 2027', () => {
     expect(easterSunday(2026)).toBe('2026-04-05');
     expect(easterSunday(2027)).toBe('2027-03-28');
 
@@ -29,34 +29,34 @@ describe('dias úteis', () => {
       expect(h27.has(d), d).toBe(true);
   });
 
-  it('feriados fixos, Curitiba (8/set) e extras do calendário', () => {
-    expect(isBusinessDay('2026-09-08')).toBe(false); // terça, Curitiba
-    expect(isBusinessDay('2026-09-07')).toBe(false); // segunda, Independência
-    expect(isBusinessDay('2026-11-20')).toBe(false); // sexta, Consciência Negra
+  it('fixed holidays, Curitiba (8/Sep) and calendar extras', () => {
+    expect(isBusinessDay('2026-09-08')).toBe(false); // Tuesday, Curitiba
+    expect(isBusinessDay('2026-09-07')).toBe(false); // Monday, Independence
+    expect(isBusinessDay('2026-11-20')).toBe(false); // Friday, Black Consciousness Day
     expect(isBusinessDay('2026-12-24')).toBe(true);
 
     const cal = { extraHolidays: [{ date: '2026-12-24', name: 'Recesso' }] };
 
     expect(isBusinessDay('2026-12-24', cal)).toBe(false);
-    expect(isBusinessDay('2027-12-24', cal)).toBe(true); // extra de outro ano não vale
+    expect(isBusinessDay('2027-12-24', cal)).toBe(true); // an extra from another year does not count
   });
 
-  it('pula fim de semana e feriado; zero e negativos', () => {
-    expect(addBusinessDays('2026-11-13', 2)).toBe('2026-11-17'); // sex + 2 (15/11 é domingo)
+  it('skips weekends and holidays; zero and negatives', () => {
+    expect(addBusinessDays('2026-11-13', 2)).toBe('2026-11-17'); // Fri + 2 (15/11 is a Sunday)
     expect(addBusinessDays('2026-11-16', 5)).toBe('2026-11-24'); // 20/11 pulado
     expect(addBusinessDays('2026-04-02', 1)).toBe('2026-04-06'); // quinta + 1 pula Sexta Santa
     expect(addBusinessDays('2026-02-13', 1)).toBe('2026-02-18'); // Carnaval
     expect(addBusinessDays('2026-11-16', 0)).toBe('2026-11-16');
-    expect(addBusinessDays('2026-11-23', -1)).toBe('2026-11-19'); // volta pulando 20/11
+    expect(addBusinessDays('2026-11-23', -1)).toBe('2026-11-19'); // goes back skipping 20/11
     expect(addBusinessDays('2026-05-29', 1)).toBe('2026-06-01');
     expect(addBusinessDays('2027-05-26', 1)).toBe('2027-05-28'); // Corpus Christi 2027
   });
 
-  it('dias úteis entre datas', () => {
+  it('business days between dates', () => {
     expect(businessDaysBetween('2026-11-16', '2026-11-24')).toBe(5);
   });
 
-  it('data e hora em São Paulo', () => {
+  it('date and time in São Paulo', () => {
     expect(spDateTime('2026-11-19', '09:30').toISOString()).toBe('2026-11-19T12:30:00.000Z');
     expect(spYmd(new Date('2026-11-19T02:00:00Z'))).toBe('2026-11-18');
   });
@@ -94,8 +94,8 @@ const logged = (over: object = {}) =>
     ...over,
   }) as const;
 
-describe('motor de regras (planejamento)', () => {
-  it('proposta cria 3 lembretes nos dias úteis certos, com feriado no meio', () => {
+describe('rules engine (planning)', () => {
+  it('a proposal creates 3 reminders on the right business days, with a holiday in the middle', () => {
     const plan = planFollowups({
       event: logged(),
       rules: [firstContact, proposal],
@@ -116,7 +116,7 @@ describe('motor de regras (planejamento)', () => {
     ]);
   });
 
-  it('sem resposta só vale com lead em Abordado, tipo de contato e resultado neutro', () => {
+  it('no response only applies with a lead in Approached, contact type and neutral outcome', () => {
     const plan = (over: object): number =>
       planFollowups({
         event: logged({ type: 'whatsapp', leadStatus: 'contacted', ...over }),
@@ -133,10 +133,10 @@ describe('motor de regras (planejamento)', () => {
     expect(plan({ direction: 'inbound' })).toBe(0);
   });
 
-  it('inbound cancela os abertos das regras com cancel_on; etapa deixada só no mesmo deal', () => {
+  it('inbound cancels the open ones of rules with cancel_on; stage left only on the same deal', () => {
     const open = [
       { id: 'a', ruleId: 1, dealId: 'd1' },
-      { id: 'b', ruleId: 3, dealId: 'd1' }, // regra sem cancel_on
+      { id: 'b', ruleId: 3, dealId: 'd1' }, // rule without cancel_on
     ];
     const rules = [firstContact, rule({ id: 3, trigger: 'deal_created', cancelOn: {} })];
     const inbound = planFollowups({
@@ -160,7 +160,7 @@ describe('motor de regras (planejamento)', () => {
     expect(moved('d2')).toEqual([]);
   });
 
-  it('interação com lembrete aberto não cria nada; sem abertos cria a cadência inteira', () => {
+  it('an interaction with an open reminder creates nothing; with none open it creates the whole cadence', () => {
     type Open = Array<{ dealId: null | string; id: string; ruleId: null | number }>;
 
     const run = (open: Open, replay?: boolean) =>
@@ -175,9 +175,9 @@ describe('motor de regras (planejamento)', () => {
     const blockers: Open = [
       { id: 'm', ruleId: null, dealId: null }, // manual
       { id: 'mcp', ruleId: null, dealId: null }, // MCP
-      { id: 'p', ruleId: 2, dealId: 'd1' }, // mesma regra
+      { id: 'p', ruleId: 2, dealId: 'd1' }, // same rule
       { id: 'f', ruleId: 1, dealId: 'd1' }, // outra regra
-      { id: 's', ruleId: null, dealId: 'd1' }, // negociação parada
+      { id: 's', ruleId: null, dealId: 'd1' }, // stalled deal
     ];
 
     for (const o of blockers) expect(run([o]), o.id).toEqual({ create: [], cancel: [] });
@@ -187,7 +187,7 @@ describe('motor de regras (planejamento)', () => {
     expect(run([], true).create).toHaveLength(3);
   });
 
-  it('inbound cancela pelo cancel_on e então cria se não sobrar nada aberto', () => {
+  it('inbound cancels by cancel_on and then creates if nothing is left open', () => {
     const later = rule({
       id: 5,
       interactionOutcome: 'asked_later',
@@ -216,7 +216,7 @@ describe('motor de regras (planejamento)', () => {
     expect(withManual.create).toHaveLength(0);
   });
 
-  it('eventos de negociação não mudam: abertos não bloqueiam e a mesma regra é substituída', () => {
+  it('deal events do not change: open ones do not block and the same rule is replaced', () => {
     const stage = rule({ id: 6, trigger: 'deal_stage_entered', cancelOn: {} });
     const plan = planFollowups({
       event: { kind: 'deal_stage_entered', anchor: 'h2', dealId: 'd1', stageId: 3, at },
@@ -233,7 +233,7 @@ describe('motor de regras (planejamento)', () => {
     expect(plan.cancel).toEqual(['same']);
   });
 
-  it('dedupe: chaves existentes não recriam; lembrete aberto bloqueia, com ou sem replay', () => {
+  it('dedupe: existing keys do not recreate; an open reminder blocks, with or without replay', () => {
     const base = { event: logged(), rules: [proposal], calendar };
     const keys = new Set(['rule:2:step:0:anchor:i1', 'rule:2:step:1:anchor:i1']);
     const p = planFollowups({ ...base, open: [], existingKeys: keys });
@@ -256,7 +256,7 @@ describe('motor de regras (planejamento)', () => {
     expect(planFollowups({ ...base, open, existingKeys: all }).cancel).toEqual([]);
   });
 
-  it('reunião marcada usa a data informada menos 1 dia útil; retomar aceita offset editável', () => {
+  it('a scheduled meeting uses the given date minus 1 business day; resume accepts an editable offset', () => {
     const meeting = rule({
       id: 4,
       interactionOutcome: 'meeting_set',
@@ -292,7 +292,7 @@ describe('motor de regras (planejamento)', () => {
     expect(r.create[0]!.dueAt.toISOString()).toBe('2026-11-19T12:30:00.000Z');
   });
 
-  it('gatilhos de etapa respeitam stage_id', () => {
+  it('stage triggers respect stage_id', () => {
     const won = rule({
       id: 6,
       trigger: 'deal_stage_entered',
@@ -310,15 +310,15 @@ describe('motor de regras (planejamento)', () => {
   });
 });
 
-describe('modelos de mensagem', () => {
-  it('saudacao pela hora de São Paulo', () => {
+describe('message templates', () => {
+  it('greeting by the São Paulo hour', () => {
     expect(greeting(new Date('2026-11-19T12:00:00Z'))).toBe('Bom dia'); // 09h
     expect(greeting(new Date('2026-11-19T15:00:00Z'))).toBe('Boa tarde'); // 12h
     expect(greeting(new Date('2026-11-19T21:00:00Z'))).toBe('Boa noite'); // 18h
     expect(greeting(new Date('2026-11-19T02:00:00Z'))).toBe('Boa noite');
   });
 
-  it('substitui variáveis, avisa as ausentes e bloqueia com {{', () => {
+  it('replaces variables, warns about missing ones and blocks with {{', () => {
     const now = new Date('2026-11-19T12:00:00Z');
     const ok = renderTemplate('{{saudacao}}, {{ nome_negocio }}!', { nome_negocio: 'Café' }, now);
 
@@ -339,21 +339,21 @@ describe('modelos de mensagem', () => {
 describe('cifra AES-256-GCM', () => {
   const keys = { v1: 'a'.repeat(32), v2: 'b'.repeat(32) };
 
-  it('ida e volta com prefixo de versão', () => {
+  it('round trip with a version prefix', () => {
     const blob = encrypt('refresh-token', keys);
 
     expect(blob.startsWith('v1.')).toBe(true);
     expect(blob).not.toContain('refresh-token');
     expect(decrypt(blob, keys)).toBe('refresh-token');
-    expect(encrypt('x', keys) === encrypt('x', keys)).toBe(false); // IV aleatório
+    expect(encrypt('x', keys) === encrypt('x', keys)).toBe(false); // random IV
   });
-  it('rotação: lê a versão antiga e cifra com a nova', () => {
+  it('rotation: reads the old version and encrypts with the new one', () => {
     const old = encrypt('tok', keys, 'v1');
 
     expect(encrypt('tok', keys, 'v2').startsWith('v2.')).toBe(true);
     expect(decrypt(old, keys)).toBe('tok');
   });
-  it('rejeita adulteração, chave errada e formato inválido', () => {
+  it('rejects tampering, a wrong key and an invalid format', () => {
     const blob = encrypt('tok', keys);
     const parts = blob.split('.');
 
@@ -364,21 +364,21 @@ describe('cifra AES-256-GCM', () => {
   });
 });
 
-describe('adiar, backoff e evento do Calendar', () => {
-  const now = new Date('2026-11-19T20:00:00Z'); // quinta, 17h em São Paulo
+describe('postpone, backoff and Calendar event', () => {
+  const now = new Date('2026-11-19T20:00:00Z'); // Thursday, 17:00 in São Paulo
 
-  it('presets de adiamento', () => {
+  it('postpone presets', () => {
     expect(snoozeDue('1h', now).toISOString()).toBe('2026-11-19T21:00:00.000Z');
     expect(snoozeDue('tomorrow', now).toISOString()).toBe('2026-11-20T12:30:00.000Z');
-    // quinta + 2 dias úteis: sexta 20/11 é feriado, então terça 24/11
+    // Thursday + 2 business days: Friday 20/11 is a holiday, so Tuesday 24/11
     expect(snoozeDue('plus2bd', now).toISOString()).toBe('2026-11-24T12:30:00.000Z');
   });
 
-  it('backoff de 1, 5 e 30 min; depois só o job', () => {
+  it('backoff of 1, 5 and 30 min; after that only the job', () => {
     expect([1, 2, 3, 4, 9].map(backoffMinutes)).toEqual([1, 5, 30, null, null]);
   });
 
-  it('evento: título, descrição, horário, avisos e propriedades privadas', () => {
+  it('event: title, description, time, reminders and private properties', () => {
     const e = buildEvent(
       {
         id: 'r1',

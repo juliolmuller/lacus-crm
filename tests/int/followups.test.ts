@@ -145,10 +145,10 @@ async function world(tx: Db) {
   return { lead: lead!, rems };
 }
 
-const MON = new Date('2026-11-16T15:00:00Z'); // segunda 12h em São Paulo
+const MON = new Date('2026-11-16T15:00:00Z'); // Monday 12:00 in São Paulo
 
-describe('motor de regras + lembretes', () => {
-  it('interação Proposta cria 3 lembretes nos dias úteis certos (com feriado no meio)', () =>
+describe('rules engine + reminders', () => {
+  it('a Proposta interaction creates 3 reminders on the right business days (with a holiday in the middle)', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -168,7 +168,7 @@ describe('motor de regras + lembretes', () => {
 
       expect(rs.map((r) => r.dueAt.toISOString())).toEqual([
         '2026-11-18T13:00:00.000Z',
-        '2026-11-24T13:00:00.000Z', // 20/11 (Consciência Negra) pulado
+        '2026-11-24T13:00:00.000Z', // 20/11 (Black Consciousness Day) skipped
         '2026-12-01T13:00:00.000Z',
       ]);
       expect(rs.every((r) => r.source === 'rule' && r.syncStatus === 'pending' && r.dealId)).toBe(
@@ -176,7 +176,7 @@ describe('motor de regras + lembretes', () => {
       );
     }));
 
-  it('inbound cancela os pendentes; mudar de etapa também', () =>
+  it('inbound cancels the pending ones; changing stage too', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -199,7 +199,7 @@ describe('motor de regras + lembretes', () => {
 
       expect(after.every((r) => r.status === 'canceled' && r.syncStatus === 'pending')).toBe(true);
 
-      // etapa deixada: proposta num deal; mover o deal cancela
+      // stage left: proposal on a deal; moving the deal cancels
       const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
 
       await logInteraction(tx, {
@@ -217,7 +217,7 @@ describe('motor de regras + lembretes', () => {
       expect((await rems()).filter((r) => r.status === 'open')).toHaveLength(0);
     }));
 
-  it('reaplicar a regra não duplica (nem com replay, nem repetindo o evento)', () =>
+  it('reapplying the rule does not duplicate (neither with replay nor repeating the event)', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const { interaction } = await logInteraction(tx, {
@@ -239,7 +239,7 @@ describe('motor de regras + lembretes', () => {
       expect(await rems()).toHaveLength(3);
     }));
 
-  it('ganho cria o onboarding; lead "Não contatar" não recebe lembretes; importação não dispara regras', () =>
+  it('won creates the onboarding; a "Não contatar" lead gets no reminders; import does not trigger rules', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
@@ -261,7 +261,7 @@ describe('motor de regras + lembretes', () => {
       expect(only!.status).toBe('canceled');
     }));
 
-  it('CRUD: adiar, editar, concluir (sugere sem resposta no último passo), cancelar; todos marcam pending', () =>
+  it('CRUD: postpone, edit, complete (suggests no response on the last step), cancel; all mark pending', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -313,7 +313,7 @@ describe('motor de regras + lembretes', () => {
       expect(l.rows).toHaveLength(2);
     }));
 
-  it('concluir um passo registrando interação não reinicia a cadência', () =>
+  it('completing a step by logging an interaction does not restart the cadence', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -343,7 +343,7 @@ describe('motor de regras + lembretes', () => {
       expect(all.map((r) => r.status).sort()).toEqual(['done', 'open', 'open']);
     }));
 
-  it('duas interações seguidas criam a cadência uma vez', () =>
+  it('two interactions in a row create the cadence once', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const log = (occurredAt: Date) =>
@@ -365,7 +365,7 @@ describe('motor de regras + lembretes', () => {
       expect(all.every((r) => r.status === 'open')).toBe(true);
     }));
 
-  it('lembrete manual aberto bloqueia a cadência', () =>
+  it('an open manual reminder blocks the cadence', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -383,7 +383,7 @@ describe('motor de regras + lembretes', () => {
       expect(await rems()).toHaveLength(1);
     }));
 
-  it('inbound com Retomar: cancel_on primeiro, depois cria', () =>
+  it('inbound with Retomar: cancel_on first, then creates', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -410,7 +410,7 @@ describe('motor de regras + lembretes', () => {
       expect(all.filter((r) => r.status === 'open')).toHaveLength(1);
     }));
 
-  it('concluir o último lembrete aberto com interação cria a próxima cadência', () =>
+  it('completing the last open reminder with an interaction creates the next cadence', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const manual = await createReminder(tx, { leadId: lead.id, title: 'Manual', dueAt: MON });
@@ -428,7 +428,7 @@ describe('motor de regras + lembretes', () => {
       expect(all.find((r) => r.id === manual!.id)?.status).toBe('done');
     }));
 
-  it('lembrete manual de lead "Não contatar" vira erro de domínio', () =>
+  it('a manual reminder on a "Não contatar" lead becomes a domain error', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);
 
@@ -438,7 +438,7 @@ describe('motor de regras + lembretes', () => {
       ).rejects.toBeInstanceOf(ReminderError);
     }));
 
-  it('abas: atrasados, hoje e próximos', () =>
+  it('tabs: overdue, today and upcoming', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);
       const at = (h: number): Date => new Date(MON.getTime() + h * 3_600_000);
@@ -456,7 +456,7 @@ describe('motor de regras + lembretes', () => {
       expect((await listReminders(tx, 'today', MON)).counts).toEqual({ overdue: 1, today: 1 });
     }));
 
-  it('lista traz o link da sessão do Claude do lead (ou null)', () =>
+  it('list brings the lead Claude session link (or null)', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);
 
@@ -479,14 +479,14 @@ describe('motor de regras + lembretes', () => {
     }));
 });
 
-describe('job de follow-ups', () => {
+describe('follow-ups job', () => {
   const ctx = (g = fakeGoogle()): { appUrl: string; deps: GoogleDeps; keys: KeyRing } => ({
     deps: g.deps,
     keys,
     appUrl: 'http://localhost:3000',
   });
 
-  it('mesma execução duas vezes: a segunda não faz nada', () =>
+  it('same run twice: the second does nothing', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);
       const first = await runFollowupsJob(tx, ctx(), { executionId: 'run-1', now: MON });
@@ -500,11 +500,11 @@ describe('job de follow-ups', () => {
       expect(lead.id).toBeTruthy();
     }));
 
-  it('cria "Destravar negociação" uma vez por permanência na etapa (> 10 dias úteis, sem lembrete aberto)', () =>
+  it('creates "Destravar negociação" once per stay in the stage (> 10 business days, no open reminder)', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
-      const old = new Date('2026-10-30T15:00:00Z'); // 12 dias úteis antes de 17/11 (com feriados)
+      const old = new Date('2026-10-30T15:00:00Z'); // 12 business days before 17/11 (with holidays)
 
       await tx.update(deals).set({ stageEnteredAt: old }).where(eq(deals.id, deal.id));
 
@@ -513,11 +513,11 @@ describe('job de follow-ups', () => {
 
       expect(r1.duplicate === false && r1.stats.stalled).toBe(1);
       expect((await rems()).map((r) => r.title)).toEqual(['Destravar negociação']);
-      // concluir e rodar de novo: não recria (mesma permanência na etapa)
+      // complete and run again: does not recreate (same stay in the stage)
       await tx.update(reminders).set({ status: 'done' }).where(eq(reminders.leadId, lead.id));
       await runFollowupsJob(tx, ctx(), { executionId: 'b', now });
       expect(await rems()).toHaveLength(1);
-      // negociação recente não é "parada"
+      // a recent deal is not "stalled"
       await tx
         .update(deals)
         .set({ stageEnteredAt: new Date('2026-11-13T15:00:00Z') })
@@ -551,7 +551,7 @@ describe('job de follow-ups', () => {
       expect((await rems()).map((x) => x.title)).toEqual(['Retomar negociação']);
     }));
 
-  it('o job horário não limpa o adiamento (isso é do job diário resume-deals)', () =>
+  it('the hourly job does not clear the snooze (that is the daily resume-deals job)', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);
       const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
@@ -572,7 +572,7 @@ describe('job de follow-ups', () => {
       });
     }));
 
-  it('não cria "Destravar negociação" para negociação adiada', () =>
+  it('does not create "Destravar negociação" for a snoozed deal', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
@@ -596,7 +596,7 @@ describe('job de follow-ups', () => {
       expect(await rems()).toHaveLength(0);
     }));
 
-  it('cria "Destravar negociação" para adiada cuja data chegou e ainda não foi limpa', () =>
+  it('creates "Destravar negociação" for a snoozed deal whose date arrived and was not cleared yet', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
@@ -611,7 +611,7 @@ describe('job de follow-ups', () => {
         .where(eq(deals.id, deal.id));
       await tx.delete(reminders).where(eq(reminders.leadId, lead.id));
 
-      // 07:00 em São Paulo no dia da retomada; a rotina diária não limpou (atrasou)
+      // 07:00 in São Paulo on the resume day; the daily routine did not clear it (it was late)
       const r = await runFollowupsJob(tx, ctx(), {
         executionId: 'sd',
         now: new Date('2026-11-17T10:00:00Z'),
@@ -621,7 +621,7 @@ describe('job de follow-ups', () => {
       expect((await rems()).map((x) => x.title)).toEqual(['Destravar negociação']);
     }));
 
-  it('reaplica regras de eventos recentes sem duplicar', () =>
+  it('reapplies rules of recent events without duplicating', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const now = new Date();
@@ -632,14 +632,14 @@ describe('job de follow-ups', () => {
         direction: 'outbound',
         summary: 'P',
       });
-      await tx.delete(reminders).where(eq(reminders.leadId, lead.id)); // simula falha do motor
+      await tx.delete(reminders).where(eq(reminders.leadId, lead.id)); // simulates an engine failure
       await runFollowupsJob(tx, ctx(), { executionId: 'r1', now });
       expect(await rems()).toHaveLength(3);
       await runFollowupsJob(tx, ctx(), { executionId: 'r2', now });
       expect(await rems()).toHaveLength(3);
     }));
 
-  it('replay não cria com lembrete aberto', () =>
+  it('replay does not create with an open reminder', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
 
@@ -655,7 +655,7 @@ describe('job de follow-ups', () => {
     }));
 });
 
-describe('sincronização com o Google Calendar (mock)', () => {
+describe('Google Calendar sync (mock)', () => {
   const setup = async (tx: Db, g = fakeGoogle()) => {
     const { lead, rems } = await world(tx);
     const sc = { deps: g.deps, keys, appUrl: 'http://localhost:3000' };
@@ -671,7 +671,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
     return { lead, rems, g, sc };
   };
 
-  it('sem conexão os lembretes ficam disabled; ao conectar voltam para pending', () =>
+  it('without a connection the reminders stay disabled; on connect they go back to pending', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
       const g = fakeGoogle();
@@ -691,7 +691,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
       expect((await getConnection(tx))!.calendarId).toBe('cal-1');
     }));
 
-  it('evento aparece, muda e some (criar → editar → concluir)', () =>
+  it('event appears, changes and disappears (create → edit → complete)', () =>
     inTx(async (tx) => {
       const { lead, rems, g, sc } = await setup(tx);
       const r = await createReminder(tx, {
@@ -730,7 +730,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
       expect(row).toMatchObject({ syncStatus: 'synced', googleEventId: null });
     }));
 
-  it('evento apagado no Google (404) é recriado; cancelar um já apagado (410) não falha', () =>
+  it('an event deleted on Google (404) is recreated; cancelling an already deleted one (410) does not fail', () =>
     inTx(async (tx) => {
       const { lead, rems, g, sc } = await setup(tx);
       const r = await createReminder(tx, { leadId: lead.id, title: 'x', dueAt: MON });
@@ -746,7 +746,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
       expect((await rems())[0]).toMatchObject({ syncStatus: 'synced', googleEventId: null });
     }));
 
-  it('falha da API: error com attempts++ e backoff (1 min); o job tenta de novo', () =>
+  it('API failure: error with attempts++ and backoff (1 min); the job tries again', () =>
     inTx(async (tx) => {
       const { lead, rems, g, sc } = await setup(tx);
       const real = g.deps.fetch;
@@ -763,7 +763,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
 
       expect(row).toMatchObject({ syncStatus: 'error', syncAttempts: 1 });
       expect(row!.syncError).toContain('500');
-      // dentro do backoff, o after() não tenta
+      // within the backoff, after() does not try
       expect(await syncReminders(tx, sc, { mode: 'after', now })).toMatchObject({
         errors: 0,
         synced: 0,
@@ -774,11 +774,11 @@ describe('sincronização com o Google Calendar (mock)', () => {
       expect(row).toMatchObject({ syncStatus: 'synced', syncAttempts: 0 });
     }));
 
-  it('invalid_grant: conexão needs_reauth, lembretes continuam pending e o resumo avisa', () =>
+  it('invalid_grant: connection needs_reauth, reminders stay pending and the summary warns', () =>
     inTx(async (tx) => {
       const { lead, rems, sc } = await setup(tx, fakeGoogle({ failRefresh: true }));
 
-      // access token vencido força o refresh
+      // an expired access token forces the refresh
       await tx.update(googleConnections).set({
         accessTokenExpiresAt: new Date(Date.now() - 1000),
         accessTokenEnc: encrypt('old', keys),
@@ -788,7 +788,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
       expect((await getConnection(tx))!.status).toBe('needs_reauth');
       expect((await rems())[0]!.syncStatus).toBe('pending');
       expect(await syncOverview(tx)).toMatchObject({ status: 'needs_reauth', pending: 1 });
-      // enquanto precisa reconectar, nada é tentado
+      // while it needs to reconnect, nothing is attempted
       expect(await syncReminders(tx, sc)).toMatchObject({ skipped: 'needs_reauth' });
     }));
 
@@ -796,7 +796,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
     inTx(async (tx) => {
       const { lead, rems, g, sc } = await setup(tx);
       const r = await createReminder(tx, { leadId: lead.id, title: 'x', dueAt: MON });
-      // dois eventos já existem no Google para o mesmo lembrete, e o banco não conhece nenhum
+      // two events already exist on Google for the same reminder, and the database knows neither
       for (const id of ['old-1', 'old-2'])
         g.events.set(id, { id, extendedProperties: { private: { crmReminderId: r.id } } });
       const stats = await resyncAll(tx, sc);
@@ -807,7 +807,7 @@ describe('sincronização com o Google Calendar (mock)', () => {
       expect([...g.events.values()][0]!.summary).toBe('Follow-up: Lead 1 – x');
     }));
 
-  it('reconectar reaproveita o calendário guardado', () =>
+  it('reconnecting reuses the stored calendar', () =>
     inTx(async (tx) => {
       const { sc, g } = await setup(tx);
       const before = g.calls.filter((c) => c === 'POST /calendars').length;

@@ -7,8 +7,8 @@ import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * Migration 0007 (deal_snooze) num banco descartável: migra até a 0006, semeia
- * uma negociação, aplica a 0007, o rollback e a 0007 de novo.
+ * Migration 0007 (deal_snooze) on a throwaway database: migrates up to 0006,
+ * seeds a deal, applies 0007, the rollback and 0007 again.
  */
 const TAG = '0007_deal_snooze';
 const root = join(process.cwd(), 'drizzle');
@@ -93,7 +93,7 @@ afterAll(async () => {
 });
 
 describe('migration 0007_deal_snooze', () => {
-  it('adiciona as colunas e o CHECK, tem rollback e reaplica', async () => {
+  it('adds the columns and the CHECK, has a rollback and reapplies', async () => {
     const { rows: n } = await client().query<{ id: number }>(
       "insert into niches (name, ticket) values ('N', 'high') returning id",
     );

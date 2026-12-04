@@ -14,7 +14,7 @@ describe('withExplicitSslMode', () => {
     },
   );
 
-  it('mantém os outros parâmetros e a ordem', () => {
+  it('keeps the other parameters and the order', () => {
     expect(withExplicitSslMode(`${BASE}?sslmode=require&channel_binding=require`)).toBe(
       `${BASE}?sslmode=verify-full&channel_binding=require`,
     );
@@ -23,7 +23,7 @@ describe('withExplicitSslMode', () => {
     );
   });
 
-  it('troca todas as ocorrências', () => {
+  it('replaces all occurrences', () => {
     expect(withExplicitSslMode(`${BASE}?sslmode=require&sslmode=prefer`)).toBe(
       `${BASE}?sslmode=verify-full&sslmode=verify-full`,
     );
@@ -36,7 +36,7 @@ describe('withExplicitSslMode', () => {
     },
   );
 
-  it('não mexe em URL que opta por uselibpqcompat=true', () => {
+  it('does not touch a URL that opts into uselibpqcompat=true', () => {
     const compat = `${BASE}?uselibpqcompat=true&sslmode=require`;
 
     expect(withExplicitSslMode(compat)).toBe(compat);
@@ -48,18 +48,18 @@ describe('withExplicitSslMode', () => {
     );
   });
 
-  it('não mexe em URL sem query ou sem sslmode', () => {
+  it('does not touch a URL without a query or without sslmode', () => {
     const local = 'postgres://postgres:postgres@localhost:5432/lacus';
 
     expect(withExplicitSslMode(local)).toBe(local);
     expect(withExplicitSslMode(`${local}?application_name=x`)).toBe(`${local}?application_name=x`);
   });
 
-  it('não casa por substring', () => {
+  it('does not match by substring', () => {
     expect(withExplicitSslMode(`${BASE}?xsslmode=require`)).toBe(`${BASE}?xsslmode=require`);
   });
 
-  it('não altera a senha antes do ?', () => {
+  it('does not change the password before the ?', () => {
     const url = 'postgres://u:sslmode=require@h/db';
 
     expect(withExplicitSslMode(url)).toBe(url);
@@ -70,7 +70,7 @@ describe('withExplicitSslMode', () => {
     expect(withExplicitSslMode(input)).toBe(input);
   });
 
-  it('não registra nada no console', () => {
+  it('logs nothing to the console', () => {
     const spies = (['warn', 'info', 'error', 'log'] as const).map((m) =>
       vi.spyOn(console, m).mockImplementation(() => {}),
     );

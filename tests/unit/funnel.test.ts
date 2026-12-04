@@ -9,8 +9,8 @@ import {
 } from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
 
-describe('chaves fracionárias', () => {
-  it('gera chaves em ordem estrita entre vizinhos', () => {
+describe('fractional keys', () => {
+  it('generates keys in strict order between neighbors', () => {
     const a = keyBetween(null, null)!;
     const c = keyBetween(a, null)!;
     const b = keyBetween(a, c)!;
@@ -19,14 +19,14 @@ describe('chaves fracionárias', () => {
     expect(keyBetween(null, a)! < a).toBe(true);
   });
 
-  it('ordem inválida (iguais ou invertidas) devolve null para rebalancear', () => {
+  it('invalid order (equal or inverted) returns null to rebalance', () => {
     const a = keyBetween(null, null)!;
 
     expect(keyBetween(a, a)).toBeNull();
     expect(keyBetween('a5', 'a1')).toBeNull();
   });
 
-  it('inserir sempre no mesmo ponto engorda a chave até o limite; o rebalanceamento encurta e mantém a ordem', () => {
+  it('inserting always at the same point fattens the key up to the limit; rebalancing shortens it and keeps the order', () => {
     const first = keyBetween(null, null)!;
     let hi = keyBetween(first, null)!;
     let key = first;
@@ -44,20 +44,20 @@ describe('chaves fracionárias', () => {
   });
 });
 
-describe('sincronia etapa → status (D3, só para frente)', () => {
-  it('avança, mas nunca retrocede', () => {
+describe('stage → status sync (D3, forward only)', () => {
+  it('advances, but never goes back', () => {
     expect(syncedStatus('new', 'contacted')).toBe('contacted');
     expect(syncedStatus('contacted', 'to_contact')).toBeNull();
     expect(syncedStatus('replied', 'contacted')).toBeNull();
     expect(syncedStatus('no_response', 'replied')).toBe('replied');
     expect(syncedStatus('contacted', 'contacted')).toBeNull();
   });
-  it('lost, client e discarded sempre se aplicam', () => {
+  it('lost, client and discarded always apply', () => {
     expect(syncedStatus('new', 'client')).toBe('client');
     expect(syncedStatus('negotiating', 'lost')).toBe('lost');
     expect(syncedStatus('client', 'lost')).toBe('lost');
   });
-  it('lead perdido/descartado não é revivido por etapa aberta, salvo ao reabrir (force)', () => {
+  it('a lost/discarded lead is not revived by an open stage, except when reopening (force)', () => {
     expect(syncedStatus('lost', 'contacted')).toBeNull();
     expect(syncedStatus('lost', 'contacted', true)).toBe('contacted');
     expect(syncedStatus('new', null)).toBeNull();
@@ -74,7 +74,7 @@ describe('previewInteractionEffects', () => {
   const talking = stage(4, 4, 'replied');
   const deal = (stageId: number, sort: number) => ({ id: 'd1', stageId, sort });
 
-  it('outbound com a negociação em A abordar: move e leva o lead a Abordado', () => {
+  it('outbound with the deal at "A abordar": moves it and takes the lead to Approached', () => {
     expect(
       previewInteractionEffects({
         type: 'whatsapp',
@@ -89,7 +89,7 @@ describe('previewInteractionEffects', () => {
     });
   });
 
-  it('inbound com a negociação em Abordado: move e leva o lead a Respondeu', () => {
+  it('inbound with the deal at Approached: moves it and takes the lead to Responded', () => {
     expect(
       previewInteractionEffects({
         type: 'whatsapp',
@@ -104,7 +104,7 @@ describe('previewInteractionEffects', () => {
     });
   });
 
-  it('negociação já além do alvo: não move, mas propõe o status', () => {
+  it('deal already beyond the target: does not move, but proposes the status', () => {
     expect(
       previewInteractionEffects({
         type: 'whatsapp',
@@ -116,7 +116,7 @@ describe('previewInteractionEffects', () => {
     ).toEqual({ deal: null, leadStatus: { from: 'contacted', to: 'replied' } });
   });
 
-  it('sem negociação aberta: só o status', () => {
+  it('without an open deal: only the status', () => {
     expect(
       previewInteractionEffects({
         type: 'call',
@@ -128,7 +128,7 @@ describe('previewInteractionEffects', () => {
     ).toEqual({ deal: null, leadStatus: { from: 'new', to: 'contacted' } });
   });
 
-  it('nota, sistema e interna não têm efeitos', () => {
+  it('note, system and internal have no effects', () => {
     const base = { leadStatus: 'new', openDeal: deal(1, 1), target: contacted } as const;
 
     expect(previewInteractionEffects({ ...base, type: 'note', direction: 'outbound' })).toEqual(
@@ -142,7 +142,7 @@ describe('previewInteractionEffects', () => {
     );
   });
 
-  it('status igual ou à frente não muda; perdido e descartado não revivem', () => {
+  it('equal or further ahead status does not change; lost and discarded are not revived', () => {
     for (const s of ['replied', 'lost', 'discarded'] as const)
       expect(
         previewInteractionEffects({
@@ -157,7 +157,7 @@ describe('previewInteractionEffects', () => {
 });
 
 describe('interactionTarget', () => {
-  it('mapeia a direção para etapa e status (D3)', () => {
+  it('maps the direction to stage and status (D3)', () => {
     expect(interactionTarget('whatsapp', 'outbound')).toEqual({
       stageKey: 'contacted',
       status: 'contacted',

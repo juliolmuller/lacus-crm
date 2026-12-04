@@ -111,7 +111,7 @@ test('origin: choose on creation, filter the list and edit in the detail', async
   await expect(page.getByTestId('lead-row').filter({ hasText: 'Base ' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Filtros' }).click();
   await expect(page.getByLabel('Origem', { exact: true })).toHaveValue('referral');
-  await expect(page.getByLabel('Origem', { exact: true }).getByRole('option')).toHaveCount(9); // Todas + 8
+  await expect(page.getByLabel('Origem', { exact: true }).getByRole('option')).toHaveCount(9); // All + 8
 
   // edit in the detail, Dados tab
   await page

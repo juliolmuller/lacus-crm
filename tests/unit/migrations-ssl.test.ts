@@ -29,7 +29,7 @@ describe('checkMigrationStatus', () => {
     configs.length = 0;
   });
 
-  it('passa a URL pelo modo TLS explícito antes de conectar', async () => {
+  it('passes the URL through the explicit TLS mode before connecting', async () => {
     await checkMigrationStatus('postgres://u:secret@db.example.com/main?sslmode=require');
 
     expect(configs).toHaveLength(1);

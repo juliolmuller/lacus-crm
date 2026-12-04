@@ -21,7 +21,7 @@ const score = (l: Partial<ScoreLead>, ticket: 'high' | 'low' | 'medium' | null =
   computeScore({ ...base, ...l }, { ticket }, settings).score;
 
 describe('computeScore', () => {
-  it('lead fictício da SPEC 4.6 = 85', () => {
+  it('fictional lead from SPEC 4.6 = 85', () => {
     const r = computeScore(
       {
         websiteStatus: 'social_only',
@@ -48,17 +48,17 @@ describe('computeScore', () => {
     });
   });
 
-  it('limite da nota: 3,9 não pontua, 4,0 pontua', () => {
+  it('rating limit: 3.9 does not score, 4.0 does', () => {
     expect(score({ mapsRating: 3.9, mapsReviews: 50 })).toBe(0);
     expect(score({ mapsRating: '4.0', mapsReviews: 50 })).toBe(20);
   });
 
-  it('limite das avaliações: 19 não pontua, 20 pontua', () => {
+  it('review count limit: 19 does not score, 20 does', () => {
     expect(score({ mapsRating: 5, mapsReviews: 19 })).toBe(0);
     expect(score({ mapsRating: 5, mapsReviews: 20 })).toBe(20);
   });
 
-  it('cada critério isolado', () => {
+  it('each criterion in isolation', () => {
     expect(score({ websiteStatus: 'none' })).toBe(30);
     expect(score({ websiteStatus: 'bad' })).toBe(30);
     expect(score({ websiteStatus: 'unknown' })).toBe(0);
@@ -71,14 +71,14 @@ describe('computeScore', () => {
     expect(score({ strongLocalCompetition: true })).toBe(10);
   });
 
-  it('ticket: alto 15, médio 7,5 (arredonda para 8), baixo 0, sem nicho 0', () => {
+  it('ticket: high 15, medium 7.5 (rounds to 8), low 0, no niche 0', () => {
     expect(score({}, 'high')).toBe(15);
     expect(score({}, 'medium')).toBe(8);
     expect(score({}, 'low')).toBe(0);
     expect(computeScore(base, null, settings).score).toBe(0);
   });
 
-  it('escala o ticket pelo peso editado e limita a 0..100', () => {
+  it('scales the ticket by the edited weight and clamps to 0..100', () => {
     const w = { ...settings.weights, ticket: 30 };
 
     expect(computeScore(base, { ticket: 'medium' }, { ...settings, weights: w }).score).toBe(15);

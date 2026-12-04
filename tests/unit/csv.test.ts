@@ -14,8 +14,8 @@ import {
 } from '@/lib/leads/csv';
 import { normalizeName } from '@/lib/normalize';
 
-describe('mapeamento de cabeçalhos', () => {
-  it('são 40 cabeçalhos únicos, da coluna A à AN', () => {
+describe('header mapping', () => {
+  it('there are 40 unique headers, from column A to AN', () => {
     expect(HEADERS).toHaveLength(40);
     expect(new Set(HEADERS).size).toBe(40);
   });
@@ -29,7 +29,7 @@ describe('mapeamento de cabeçalhos', () => {
     for (const c of COLUMNS)
       if (labels.has(norm(c.header))) expect(norm(c.header)).toBe(norm(c.label));
   });
-  it('Origin e Origem mapeiam para a mesma coluna', () => {
+  it('Origin and Origem map to the same column', () => {
     expect(autoMapHeaders(['Origin', 'origem'])).toEqual({ Origin: 'Origem', origem: 'Origem' });
   });
   it('maps English and legacy headers to the same canonical label', () => {
@@ -63,7 +63,7 @@ describe('mapeamento de cabeçalhos', () => {
     expect(parseLeadRow({ 'Ticket do nicho': 'altíssimo' }).ticket).toBeNull();
     expect(parseLeadRow({ 'Ticket do nicho': 'constructor' }).ticket).toBeNull();
   });
-  it('reconhece sem acento/caixa e deixa o resto sem mapear', () => {
+  it('recognizes without accents/case and leaves the rest unmapped', () => {
     const m = autoMapHeaders(['nome do negocio', 'WHATSAPP', 'Coluna extra']);
 
     expect(m).toEqual({
@@ -77,8 +77,8 @@ describe('mapeamento de cabeçalhos', () => {
   });
 });
 
-describe('conversões', () => {
-  it('números pt-BR', () => {
+describe('conversions', () => {
+  it('pt-BR numbers', () => {
     expect(parseNumber('4,5')).toBe(4.5);
     expect(parseNumber('R$ 1.500,00')).toBe(1500);
     expect(parseNumber('1.500')).toBe(1500);
@@ -91,7 +91,7 @@ describe('conversões', () => {
     expect(() => parseDate('31/02/2026')).toThrow();
     expect(() => parseDate('ontem')).toThrow();
   });
-  it('data do contato vira 12:00 de São Paulo (15:00 UTC)', () => {
+  it('contact date becomes 12:00 in São Paulo (15:00 UTC)', () => {
     expect(parseContactDate('18/11/2026').toISOString()).toBe('2026-11-18T15:00:00.000Z');
   });
 });
@@ -111,7 +111,7 @@ describe('parseLeadRow', () => {
     'Data de inclusão': '12/11/2026',
   };
 
-  it('converte e só devolve os campos presentes', () => {
+  it('converts and only returns the present fields', () => {
     const r = parseLeadRow(row);
 
     expect(r.errors).toEqual([]);
@@ -130,7 +130,7 @@ describe('parseLeadRow', () => {
     expect(r.ticket).toBe('medium');
     expect('email' in r.values).toBe(false);
   });
-  it('status desconhecido vira new e o original vai para as observações', () => {
+  it('unknown status becomes new and the original goes to the notes', () => {
     const r = parseLeadRow({ 'Status do contato': 'Em análise', 'Observações': 'algo' });
 
     expect(r.values).toMatchObject({
@@ -138,7 +138,7 @@ describe('parseLeadRow', () => {
       notes: '[status original: Em análise] algo',
     });
   });
-  it('acumula erros por coluna sem lançar', () => {
+  it('accumulates errors per column without throwing', () => {
     const r = parseLeadRow({
       'Nota no Maps': '7',
       'Data do contato': 'x',
@@ -148,10 +148,10 @@ describe('parseLeadRow', () => {
 
     expect(r.errors).toHaveLength(4);
   });
-  it('data de inclusão vazia mantém o padrão do banco', () => {
+  it('an empty inclusion date keeps the database default', () => {
     expect('includedAt' in parseLeadRow({ 'Data de inclusão': '' }).values).toBe(false);
   });
-  it('Origem: aceita a chave e o rótulo, sem acento ou caixa', () => {
+  it('Origem: accepts the key and the label, without accents or case', () => {
     for (const raw of ['referral', 'Indicação de outros clientes', 'indicacao de outros CLIENTES'])
       expect(parseLeadRow({ Origem: raw }).values.origin, raw).toBe('referral');
 
@@ -164,7 +164,7 @@ describe('parseLeadRow', () => {
     expect(parseLeadRow({ Origem: 'GetNinjas' }).values.origin).toBe('getninjas');
     expect(parseLeadRow({ Origem: 'Não informada' }).values.origin).toBe('unknown');
   });
-  it('Origem: célula vazia é ignorada e valor desconhecido é erro da linha', () => {
+  it('Origem: an empty cell is ignored and an unknown value is a row error', () => {
     const empty = parseLeadRow({ 'Nome do negócio': 'A', 'Origem': '  ' });
 
     expect(empty.errors).toEqual([]);
@@ -178,7 +178,7 @@ describe('parseLeadRow', () => {
 });
 
 describe('leadToRow ↔ parseLeadRow', () => {
-  it('ida e volta preserva os valores', () => {
+  it('round trip preserves the values', () => {
     const lead = {
       id: '54ccff37-d6e1-4b65-b244-df29358576d6',
       name: 'Odontlux',
@@ -225,7 +225,7 @@ describe('leadToRow ↔ parseLeadRow', () => {
     expect(back.sheetScore).toBe(85);
     expect(row['Origem']).toBe('GetNinjas');
   });
-  it('lead sem origem conhecida sai como "Não informada"', () => {
+  it('a lead without a known origin comes out as "Não informada"', () => {
     const row = leadToRow({ score: 0 }, null, '');
 
     expect(row['Origem']).toBe('Não informada');

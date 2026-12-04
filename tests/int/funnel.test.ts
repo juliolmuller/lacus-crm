@@ -66,7 +66,7 @@ async function world(tx: Db, n = 1) {
 }
 
 /**
- * Em sequência: as posições dependem da ordem de criação.
+ * In sequence: positions depend on the creation order.
  */
 async function openAll(tx: Db, ls: Array<{ id: string }>) {
   const out = [];
@@ -76,7 +76,7 @@ async function openAll(tx: Db, ls: Array<{ id: string }>) {
 }
 
 describe('createDeal', () => {
-  it('abre em A diagnosticar, grava o histórico e leva o lead para A abordar (D3)', async () => {
+  it('opens at "A diagnosticar", records the history and takes the lead to "A abordar" (D3)', async () => {
     await inTx(async (tx) => {
       const { ls, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -97,7 +97,7 @@ describe('createDeal', () => {
     });
   });
 
-  it('importação não mexe no status do lead', async () => {
+  it('import does not touch the lead status', async () => {
     await inTx(async (tx) => {
       const { ls, lead } = await world(tx);
 
@@ -106,7 +106,7 @@ describe('createDeal', () => {
     });
   });
 
-  it('uma negociação aberta por lead; depois de encerrada, pode abrir outra', async () => {
+  it('one open deal per lead; once closed, another can be opened', async () => {
     await inTx(async (tx) => {
       const { ls } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -119,7 +119,7 @@ describe('createDeal', () => {
     });
   });
 
-  it('lead "Não contatar" é recusado com a mensagem do toast', async () => {
+  it('a "Não contatar" lead is refused with the toast message', async () => {
     await inTx(async (tx) => {
       const { ls } = await world(tx);
 
@@ -133,14 +133,14 @@ describe('createDeal', () => {
 });
 
 describe('moveDeal', () => {
-  it('sincronia só para frente e histórico de cada passo', async () => {
+  it('forward-only sync and history of each step', async () => {
     await inTx(async (tx) => {
       const { ls, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
 
       await moveDeal(tx, { dealId: d.id, stageId: (await stage('contacted')).id });
       expect((await lead(ls[0]!.id)).contactStatus).toBe('contacted');
-      await moveDeal(tx, { dealId: d.id, stageId: (await stage('to_contact')).id }); // volta: status não regride
+      await moveDeal(tx, { dealId: d.id, stageId: (await stage('to_contact')).id }); // goes back: status does not regress
       expect((await lead(ls[0]!.id)).contactStatus).toBe('contacted');
       await moveDeal(tx, { dealId: d.id, stageId: (await stage('talking')).id });
       expect((await lead(ls[0]!.id)).contactStatus).toBe('replied');
@@ -158,7 +158,7 @@ describe('moveDeal', () => {
     });
   });
 
-  it('reordena entre vizinhos sem histórico e preserva a ordem', async () => {
+  it('reorders between neighbors without history and preserves the order', async () => {
     await inTx(async (tx) => {
       const { ls, stage } = await world(tx, 3);
       const [a, b, c] = await openAll(tx, ls);
@@ -178,7 +178,7 @@ describe('moveDeal', () => {
     });
   });
 
-  it('chave acima de 50 caracteres rebalanceia a coluna sem trocar a ordem', async () => {
+  it('key above 50 characters rebalances the column without changing the order', async () => {
     await inTx(async (tx) => {
       const { ls, stage } = await world(tx, 3);
       const [a, b, c] = await openAll(tx, ls);
@@ -202,7 +202,7 @@ describe('moveDeal', () => {
     });
   });
 
-  it('Ganho/Perdido exigem o diálogo; mover uma encerrada para etapa aberta reabre', async () => {
+  it('Won/Lost require the dialog; moving a closed one to an open stage reopens it', async () => {
     await inTx(async (tx) => {
       const { ls, stage } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -220,7 +220,7 @@ describe('moveDeal', () => {
 });
 
 describe('winDeal e loseDeal', () => {
-  it('ganhar: valor, data, status do deal e lead vira cliente', async () => {
+  it('winning: value, date, deal status and the lead becomes a client', async () => {
     await inTx(async (tx) => {
       const { ls, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -236,7 +236,7 @@ describe('winDeal e loseDeal', () => {
     });
   });
 
-  it('perder: motivo + texto; lead vira perdido', async () => {
+  it('losing: reason + text; the lead becomes lost', async () => {
     await inTx(async (tx) => {
       const { ls, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -251,7 +251,7 @@ describe('winDeal e loseDeal', () => {
     });
   });
 
-  it('perder com "Não contatar" roda o fluxo 4.4', async () => {
+  it('losing with "Não contatar" runs flow 4.4', async () => {
     await inTx(async (tx) => {
       const { ls, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -270,8 +270,8 @@ describe('winDeal e loseDeal', () => {
   });
 });
 
-describe('logInteraction (efeitos do D3)', () => {
-  it('1º outbound: Abordado, último contato e negociação sai de A diagnosticar', async () => {
+describe('logInteraction (D3 effects)', () => {
+  it('1st outbound: Approached, last contact and the deal leaves "A diagnosticar"', async () => {
     await inTx(async (tx) => {
       const { ls, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -305,7 +305,7 @@ describe('logInteraction (efeitos do D3)', () => {
     });
   });
 
-  it('inbound: Respondeu + Em conversa; quem está mais adiante não regride', async () => {
+  it('inbound: Responded + "Em conversa"; whoever is further ahead does not regress', async () => {
     await inTx(async (tx) => {
       const { ls, stage, lead } = await world(tx, 2);
       const d1 = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -337,7 +337,7 @@ describe('logInteraction (efeitos do D3)', () => {
     });
   });
 
-  it('nota não muda nada; outcome opt_out aplica "Não contatar"', async () => {
+  it('a note changes nothing; opt_out outcome applies "Não contatar"', async () => {
     await inTx(async (tx) => {
       const { ls, lead } = await world(tx);
 
@@ -365,7 +365,7 @@ describe('logInteraction (efeitos do D3)', () => {
 });
 
 describe('listBoard e etapas', () => {
-  it('colunas em ordem com contagem, total e cartões por posição', async () => {
+  it('columns in order with count, total and cards by position', async () => {
     await inTx(async (tx) => {
       const { ls } = await world(tx, 2);
 
@@ -380,7 +380,7 @@ describe('listBoard e etapas', () => {
     });
   });
 
-  it('cartão traz o link da sessão do lead (ou null)', async () => {
+  it('card brings the lead session link (or null)', async () => {
     await inTx(async (tx) => {
       const { ls } = await world(tx, 2);
 
@@ -400,7 +400,7 @@ describe('listBoard e etapas', () => {
     });
   });
 
-  it('nova etapa entra antes de Ganho; arquivar exige coluna vazia', async () => {
+  it('a new stage goes in before Won; archiving requires an empty column', async () => {
     await inTx(async (tx) => {
       const { ls } = await world(tx);
       const s = await createStage(tx, {

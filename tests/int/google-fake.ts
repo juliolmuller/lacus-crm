@@ -1,11 +1,11 @@
 import { type KeyRing } from '@/lib/crypto';
 import { type GoogleDeps } from '@/lib/google/calendar-api';
 
-type Ev = { id: string } & Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- corpo livre do mock
+type Ev = { id: string } & Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- free-form mock body
 
 /**
- * Calendar v3 em memória: o suficiente para insert/update/delete/list por
- * propriedade privada.
+ * In-memory Calendar v3: enough for insert/update/delete/list by propriedade
+ * privada.
  */
 export function fakeGoogle(opts: { failRefresh?: boolean } = {}): {
   calls: string[];

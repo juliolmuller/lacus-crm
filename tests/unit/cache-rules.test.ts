@@ -27,19 +27,19 @@ describe('neverCache', () => {
     '/_vercel/insights/view',
   ])('bloqueia %s', (path) => expect(neverCache(req(path))).toBe(true));
 
-  it('bloqueia qualquer método diferente de GET e Server Actions', () => {
+  it('blocks any method other than GET and Server Actions', () => {
     expect(neverCache(req('/api/offline/snapshot', 'POST'))).toBe(true);
     expect(neverCache(req('/leads', 'GET', { 'next-action': 'abc' }))).toBe(true);
   });
 
-  it('não bloqueia o resto', () => {
+  it('does not block the rest', () => {
     expect(neverCache(req('/api/offline/snapshot'))).toBe(false);
     expect(neverCache(req('/api/authors'))).toBe(false); // prefixo parecido, rota diferente
   });
 });
 
 describe('cacheableAtRuntime', () => {
-  it('só o GET do snapshot', () => {
+  it('only the snapshot GET', () => {
     expect(cacheableAtRuntime(req('/api/offline/snapshot'))).toBe(true);
     expect(cacheableAtRuntime(req('/api/offline/snapshot', 'POST'))).toBe(false);
     for (const p of ['/', '/leads', '/api/leads/export', '/api/auth/get-session', '/api/v1/leads'])

@@ -4,7 +4,7 @@ import { isOwner } from '@/lib/auth/allowlist';
 import { isE2EBypassActive } from '@/lib/auth/bypass';
 
 describe('isOwner', () => {
-  it('com sub configurado, só o sub vale (o e-mail é ignorado)', () => {
+  it('with sub configured, only the sub counts (the email is ignored)', () => {
     const owner = { sub: 'abc', email: 'julio@example.com' };
 
     expect(isOwner({ sub: 'abc' }, owner)).toBe(true);
@@ -13,7 +13,7 @@ describe('isOwner', () => {
     );
   });
 
-  it('sem sub, vale o e-mail verificado (sem diferenciar maiúsculas)', () => {
+  it('without sub, the verified email counts (case-insensitive)', () => {
     const owner = { email: 'Julio@Example.com' };
 
     expect(isOwner({ email: 'julio@example.com', emailVerified: true }, owner)).toBe(true);
@@ -21,7 +21,7 @@ describe('isOwner', () => {
     expect(isOwner({ email: 'outro@example.com', emailVerified: true }, owner)).toBe(false);
   });
 
-  it('sem configuração, ninguém entra', () => {
+  it('without configuration, nobody gets in', () => {
     expect(isOwner({ sub: 'abc', email: 'a@b.c', emailVerified: true }, {})).toBe(false);
   });
 });
@@ -39,14 +39,14 @@ describe('isE2EBypassActive', () => {
     return isE2EBypassActive();
   };
 
-  it('só ativa com bypass=1, fora de produção e sem VERCEL_ENV', () => {
+  it('only activates with bypass=1, outside production and without VERCEL_ENV', () => {
     expect(env('1', 'development')).toBe(true);
     expect(env('0', 'development')).toBe(false);
     expect(env('1', 'production')).toBe(false);
     expect(env('1', 'development', 'preview')).toBe(false);
   });
 
-  it('em build de produção exige também E2E_PROD_BUILD=1, e nunca na Vercel', () => {
+  it('in a production build it also requires E2E_PROD_BUILD=1, and never on Vercel', () => {
     vi.stubEnv('E2E_PROD_BUILD', '1');
     expect(env('1', 'production')).toBe(true);
     expect(env('1', 'production', 'production')).toBe(false);

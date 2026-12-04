@@ -9,7 +9,7 @@ const base = {
 };
 
 describe('leadInput: placeId e mapsUrl', () => {
-  it('aceita valores reais', () => {
+  it('accepts real values', () => {
     expect(
       leadInput.safeParse({
         ...base,
@@ -19,7 +19,7 @@ describe('leadInput: placeId e mapsUrl', () => {
     ).toBe(true);
   });
 
-  it('recusa valores provisórios', () => {
+  it('refuses placeholder values', () => {
     for (const placeId of ['PLACEHOLDER', 'placeholder-1', 'TBD', 'n/a', 'null', 'XXXX'])
       expect(leadInput.safeParse({ ...base, placeId }).success, placeId).toBe(false);
     for (const mapsUrl of ['PLACEHOLDER', 'maps.google.com/?cid=1', 'javascript:alert(1)'])
@@ -28,12 +28,12 @@ describe('leadInput: placeId e mapsUrl', () => {
 });
 
 describe('leadInput: origin', () => {
-  it('aceita uma origem válida e a omissão', () => {
+  it('accepts a valid origin and the omission', () => {
     expect(leadInput.safeParse({ ...base, origin: 'referral' }).success).toBe(true);
     expect(leadInput.safeParse(base).success).toBe(true);
   });
 
-  it('recusa uma origem fora do enum, com o caminho do campo', () => {
+  it('refuses an origin outside the enum, with the field path', () => {
     const r = leadInput.safeParse({ ...base, origin: 'foo' });
 
     expect(r.success).toBe(false);
