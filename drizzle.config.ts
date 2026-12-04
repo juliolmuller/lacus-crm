@@ -9,7 +9,7 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/lib/db/schema/index.ts',
   out: './drizzle',
-  // Migrations usam a conexão direta (sem pooler) quando existir.
+  // Migrations use the direct connection (no pooler) when it exists.
   dbCredentials: {
     url: withExplicitSslMode(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || ''),
   },

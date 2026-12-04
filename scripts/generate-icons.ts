@@ -31,7 +31,7 @@ const maskable = svg(
 const png = (source: string, size: number): Promise<Buffer<ArrayBuffer>> =>
   sharp(Buffer.from(source)).resize(size, size).png().toBuffer();
 
-// ICO com PNGs embutidos (16 e 32 px).
+// ICO with embedded PNGs (16 and 32 px).
 function ico(images: Array<{ data: Buffer; size: number }>): Buffer<ArrayBuffer> {
   const head = Buffer.alloc(6 + images.length * 16);
 
@@ -77,4 +77,4 @@ write(
   'favicon.ico',
   ico(await Promise.all([16, 32].map(async (size) => ({ size, data: await png(any, size) })))),
 );
-console.info('Ícones gerados em public/brand');
+console.info('Icons generated in public/brand');

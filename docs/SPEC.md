@@ -463,7 +463,7 @@ Repeating the same call produces the same state (mandatory test).
 
 Errors in the format `{error: {code, message, details?}}`; on `validation_error`, `details` is `[{path, code, message}]` (`path` with dots, e.g. `patch.channel`). Publish `GET /api/v1/openapi.json`, generated from the Zod schemas.
 
-### 9.4 Connection and scheduled routine (document in `docs/OPERATIONS.md` and `docs/ROTINA.md`)
+### 9.4 Connection and scheduled routine (document in `docs/OPERATIONS.md` and `docs/ROUTINE.md`)
 
 ```bash
 # Claude Code (interactive) – token with read+write scopes
@@ -482,7 +482,7 @@ To version it, use a `.mcp.json` with `"headers": {"Authorization": "Bearer ${LA
 5. `api_usage_log`
 6. `queue_complete`
 
-Every step carries the same `runId` (e.g. `2026-11-18T14:00Z-pos37`), and a retry duplicates nothing. Include an example prompt for the routine in `docs/ROTINA.md`.
+Every step carries the same `runId` (e.g. `2026-11-18T14:00Z-pos37`), and a retry duplicates nothing. Include an example prompt for the routine in `docs/ROUTINE.md`.
 
 ## 10. Google Calendar
 
@@ -529,7 +529,7 @@ src/components/{ui,brand,leads,deals,reminders,dashboard,layout}/
 src/lib/{db/{schema/*.ts,index.ts},auth/{auth.ts,dal.ts},services/*,score/,rules/,business-days/,
      google/,crypto/,csv/,mcp/tools/*,validation/*,format/}
 drizzle/{NNNN_*.sql,down/,meta/}   scripts/{seed.ts,import/*.ts,rollback.ts,generate-icons.ts}
-tests/{unit,e2e}   docs/{DECISIONS.md,OPERATIONS.md,GOOGLE.md,ROTINA.md}   DESIGN.md  README.md
+tests/{unit,e2e}   docs/{DECISIONS.md,OPERATIONS.md,GOOGLE.md,ROUTINE.md}   DESIGN.md  README.md
 ```
 
 ```dotenv
