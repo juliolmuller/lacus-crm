@@ -308,7 +308,7 @@ export function TokenSettings({
         ) : (
           <p className="text-body text-text-muted">
             Nenhum conector autorizado. Os conectores do claude.ai aparecem aqui depois do primeiro
-            acesso (veja docs/ROTINA.md).
+            acesso (veja docs/ROUTINE.md).
           </p>
         )}
       </div>

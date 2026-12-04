@@ -22,7 +22,7 @@ Single-user prospecting CRM for Lacus Solutions (UI in pt-BR, everything else in
 | Env vars, Vercel, DNS, Schedule, production  | [docs/DEPLOY.md](docs/DEPLOY.md)                                                      |
 | PWA, MCP, REST, tokens                       | [docs/OPERATIONS.md](docs/OPERATIONS.md)                                              |
 | Google Calendar                              | [docs/GOOGLE.md](docs/GOOGLE.md)                                                      |
-| The claude.ai prospecting routine, the queue | [docs/ROTINA.md](docs/ROTINA.md)                                                      |
+| The claude.ai prospecting routine, the queue | [docs/ROUTINE.md](docs/ROUTINE.md)                                                    |
 
 ## Commands (Bun 1.4 installs and orchestrates; Node 26 runs Next, Vitest, Playwright and Drizzle Kit)
 
