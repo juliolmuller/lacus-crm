@@ -7,9 +7,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /**
- * Job de follow-ups (SPEC 11). Vercel Schedules chama por POST; o cron diário
- * de reserva usa GET. Idempotente por `ce-id` (Schedules) ou `X-Run-Id`; sem
- * id, cada chamada roda (o job é seguro).
+ * Follow-ups job (SPEC 11). Vercel Schedules calls it by POST; the daily
+ * fallback cron uses GET. Idempotent by `ce-id` (Schedules) or `X-Run-Id`;
+ * without an id, every call runs (the job is safe).
  */
 async function handle(req: Request): Promise<Response> {
   if (!(await jobAuthorized(req))) return new Response('Não autorizado', { status: 401 });

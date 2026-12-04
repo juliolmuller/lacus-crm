@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Tokens do design system (SPEC 7.1-7.2). Escuro é o padrão; claro via data-theme="light" (também em subárvores, usado em /design-system). */
+/* Design system tokens (SPEC 7.1-7.2). Dark is the default; light via data-theme="light" (also in subtrees, used in /design-system). */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
@@ -90,7 +90,7 @@
   --snoozed: #0f7480;
   --danger: #c23a31;
   --danger-fg: #ffffff;
-  /* texto sobre fundo translúcido (badges): mais escuro que o token base para passar 4,5:1 */
+  /* text over translucent backgrounds (badges): darker than the base token to pass 4.5:1 */
   --primary-text: #185da8;
   --success-text: #17653d;
   --warning-text: #7d5509;
@@ -104,7 +104,7 @@
   --score-low-bg: #fbe4e2;
   --score-low-fg: #b3261e;
 
-  /* marcas de gráfico sobre fundo branco precisam de 3:1; mesmas cores, passos mais escuros */
+  /* chart marks over a white background need 3:1; same colors, darker steps */
   --chart-1: #1f6fc5;
   --chart-2: #1a7347;
   --chart-3: #9a6a0b;
@@ -234,7 +234,7 @@
   }
   html {
     background: var(--bg);
-    --row-h: 44px; /* Confortável */
+    --row-h: 44px; /* Comfortable */
   }
   html[data-density='compact'] {
     --row-h: 36px;

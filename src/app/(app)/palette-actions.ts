@@ -14,8 +14,8 @@ export interface PaletteLead {
 }
 
 /**
- * Busca da paleta ⌘K: o mesmo serviço da lista de leads (nome por trigram,
- * telefone por dígitos, bairro).
+ * ⌘K palette search: the same service as the lead list (name by trigram, phone
+ * by digits, neighborhood).
  */
 export async function searchLeadsForPalette(q: string): Promise<PaletteLead[]> {
   await requireOwner();

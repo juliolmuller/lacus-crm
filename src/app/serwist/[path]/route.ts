@@ -1,6 +1,6 @@
 import { createSerwistRoute } from '@serwist/turbopack';
 
-// A rota é estática: roda no build, então o UUID muda a cada deploy e renova o /~offline pré-cacheado.
+// The route is static: it runs at build time, so the UUID changes on every deploy and renews the precached /~offline.
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute(
   {
     additionalPrecacheEntries: [{ url: '/~offline', revision: crypto.randomUUID() }],

@@ -15,8 +15,8 @@ const same = (a: string, b: string): boolean =>
   a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /**
- * Fim do OAuth: valida `state`, troca o código (PKCE), cifra os tokens e
- * prepara o calendário.
+ * End of the OAuth: validates `state`, exchanges the code (PKCE), encrypts the
+ * tokens and prepares the calendar.
  */
 export async function GET(req: Request): Promise<void> {
   await requireOwner();

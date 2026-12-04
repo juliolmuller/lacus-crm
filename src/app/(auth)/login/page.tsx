@@ -19,12 +19,12 @@ export default async function LoginPage({
 }): Promise<React.JSX.Element> {
   const { error, error_description } = await searchParams;
 
-  // Com `error` presente a sessão pode existir mas não ser do dono; nesse caso não redireciona.
+  // With `error` present the session may exist but not belong to the owner; in that case it does not redirect.
   if (!error && (await getSession())) redirect('/');
 
   const dev = process.env.NODE_ENV !== 'production';
   const configured = !!getEnv().VERCEL_CLIENT_ID;
-  // Em produção só "Acesso negado"; em dev mostra a descrição (inclui o sub recebido).
+  // In production only "Acesso negado"; in dev shows the description (includes the received sub).
   const message = error ? (dev && error_description ? error_description : 'Acesso negado') : null;
 
   return (

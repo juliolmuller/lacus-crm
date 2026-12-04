@@ -12,7 +12,7 @@ const LINKS = [
 ];
 
 /**
- * Páginas públicas (sem login): página inicial, privacidade e termos.
+ * Public pages (no login): home page, privacy and terms.
  */
 export default function PublicLayout({
   children,

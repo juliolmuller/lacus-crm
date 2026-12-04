@@ -1,7 +1,7 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
-// Rotas que não exigem cookie de sessão (SPEC 5.3). Cada handler faz a própria checagem.
+// Routes that do not require a session cookie (SPEC 5.3). Each handler does its own check.
 const PUBLIC = [
   /^\/login(\/|$)/,
   /^\/(about|privacy|terms)$/, // public pages required by the Google OAuth consent screen
@@ -10,7 +10,7 @@ const PUBLIC = [
   /^\/api\/v1(\/|$)/,
   /^\/api\/jobs(\/|$)/,
   /^\/api\/google\/callback$/,
-  /^\/api\/e2e\/login$/, // responde 404 fora do modo E2E
+  /^\/api\/e2e\/login$/, // responds 404 outside E2E mode
   /^\/~offline$/,
   /^\/serwist(\/|$)/,
   /^\/manifest\.webmanifest$/,
@@ -23,7 +23,7 @@ function csp(nonce: string): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
-    // Estilos inline (atributos style, Tailwind, sonner) não aceitam nonce; scripts seguem protegidos.
+    // Inline styles (style attributes, Tailwind, sonner) do not accept a nonce; scripts stay protected.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
@@ -41,7 +41,7 @@ function csp(nonce: string): string {
 export function proxy(request: NextRequest): NextResponse<unknown> {
   const { pathname } = request.nextUrl;
 
-  // Checagem otimista: só a existência do cookie. A validação real é a DAL (`requireOwner`).
+  // Optimistic check: only the existence of the cookie. The real validation is the DAL (`requireOwner`).
   if (!PUBLIC.some((re) => re.test(pathname)) && !getSessionCookie(request)) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
@@ -61,7 +61,7 @@ export function proxy(request: NextRequest): NextResponse<unknown> {
 }
 
 export const config = {
-  // Fora: assets estáticos, ícones da marca, o service worker e o Web Analytics da Vercel (`/_vercel/*`).
+  // Outside: static assets, brand icons, the service worker and Vercel Web Analytics (`/_vercel/*`).
   matcher: [
     {
       source: '/((?!_next/static|_next/image|_vercel/|brand/|favicon.ico|sw.js|robots.txt).*)',

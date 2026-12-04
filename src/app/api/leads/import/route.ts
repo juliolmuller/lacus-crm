@@ -20,8 +20,8 @@ const form = z.object({
 });
 
 /**
- * Dry-run (dryRun=1) e importação real. O arquivo é lido em memória e nada é
- * enviado para fora.
+ * Dry-run (dryRun=1) and real import. The file is read in memory and nothing is
+ * sent out.
  */
 export async function POST(req: Request): Promise<Response> {
   try {

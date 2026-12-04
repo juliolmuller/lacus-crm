@@ -19,7 +19,7 @@ const SNAPSHOT_CACHE = 'offline-snapshot';
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
-  // sem skipWaiting: o toast "Nova versão disponível" manda SKIP_WAITING quando o usuário aceita
+  // no skipWaiting: the "Nova versão disponível" toast sends SKIP_WAITING when the user accepts
   clientsClaim: true,
   navigationPreload: false,
   runtimeCaching: [
@@ -28,7 +28,7 @@ const serwist = new Serwist({
       handler: new NetworkFirst({ cacheName: SNAPSHOT_CACHE, networkTimeoutSeconds: 3 }),
       method: 'GET',
     },
-    // Navegação passa direto para a rede (HTML autenticado nunca é guardado); sem rede cai em /~offline.
+    // Navigation goes straight to the network (authenticated HTML is never stored); without a network it falls back to /~offline.
     {
       matcher: ({ request }): boolean => request.mode === 'navigate' && !neverCache(request),
       handler: new NetworkOnly(),
@@ -44,7 +44,7 @@ const serwist = new Serwist({
 
 serwist.addEventListeners();
 
-// Logout: apaga os caches de runtime (o snapshot tem dados do usuário); o precache fica.
+// Logout: clears the runtime caches (the snapshot has user data); the precache stays.
 self.addEventListener('message', (event) => {
   if (event.data?.type !== 'CLEAR_CACHES') return;
 

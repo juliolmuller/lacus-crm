@@ -3,7 +3,7 @@ import { getEnv } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
-// RFC 9728 do segundo conector: o plugin mcp() só publica o documento do recurso principal.
+// RFC 9728 of the second connector: the mcp() plugin only publishes the main resource's document.
 export const GET = (): Response => {
   const base = getEnv().BETTER_AUTH_URL;
 
