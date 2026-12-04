@@ -771,3 +771,16 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.** `package.json` overrides `@semantic-release/npm` with an empty local package (`tools/stubs/semantic-release-npm`). The real plugin, the npm CLI and the vulnerable `tar` are no longer installed. Checked with `semantic-release --dry-run` on Node 26.14: every plugin of `.releaserc` loads and the run only stops at GitHub authentication, as expected without a token.
 
 **Consequences.** `bun run audit:deps` passes (3 moderate and 1 low remain, below the `high` threshold). If the release ever needs the npm plugin (publishing, or a `.releaserc` without explicit `plugins`), remove the override and the stub, and fix the `tar` advisory another way (a newer `@semantic-release/npm`, or `bun audit --ignore`). The note in "Node 26 and semantic-release 26" about the bundled npm CLI is now moot.
+
+## Docs translation: glossary and quoted UI copy (04/12/2026)
+
+**Context.** Issue #91, step 11 of #8, is the first doc translation. The later steps (SPEC, PLAN, DECISIONS, DEPLOY, GOOGLE, ROTINA, skills) need one shared vocabulary and one rule for text that the screen shows in Brazilian Portuguese.
+
+**Decision.**
+
+1. The glossary of recurring product terms lives in `README.md` (`## Glossary`), the repo's entry point. `DESIGN.md` links to it.
+2. UI labels, menu paths and on-screen messages quoted in docs stay in pt-BR byte for byte, in quotes or bold (for example "Não contatar", Configurações > Aparência, and the `[db] N migrations pendentes…` terminal output while the script still prints it in Portuguese).
+3. Code spans, commands, paths and file names that have not been renamed yet (`docs/ROTINA.md`, `.data/nichos.csv`) are untouched.
+4. Comments inside fenced shell blocks are prose and are translated.
+
+**Consequences.** Later doc translations reuse the glossary terms and extend the glossary when they add a recurring term. `docs/SPEC.md` still calls the brand section of `DESIGN.md` "Marca" until SPEC is translated.
