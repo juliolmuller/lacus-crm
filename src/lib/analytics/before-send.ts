@@ -1,16 +1,16 @@
 import { type BeforeSendEvent } from '@vercel/analytics';
 
 /**
- * Únicas páginas cujas visitas vão para o Vercel Web Analytics. Espelham as
- * páginas públicas de `src/proxy.ts`; `/consent` e `/~offline` ficam de fora de
- * propósito. É uma allowlist: qualquer outro caminho é descartado, então o id
- * de um lead nunca sai do app (docs/DECISIONS.md, "Vercel Web Analytics").
+ * Only pages whose visits go to Vercel Web Analytics. They mirror the public
+ * pages of `src/proxy.ts`; `/consent` and `/~offline` are left out on purpose.
+ * It is an allowlist: any other path is dropped, so a lead's id never leaves
+ * the app (docs/DECISIONS.md, "Vercel Web Analytics").
  */
 export const TRACKED_PATHS = ['/login', '/about', '/privacy', '/terms'] as const;
 
 /**
- * Reescreve o evento para `origem + caminho` (sem query string nem hash) ou o
- * descarta (`null`). Só `pageview` de páginas públicas passa.
+ * Rewrites the event to `origin + path` (no query string or hash) or drops it
+ * (`null`). Only a `pageview` of public pages passes.
  */
 export function redactAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | null {
   if (event.type !== 'pageview') return null;
@@ -31,8 +31,8 @@ export function redactAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | 
 }
 
 /**
- * O componente só é renderizado em produção na Vercel (preview e dev ficam de
- * fora).
+ * The component is only rendered in production on Vercel (preview and dev are
+ * left fora).
  */
 export function analyticsEnabled(env: Readonly<Record<string, string | undefined>>): boolean {
   return env.VERCEL_ENV === 'production';

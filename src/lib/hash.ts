@@ -5,7 +5,7 @@ import { normalizeName } from '@/lib/normalize';
 export const sha256 = (v: string): string => createHash('sha256').update(v).digest('hex');
 
 /**
- * Chaves da suppression_list (SPEC 4.3): telefone E.164 e nome+região, ambos em
+ * Suppression_list keys (SPEC 4.3): E.164 phone and name+region, both in
  * SHA-256.
  */
 export const suppressionKeys = (l: {

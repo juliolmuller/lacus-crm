@@ -1,22 +1,24 @@
-// Sem `server-only` e sem imports `@/`: scripts Bun, `drizzle.config.ts` e instrumentation importam este arquivo.
+// No `server-only` and no `@/` imports: Bun scripts, `drizzle.config.ts` and instrumentation import this file.
 const ALIASED_SSL_MODE = /([?&]sslmode=)(?:prefer|require|verify-ca)(?=&|#|$)/gi;
 const LIBPQ_COMPAT = /[?&]uselibpqcompat=true(?=&|#|$)/i;
 
 /**
- * Torna explícito o modo TLS que o `pg@8` já aplica: `prefer`, `require` e
- * `verify-ca` viram `verify-full` (TLS com verificação de certificado e de
- * host). O comportamento é o mesmo de hoje, mas o `pg` deixa de imprimir o
- * `SECURITY WARNING` e o upgrade para o `pg@9` (que passa a tratar `require`
- * como libpq, sem verificar o certificado) não enfraquece a conexão.
+ * Makes explicit the TLS mode that `pg@8` already applies: `prefer`, `require`
+ * and `verify-ca` become `verify-full` (TLS with certificate and host
+ * verification). The behavior is the same as today, but `pg` stops printing the
+ * `SECURITY WARNING` and the upgrade to `pg@9` (which starts treating `require`
+ * like libpq, without verifying the certificate) does not weaken the
+ * connection.
  *
- * Só troca um `sslmode` que já existe na query string: URL sem `sslmode`
- * (Postgres local), os modos `disable`, `allow`, `no-verify` e `verify-full` e
- * URLs com `uselibpqcompat=true` (opção explícita pela semântica da libpq, em
- * que o `pg` não imprime o aviso) ficam como estão. Não faz parse nem
- * re-serialização (não recodifica senha nem mexe em URLs com socket ou vários
- * hosts), só olha depois do primeiro `?` (uma senha com `?` precisa estar
- * codificada numa URL válida), nunca lança e nunca registra nada: entrada
- * malformada volta idêntica e o `pg` segue dando o próprio erro.
+ * Only replaces a `sslmode` that already exists in the query string: a URL
+ * without `sslmode` (local Postgres), the `disable`, `allow`, `no-verify` and
+ * `verify-full` modes, and URLs with `uselibpqcompat=true` (an explicit opt-in
+ * to libpq semantics, in which `pg` does not print the warning) stay as they
+ * are. It does not parse or re-serialize (it does not re-encode the password or
+ * touch URLs with a socket or several hosts), only looks after the first `?` (a
+ * password with `?` must be encoded in a valid URL), never throws and never
+ * logs anything: a malformed input comes back identical and `pg` goes on giving
+ * its own error.
  */
 export function withExplicitSslMode(url: string): string {
   const q = url.indexOf('?');

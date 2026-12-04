@@ -26,8 +26,8 @@ export interface MenuPlacement {
 }
 
 /**
- * Posição (fixed) de um menu em relação ao botão: abaixo por padrão, vira para
- * cima se faltar espaço e nunca sai da janela.
+ * Position (fixed) of a menu relative to the button: below by default, flips
+ * upward if there is no room and never leaves the window.
  */
 export function placeMenu(
   anchor: Rect,

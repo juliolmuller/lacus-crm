@@ -14,7 +14,7 @@ import {
 } from './labels';
 
 /**
- * Os 40 campos da planilha, na ordem das colunas A–AN. `key` é a coluna do
+ * The 40 spreadsheet fields, in column order A–AN. `key` is the column of the
  * banco.
  */
 type Kind =
@@ -188,7 +188,7 @@ export function autoMapHeaders(csvHeaders: string[]): Record<string, null | stri
 }
 
 /**
- * Aplica o mapeamento: devolve a linha com os cabeçalhos canônicos (só os
+ * Applies the mapping: returns the row with the canonical headers (only the
  * mapeados).
  */
 export function applyMapping(
@@ -202,7 +202,7 @@ export function applyMapping(
   return out;
 }
 
-const TZ_OFFSET = '-03:00'; // America/Sao_Paulo (sem horário de verão desde 2019)
+const TZ_OFFSET = '-03:00'; // America/Sao_Paulo (no daylight saving time since 2019)
 
 export function parseBool(raw: string): boolean {
   const v = normalizeName(raw);
@@ -215,7 +215,7 @@ export function parseBool(raw: string): boolean {
 }
 
 /**
- * Dd/mm/aaaa ou aaaa-mm-dd → "aaaa-mm-dd" (valida o calendário).
+ * Dd/mm/yyyy or yyyy-mm-dd → "yyyy-mm-dd" (validates the calendar).
  */
 export function parseDate(raw: string): string {
   const v = raw.trim();
@@ -235,7 +235,7 @@ export function parseDate(raw: string): string {
 }
 
 /**
- * Data do contato → 12:00 de America/Sao_Paulo (ou a hora informada).
+ * Contact date → 12:00 America/Sao_Paulo (or the given time).
  */
 export function parseContactDate(raw: string): Date {
   const time = /\s(\d{1,2}):(\d{2})$/.exec(raw.trim());
@@ -294,14 +294,14 @@ export interface ParsedRow {
   sheetScore?: null | number;
   ticket?: 'high' | 'low' | 'medium' | null;
   /**
-   * Valores prontos para o banco, só dos campos presentes na linha.
+   * Database-ready values, only for the fields present on the row.
    */
   values: Record<string, unknown>;
 }
 
 /**
- * Converte uma linha com cabeçalhos canônicos. Campo ausente não entra; vazio
- * vira null/false.
+ * Converts a row with canonical headers. A missing field is left out; an empty
+ * one becomes null/false.
  */
 export function parseLeadRow(row: Record<string, string>): ParsedRow {
   const out: ParsedRow = { values: {}, errors: [] };
@@ -322,7 +322,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
           break;
         case 'date':
           if (col.key === 'includedAt') {
-            if (raw) v[col.key] = parseDate(raw); // vazio: mantém o padrão do banco
+            if (raw) v[col.key] = parseDate(raw); // empty: keeps the database default
           } else v[col.key] = raw ? parseDate(raw) : null;
 
           break;
@@ -355,7 +355,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
           out.nicheName = raw;
           break;
         case 'origin': {
-          if (!raw) break; // vazio: vale a origem do lote (ou a que o lead já tem)
+          if (!raw) break; // empty: the batch's origin applies (or the one the lead already has)
 
           const o = ORIGIN_BY_TEXT.get(normalizeName(raw));
 
@@ -391,7 +391,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
 
           if (s) v[col.key] = s;
           else {
-            // SPEC 4.2: valor desconhecido vira "new" e o original vai para as observações
+            // SPEC 4.2: an unknown value becomes "new" and the original goes into the notes
             v[col.key] = 'new' satisfies ContactStatus;
 
             if (raw) out.values.__originalStatus = raw;
@@ -429,14 +429,14 @@ export const formatDate = (iso: string): string =>
   `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /**
- * Data (instante) → "aaaa-mm-dd" no fuso de São Paulo.
+ * Date (instant) → "yyyy-mm-dd" in the São Paulo time zone.
  */
 export const spDate = (d: Date): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d);
 
 /**
- * Lead → linha da planilha (cabeçalhos canônicos), no formato que parseLeadRow
- * lê de volta.
+ * Lead → spreadsheet row (canonical headers), in the format parseLeadRow reads
+ * back.
  */
 export function leadToRow(
   lead: LeadLike,

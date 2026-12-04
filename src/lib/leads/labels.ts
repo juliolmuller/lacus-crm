@@ -1,5 +1,5 @@
 /**
- * Rótulos pt-BR dos enums de lead (SPEC 4.2 e planilha).
+ * Pt-BR labels of the lead enums (SPEC 4.2 and the spreadsheet).
  */
 export const statusLabel = {
   new: 'Novo',

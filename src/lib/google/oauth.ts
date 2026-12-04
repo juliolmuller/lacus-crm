@@ -6,7 +6,7 @@ import { getEnv } from '@/lib/env';
 import { type GoogleDeps } from './calendar-api';
 
 /**
- * Escopo mínimo (SPEC 10): cria calendários secundários e gerencia só os
+ * Minimum scope (SPEC 10): creates secondary calendars and manages only the
  * eventos deles.
  */
 export const GOOGLE_SCOPES = [
@@ -23,8 +23,8 @@ export const googleConfigured = (): boolean => {
 };
 
 /**
- * Conectar só vale em local e produção: as redirect URIs do Google são fixas
- * (SPEC 10).
+ * Connecting only works locally and in production: Google's redirect URIs are
+ * fixed (SPEC 10).
  */
 export const googleAvailable = (): boolean => process.env.VERCEL_ENV !== 'preview';
 
@@ -43,7 +43,7 @@ function client(): OAuth2Client {
 }
 
 /**
- * `state` + PKCE (S256); o chamador guarda `state` e `verifier` em cookie.
+ * `state` + PKCE (S256); the caller stores `state` and `verifier` in a cookie.
  */
 export async function startAuth(state: string): Promise<{ url: string; verifier: string }> {
   const c = client();

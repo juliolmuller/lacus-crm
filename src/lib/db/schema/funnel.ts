@@ -27,7 +27,7 @@ export const dealStages = pgTable('deal_stages', {
   isLost: boolean('is_lost').notNull().default(false),
   defaultProbability: integer('default_probability'),
   archivedAt: tstz('archived_at'),
-  // PLAN D2/D3: status do lead aplicado ao entrar na etapa (só avança)
+  // PLAN D2/D3: lead status applied on entering the stage (forward only)
   leadStatus: contactStatus('lead_status'),
 });
 
@@ -66,7 +66,7 @@ export const deals = pgTable(
     ),
     index('deals_stage_position_idx').on(t.stageId, t.position),
     index('deals_lead_id_idx').on(t.leadId),
-    // no máximo uma negociação aberta por lead
+    // at most one open deal per lead
     uniqueIndex('deals_one_open_per_lead_idx')
       .on(t.leadId)
       .where(sql`${t.status} = 'open'`),

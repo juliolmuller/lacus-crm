@@ -45,7 +45,7 @@ export const settingSchemas = {
 } as const;
 
 /**
- * Escolha do dono no diálogo de confirmação dos efeitos de uma interação.
+ * The owner's choice in the confirmation dialog of an interaction's effects.
  */
 export const interactionDecision = z.object({ apply: z.boolean(), remember: z.boolean() });
 export type InteractionDecision = z.infer<typeof interactionDecision>;
@@ -82,8 +82,8 @@ export const settingDefaults: { [K in SettingKey]: z.infer<(typeof settingSchema
 };
 
 /**
- * Valor guardado no banco que não passa no schema da chave (migration pendente
- * ou dado corrompido); é erro do servidor, não da entrada.
+ * Value stored in the database that does not pass the key's schema (pending
+ * migration or corrupted data); it is a server error, not an input error.
  */
 export class SettingError extends Error {
   public constructor(
@@ -95,7 +95,7 @@ export class SettingError extends Error {
 }
 
 /**
- * Valida o valor de uma chave de `settings`; lança SettingError se inválido.
+ * Validates the value of a `settings` key; throws SettingError if invalid.
  */
 export const parseSetting = <K extends SettingKey>(
   key: K,

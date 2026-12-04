@@ -38,12 +38,12 @@ interface Route {
   input?: (r: Req) => unknown;
   method: 'GET' | 'PATCH' | 'POST';
   /**
-   * Operação de negócio + como montar a entrada a partir da requisição.
+   * Business operation + how to build the input from the request.
    */
   op?: Op;
   path: string; // /leads/:id
   /**
-   * Rota sem operação (job)
+   * Route without an operation (job)
    */
   run?: (r: Req, t: VerifiedToken) => Promise<unknown>;
   scopes: Scope[];
@@ -164,7 +164,7 @@ const compile = (path: string): RegExp =>
 const compiled = routes.map((r) => ({ r, re: compile(r.path) }));
 
 /**
- * Autentica um PAT (REST só aceita PAT; o OAuth é do MCP).
+ * Authenticates a PAT (REST only accepts PATs; OAuth belongs to MCP).
  */
 export async function authenticate(req: Request, need: Scope[]): Promise<VerifiedToken> {
   const bearer = /^Bearer\s+(\S.*)$/i.exec(req.headers.get('authorization') ?? '')?.[1];
@@ -229,7 +229,8 @@ export async function handleRest(req: Request, path: string): Promise<Response> 
 }
 
 /**
- * OpenAPI 3.1 gerado dos schemas Zod das operações (Zod v4 `z.toJSONSchema`).
+ * OpenAPI 3.1 generated from the operations' Zod schemas (Zod v4
+ * `z.toJSONSchema`).
  */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- the inferred OpenAPI document is the clearest description
 export function openApi(baseUrl: string) {

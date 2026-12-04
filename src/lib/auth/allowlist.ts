@@ -9,9 +9,9 @@ export interface Identity {
 }
 
 /**
- * Allowlist do dono (SPEC 5.1). Com OWNER_VERCEL_USER_ID definido, só o `sub`
- * vale. Sem ele, vale o e-mail verificado igual a OWNER_EMAIL. Sem nenhum dos
- * dois, ninguém entra.
+ * Owner allowlist (SPEC 5.1). With OWNER_VERCEL_USER_ID set, only that `sub` is
+ * valid. Without it, the verified e-mail equal to OWNER_EMAIL is valid. With
+ * neither of the two, nobody gets in.
  */
 export function isOwner(identity: Identity, owner: OwnerConfig): boolean {
   if (owner.sub) return identity.sub === owner.sub;

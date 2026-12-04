@@ -41,7 +41,7 @@ export type Env = z.infer<typeof schema>;
 let cached: Env | undefined;
 
 /**
- * Valida process.env na primeira chamada e explica o que falta.
+ * Validates process.env on the first call and explains what is missing.
  */
 export function getEnv(): Env {
   if (cached) return cached;

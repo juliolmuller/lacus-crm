@@ -24,7 +24,7 @@ export type ScoreNiche = { ticket: 'high' | 'low' | 'medium' | null } | null;
 export type ScoreBreakdown = Record<keyof ScoreWeights, number>;
 
 /**
- * SPEC 4.6. Pura: o mesmo cálculo serve ao app, à importação e ao REST/MCP.
+ * SPEC 4.6. Pure: the same computation serves the app, the import and REST/MCP.
  */
 export function computeScore(
   lead: ScoreLead,

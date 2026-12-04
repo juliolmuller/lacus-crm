@@ -25,7 +25,7 @@ export const followupRules = pgTable('followup_rules', {
   stageId: integer('stage_id').references(() => dealStages.id),
   interactionOutcome: interactionOutcome('interaction_outcome'),
   interactionDirection: interactionDirection('interaction_direction'),
-  // PLAN D2: a cadência de proposta dispara por interação do tipo `proposal`
+  // PLAN D2: the proposal cadence fires on an interaction of type `proposal`
   interactionType: interactionType('interaction_type'),
   cadence: jsonb('cadence').notNull(), // [{offsetBusinessDays, time:"09:30", title, templateKey?}]
   cancelOn: jsonb('cancel_on').notNull().default({}), // ex.: {"inboundInteraction":true,"stageLeft":true}
@@ -73,7 +73,7 @@ export const reminders = pgTable(
   'reminders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // com deal_id preenchido, o trigger força lead_id = deals.lead_id
+    // with deal_id set, the trigger forces lead_id = deals.lead_id
     leadId: uuid('lead_id')
       .notNull()
       .references(() => leads.id, { onDelete: 'cascade' }),

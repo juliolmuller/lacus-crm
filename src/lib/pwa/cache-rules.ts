@@ -1,7 +1,7 @@
-// Regras de cache do service worker (SPEC 8). Funções puras para poder testar fora do worker.
+// Service worker cache rules (SPEC 8). Pure functions so they can be tested outside the worker.
 
 /**
- * Nunca entram em cache de runtime, nem por engano de configuração.
+ * Never enter the runtime cache, not even through a configuration mistake.
  */
 const NEVER = [
   /^\/api\/auth(\/|$)/,
@@ -10,7 +10,7 @@ const NEVER = [
   /^\/api\/jobs(\/|$)/,
   /^\/api\/google(\/|$)/,
   /^\/\.well-known(\/|$)/,
-  /^\/_vercel(\/|$)/, // Web Analytics da Vercel
+  /^\/_vercel(\/|$)/, // Vercel Web Analytics
 ];
 
 export const SNAPSHOT_PATH = '/api/offline/snapshot';
@@ -32,8 +32,8 @@ export function neverCache(req: Req): boolean {
 }
 
 /**
- * A única rota de runtime com cache é o snapshot; HTML autenticado e RSC ficam
- * de fora.
+ * The only runtime route with a cache is the snapshot; authenticated HTML and
+ * RSC are left out.
  */
 export const cacheableAtRuntime = (req: Req): boolean =>
   !neverCache(req) && new URL(req.url).pathname === SNAPSHOT_PATH;

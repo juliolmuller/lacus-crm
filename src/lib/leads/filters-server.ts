@@ -5,8 +5,8 @@ import { type LeadFilters, leadSearchParams } from './filters';
 const load = createLoader(leadSearchParams);
 
 /**
- * SearchParams (ou objeto equivalente) → filtros tipados, com os mesmos
- * defaults da URL.
+ * SearchParams (or an equivalent object) → typed filters, with the same
+ * defaults as the URL.
  */
 export const parseFilters = (params: Record<string, string | string[] | undefined>): LeadFilters =>
   load(params);

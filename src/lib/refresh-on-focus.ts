@@ -5,31 +5,31 @@ export interface RefreshGateOptions {
   now: () => number;
   refresh: () => void;
   /**
-   * Tempo máximo de um refresh em andamento antes de a trava se soltar sozinha.
+   * Maximum time of a refresh in progress before the lock releases itself.
    */
   safetyMs?: number;
 }
 
 export interface RefreshGate {
   /**
-   * Ocupa (ou libera) o gate: ocupado adia o refresh até ficar livre.
+   * Takes (or releases) the gate: busy postpones the refresh until it is free.
    */
   setBusy: (busy: boolean) => void;
   /**
-   * O refresh em andamento terminou.
+   * The refresh in progress finished.
    */
   settle: () => void;
   /**
-   * Foco ou visibilidade mudou.
+   * Focus or visibility changed.
    */
   signal: () => void;
 }
 
 /**
- * Regras do "atualizar ao voltar para a aba", sem React: só age com a página
- * visível e online; no máximo um refresh a cada `minIntervalMs`; nunca dois ao
- * mesmo tempo; se estiver ocupado, adia e roda uma vez quando liberar (sem
- * respeitar o intervalo). Erros são silenciosos.
+ * Rules of "refresh when returning to the tab", without React: only acts with
+ * the page visible and online; at most one refresh every `minIntervalMs`; never
+ * two at the same time; if busy, postpones and runs once when released (without
+ * respecting the interval). Errors are silent.
  */
 export function createRefreshGate(o: RefreshGateOptions): RefreshGate {
   const safetyMs = o.safetyMs ?? 30_000;
@@ -93,8 +93,8 @@ export function createRefreshGate(o: RefreshGateOptions): RefreshGate {
 }
 
 /**
- * Liga `focus` (janela) e `visibilitychange` (documento) ao gate; devolve o
- * desligar.
+ * Wires `focus` (window) and `visibilitychange` (document) to the gate; returns
+ * the desligar.
  */
 export function bindRefreshSignals(
   gate: RefreshGate,

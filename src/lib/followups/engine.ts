@@ -21,7 +21,7 @@ export interface RuleRow {
 export type FollowupEvent =
   | {
       /**
-       * DealStageHistoryId (ou o id do deal, se não houver)
+       * DealStageHistoryId (or the deal id, if there is none)
        */
       anchor: string;
       at: Date;
@@ -37,21 +37,22 @@ export type FollowupEvent =
       direction: string;
       kind: 'interaction_logged';
       /**
-       * Status do lead depois dos efeitos da interação.
+       * Lead status after the interaction's effects.
        */
       leadStatus: string;
       /**
-       * Data da reunião (AAAA-MM-DD): âncora dos offsets negativos.
+       * Meeting date (YYYY-MM-DD): anchor of the negative offsets.
        */
       meetingOn?: string;
       /**
-       * Instante atual (`at` pode ser retroativo); lembretes não vencem antes
-       * dele.
+       * Current instant (`at` can be retroactive); reminders do not become due
+       * before dele.
        */
       now?: Date;
       outcome: null | string;
       /**
-       * Troca o offset da regra de passo único (ex.: "retomar em N dias úteis")
+       * Replaces the offset of the single-step rule (e.g. "resume in N business
+       * days")
        */
       resumeInDays?: number;
       type: string;
@@ -78,13 +79,13 @@ export interface Plan {
 }
 
 const NOT_CONTACT = ['note', 'system'];
-// Tipos que têm regra própria; a regra genérica de "sem resposta" não vale para eles.
+// Types that have their own rule; the generic "no reply" rule does not apply to them.
 const OWN_CADENCE_TYPES = ['proposal', 'meeting'];
-// Resultados que já são uma resposta: não cabe cobrar "sem resposta".
+// Outcomes that already are a reply: it makes no sense to chase "no reply".
 const SILENT_OUTCOMES = [null, 'no_answer'];
 
 /**
- * Regra genérica de 1º contato: outbound, sem tipo nem resultado (SPEC 11,
+ * Generic 1st contact rule: outbound, with no type or outcome (SPEC 11,
  * primeira linha).
  */
 const isFirstContact = (r: RuleRow): boolean =>
@@ -114,12 +115,12 @@ export function ruleMatches(r: RuleRow, e: FollowupEvent): boolean {
 }
 
 /**
- * Planeja (sem tocar no banco) os lembretes a criar e a cancelar para um
- * evento. `open`: lembretes abertos do lead, de qualquer origem (manual, MCP,
- * regra, negociação parada); `existingKeys`: `dedupe_key` já gravadas (qualquer
- * status). Em `interaction_logged`, depois do `cancel_on`, se sobrar algum
- * lembrete aberto nada é criado (#53); o replay segue a mesma regra. `replay`
- * (o job reaplica eventos recentes): só cria, nunca cancela.
+ * Plans (without touching the database) the reminders to create and to cancel
+ * for an event. `open`: the lead's open reminders, of any origin (manual, MCP,
+ * rule, stalled deal); `existingKeys`: `dedupe_key`s already stored (any
+ * status). On `interaction_logged`, after `cancel_on`, if any open reminder
+ * remains, nothing is created (#53); replay follows the same rule. `replay`
+ * (the job that reapplies recent events): only creates, never cancels.
  */
 export function planFollowups(args: {
   calendar?: BusinessCalendar;
@@ -129,8 +130,8 @@ export function planFollowups(args: {
   replay?: boolean;
   rules: RuleRow[];
   /**
-   * Regras que não reancoram neste evento (a interação é a execução de um passo
-   * delas)
+   * Rules that do not re-anchor on this event (the interaction is the execution
+   * of a step delas)
    */
   skipRuleIds?: number[];
 }): Plan {
@@ -155,7 +156,7 @@ export function planFollowups(args: {
     }
   }
 
-  // interação com lembrete aberto (de qualquer origem) depois do cancel_on: não cria nada (#53)
+  // interaction with an open reminder (of any origin) after cancel_on: creates nothing (#53)
   if (event.kind === 'interaction_logged' && open.some((o) => !cancel.has(o.id)))
     return { create: [], cancel: [...cancel] };
 
@@ -183,13 +184,13 @@ export function planFollowups(args: {
         stepIndex: i,
         dedupeKey,
         title: step.title,
-        // offset negativo (antes de uma data) perto de hoje pode cair no passado: vence agora
+        // a negative offset (before a date) close to today can fall in the past: due now
         dueAt: offset < 0 && due < floor ? floor : due,
         templateKey: step.templateKey,
       });
     });
 
-    // eventos de negociação: uma nova âncora da mesma regra substitui a cadência anterior
+    // deal events: a new anchor of the same rule replaces the previous cadence
     if (planned.length && !replay && event.kind !== 'interaction_logged')
       for (const o of open) if (o.ruleId === rule.id) cancel.add(o.id);
 

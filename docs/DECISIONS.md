@@ -860,3 +860,11 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.** The `release` job in `.github/workflows/release.yml` is skipped on a `push` whose head commit message contains `[skip release]`. Unlike `[skip ci]`, it leaves CI and the Vercel deploy untouched. Put the term in the merge commit message (for example with `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f commit_message='[skip release]'`, or in the squash/merge message field). `workflow_dispatch` always runs.
 
 **Consequences.** Skipped merges leave no release, and the next releasing push covers their commits in its notes, because semantic-release analyzes everything since the last tag.
+
+## Comment translation: trailing comments (04/12/2026)
+
+**Context.** The comment-only check in the #8 sub-issues (`git diff … | grep -vE '^[+-]\s*(//|\*|/\*)'`) only recognizes lines that start with a comment, so a translated comment that trails code (`foo(); // old text`) is printed as a code change.
+
+**Decision.** Translate trailing comments in place, which is the smallest diff (moving them above the code would change the code line), and verify them with a second check that strips a trailing `// …` from each removed and added non-comment line and diffs what is left; the output must be empty.
+
+**Consequences.** Every translation step reuses the same two checks, and the PR body says that the lines the first check prints are trailing comments. Re-run `eslint --fix` after translating: prettier re-wraps JSDoc blocks whose width changed.
