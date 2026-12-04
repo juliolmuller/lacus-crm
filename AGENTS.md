@@ -43,7 +43,7 @@ Run the relevant gates before saying something works; never claim an unrun check
 
 - **English for everything that is not UI text**: issues, pull requests (title, body, review comments, replies), commit messages (Conventional Commit subject included), code comments and JSDoc, identifiers, route segments and file names, test names, script and log output, config comments, and docs (including new `docs/DECISIONS.md` entries).
 - **Stays in Brazilian Portuguese**: user-facing UI strings (until the i18n work in #9 lands), messages and errors shown to the user, lead-facing message templates, seeded niches and regions, and the business content of fixtures.
-- **Legacy Portuguese is not a style to copy.** Much of the existing code, tests and docs is still in Portuguese until #8 finishes the translation. Write everything you add or change in English, even next to Portuguese neighbors: new routes, files and identifiers get English names, and a comment or doc paragraph you touch is rewritten in English. Do not translate unrelated text in passing and never translate a UI string.
+- **Never translate a UI string** while editing nearby code, and do not translate lead-facing templates, seeded data or fixture business content. The full list of what stays Portuguese is in [docs/DECISIONS.md](docs/DECISIONS.md#codebase-and-docs-in-english-04122026).
 - Never write Portuguese in a commit message, PR or issue to match the surrounding history.
 
 **Code**
@@ -76,7 +76,7 @@ Run the relevant gates before saying something works; never claim an unrun check
 ## Working agreement
 
 - **Decide and document** instead of asking, unless blocked. Record non-obvious decisions in `docs/DECISIONS.md` under the right section (context → decision → consequence); mark replaced ones superseded, never delete them.
-- **Docs ship with the change.** Behavior, env var, script, CI or setup changes update the matching doc in the same commit. Docs are written in English (see **Language**: the older Portuguese docs are translated under #8, not in passing).
+- **Docs ship with the change.** Behavior, env var, script, CI or setup changes update the matching doc in the same commit. Docs are written in English (see **Language**).
 - **Git flow.** `main` is production (every push deploys on Vercel and runs semantic-release); `next` is the integration branch, where Dependabot and `@claude:next` issues land. Branch from the target branch and open the PR against it.
 - Conventional Commits (`feat(scope):`, `fix(scope):`, `docs:`, `ci:`, `test:`…), subject in English, small and focused. Husky runs lint-staged on commit, commitlint on commit-msg and typecheck on push. Never commit secrets or `.env*` (only `.env.example`).
 - Keep the `BEGIN/END:nextjs-agent-rules` block above intact; `next dev` re-adds it.
