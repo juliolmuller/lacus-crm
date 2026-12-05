@@ -160,8 +160,8 @@ A resposta final, nesta ordem e curta:
 
 1. **Veredito em uma ou duas frases:** o lead segue forte, mudou ou deve ser descartado, e o que foi diferente do argumento da rotina.
 2. **Canal:** qual e para qual número/endereço, e melhor horário.
-3. **Mensagem 1 pronta para enviar**, em bloco de citação ou de código para copiar (as mensagens 2 e 3 já estão salvas nos lembretes, com a data e, nos canais com envio direto, o link de cada uma).
+3. **Mensagem 1 pronta para enviar**, em bloco de citação ou de código para copiar (se esta chamada criou os lembretes, ou seja, `reminders` veio preenchido na resposta, as mensagens 2 e 3 já estão salvas neles, com a data e, nos canais com envio direto, o link de cada uma; se `approaches` foi omitido, não foi criado plano novo: dizer isso e que os lembretes que já existiam continuam como estavam).
 4. **Antes de enviar:** no máximo 3 a 5 conferências rápidas (as mesmas da nota).
-5. **O que foi salvo no CRM** (campos, nota, etapa da negociação, e os três lembretes criados com data, canal e título) e, se mudou a prioridade ou o lead for descartado, o motivo.
+5. **O que foi salvo no CRM** (campos, nota, etapa da negociação, e, se a chamada criou lembretes (`reminders` preenchido), os três lembretes com data, canal e título; sem `approaches`, dizer que nenhum lembrete novo foi criado) e, se mudou a prioridade ou o lead for descartado, o motivo.
 
 Não enviar mensagem a ninguém, não marcar o lead como "Abordado" e não registrar interação de envio sem o Júlio pedir.
