@@ -9,7 +9,7 @@ import { audit } from './audit';
 import { moveDeal } from './deals';
 import { logInteraction } from './interactions';
 import { type LeadValues, updateLead } from './leads';
-import { createReminder, ReminderError } from './reminders';
+import { createReminder } from './reminders';
 
 const { dealStages, deals, leads } = schema;
 
@@ -88,16 +88,6 @@ export async function saveDiagnosis(db: Db, input: DiagnosisInput) {
     const approaches = [];
 
     for (const a of input.approaches ?? []) {
-      if (a.dealId) {
-        // the reminders trigger would silently re-point the lead to the deal's lead
-        const [d] = await tx
-          .select({ id: deals.id })
-          .from(deals)
-          .where(and(eq(deals.id, a.dealId), eq(deals.leadId, input.leadId)));
-
-        if (!d) throw new ReminderError('NOT_FOUND', 'Negociação não encontrada para este lead.');
-      }
-
       approaches.push(await createReminder(tx, { ...a, leadId: input.leadId, source: 'mcp' }));
     }
 

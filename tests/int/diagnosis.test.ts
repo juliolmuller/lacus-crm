@@ -279,13 +279,18 @@ describe('search by priority and session link', () => {
         const foreign = await createDeal(tx, { leadId: b!.id, source: 'ui' });
         const err = await saveDiagnosis(
           tx,
-          input(a!.id, { diagnosis: 'Nota', approaches: approaches(foreign.id) }),
+          input(a!.id, {
+            diagnosis: 'Nota',
+            // the foreign deal sits on the last item: two reminders are already inserted when it fails
+            approaches: [...approaches().slice(0, 2), { ...approaches()[2]!, dealId: foreign.id }],
+          }),
         ).catch((e: unknown) => e);
 
         expect(err).toBeInstanceOf(ReminderError);
         expect(err).toMatchObject({ code: 'NOT_FOUND' });
         expect((await tx.select().from(reminders)).length).toBe(0);
         expect((await tx.select().from(interactions)).length).toBe(0);
+        expect((await tx.select().from(auditLog)).length).toBe(0);
 
         const [row] = await tx.select().from(leads).where(eq(leads.id, a!.id));
 

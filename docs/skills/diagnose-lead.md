@@ -119,7 +119,7 @@ Depois do diagnóstico, na mesma nota, acrescentar `## Estratégia de abordagem`
 1. **O que muda em relação aos outros leads** (já tem site? já investe em presença online? quem decide?).
 2. **Canal e tom:** canal principal (WhatsApp, e-mail, fixo, Instagram), o plano B, melhor dia e horário (terça a quinta, 9–11h ou 14–16h; ajustar ao nicho), uma mensagem por vez.
 3. **Antes de enviar (no dia):** conferir que os achados de gancho continuam valendo, abrir o Instagram/site de novo, confirmar que o número tem WhatsApp, tirar prints, preparar o mini-diagnóstico de 1 página se for oferecê-lo.
-4. **Sequência:** as três mensagens ficam **escritas agora**, cada uma com data e canal: mensagem 1 (dia 0, no melhor horário), mensagem 2 (3 dias úteis depois, sem resposta), mensagem 3 (7 dias depois da 2, a última). Para cada uma, dizer o canal (WhatsApp, e-mail ou outro, como ligar no fixo) e, nas de e-mail, escrever também o assunto. Escrever o texto final de cada uma (mensagens 2 e 3 mais curtas que a 1, sem repetir o achado já usado). O CRM não envia nada: o Júlio abre o link pronto de cada lembrete e envia ele mesmo.
+4. **Sequência:** as três mensagens ficam **escritas agora**, cada uma com data e canal: mensagem 1 (dia 0, no melhor horário), mensagem 2 (3 dias úteis depois, sem resposta), mensagem 3 (7 dias depois da 2, a última). Para cada uma, dizer o canal (WhatsApp, e-mail ou outro, como ligar no fixo) e, nas de e-mail, escrever também o assunto. Escrever o texto final de cada uma (mensagens 2 e 3 mais curtas que a 1, sem repetir o achado já usado). O CRM não envia nada: o Júlio abre o link pronto do lembrete (WhatsApp ou e-mail) e envia ele mesmo; no canal `outro` (por exemplo, ligar no fixo) não há link, só o texto para copiar. **Se o lead responder**, o CRM não cancela as mensagens seguintes: avisar o Júlio para cancelar os lembretes que sobraram (Editar → Cancelar lembrete) antes que a mensagem 2 ou 3 seja enviada a quem já respondeu.
 5. **Se responder com interesse:** próximos passos e perguntas para a ligação de 15 minutos.
 6. **Objeções prováveis** e respostas.
 7. **O que evitar:** chamar o site de ruim/amador/spam, criticar quem fez, prometer posição no Google ou aumento de pacientes, citar avaliações negativas ou qualidade clínica, propor conteúdo publicitário que a norma do conselho proíbe, publicar página com nome/fotos/avaliações do lead sem autorização.
@@ -147,6 +147,8 @@ Mostrar ao Júlio o resumo do que será gravado e **só então** chamar `crm_sav
   - `dueAt`: data e hora em ISO com fuso, sempre `-03:00` (ex.: `2026-12-09T09:30:00-03:00`); mensagem 1 no melhor horário (terça a quinta, 9–11h ou 14–16h), mensagem 2 três dias úteis depois e mensagem 3 sete dias depois da 2, em dias úteis;
   - `title`: `Mensagem 1`, `Mensagem 2` ou `Mensagem 3`;
   - `message`: `channel` (`whatsapp`, `email` ou `other`), `body` (o texto final, até 1.500 caracteres) e, só para e-mail, `subject` e, se o Júlio pedir cópia oculta, `bcc` (e-mails separados por vírgula). Para `whatsapp` e `other`, não mandar `subject` nem `bcc`. O CRM monta sozinho o link de envio (WhatsApp ou e-mail do lead); se o lead não tiver o telefone ou o e-mail do canal escolhido, avisar o Júlio e escolher outro canal.
+  - Antes de escolher WhatsApp, conferir se o telefone que você viu na pesquisa é o mesmo que está no lead (`crm_get_lead`). O link usa o telefone **guardado** no CRM e o diagnóstico não consegue corrigi-lo. Se forem diferentes, avisar o Júlio e usar outro canal (e-mail ou `other`, com o número correto no texto) até que ele corrija o telefone no lead.
+  - **Lead marcado como "Não contatar"** ou **derrubado pela pesquisa**: não mandar `approaches`. Com "Não contatar" o CRM recusa criar lembretes e a chamada inteira falharia, sem salvar nem a nota; salvar só o diagnóstico (e propor descartar, como abaixo).
   - O CRM só cria esses lembretes e os links: **não envia nada** e não registra interação. Como os lembretes ficam abertos, a cadência automática não cria lembretes repetidos quando o Júlio registrar a mensagem 1 enviada.
 - Lead derrubado pela pesquisa: **não** mover para "A abordar" (`advance: false`, o padrão), gravar o diagnóstico com o motivo e **propor** descartar (`contact_status: "discarded"` só se o Júlio confirmar). `do_not_contact` só com confirmação explícita dele (`crm_set_do_not_contact`).
 
@@ -156,7 +158,7 @@ A resposta final, nesta ordem e curta:
 
 1. **Veredito em uma ou duas frases:** o lead segue forte, mudou ou deve ser descartado, e o que foi diferente do argumento da rotina.
 2. **Canal:** qual e para qual número/endereço, e melhor horário.
-3. **Mensagem 1 pronta para enviar**, em bloco de citação ou de código para copiar (as mensagens 2 e 3 já estão salvas nos lembretes, com a data e o link de cada uma).
+3. **Mensagem 1 pronta para enviar**, em bloco de citação ou de código para copiar (as mensagens 2 e 3 já estão salvas nos lembretes, com a data e, nos canais com envio direto, o link de cada uma).
 4. **Antes de enviar:** no máximo 3 a 5 conferências rápidas (as mesmas da nota).
 5. **O que foi salvo no CRM** (campos, nota, etapa da negociação, e os três lembretes criados com data, canal e título) e, se mudou a prioridade ou o lead for descartado, o motivo.
 

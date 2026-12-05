@@ -47,14 +47,23 @@ export const draftToMessage = (
 export function ReminderMessageFields({
   value,
   onChange,
+  disabled,
 }: {
+  /**
+   * Locks the fields while the reminder is being saved, so a late edit is not
+   * lost when the form resets.
+   */
+  disabled?: boolean;
   onChange: (v: MessageDraft) => void;
   value: MessageDraft;
 }): React.JSX.Element {
   const set = (patch: Partial<MessageDraft>): void => onChange({ ...value, ...patch });
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <fieldset
+      disabled={disabled}
+      className="flex flex-col gap-3 rounded-md border border-border p-3"
+    >
       <legend className="px-1 text-label text-text-muted">Mensagem pronta (opcional)</legend>
       <SelectField
         label="Canal"

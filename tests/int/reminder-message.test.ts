@@ -154,6 +154,47 @@ describe('reminder message (service)', () => {
       ).rejects.toThrow();
     }));
 
+  it('the CHECK also rejects a subject or BCC with no channel at all', () =>
+    inTx(async (tx) => {
+      const lead = await world(tx);
+      const base = { leadId: lead.id, title: 'x', dueAt: new Date(AT) };
+
+      await expect(
+        tx.transaction((t) => t.insert(reminders).values({ ...base, messageSubject: 'órfão' })),
+      ).rejects.toThrow();
+      await expect(
+        tx.transaction((t) => t.insert(reminders).values({ ...base, messageBcc: 'a@x.com' })),
+      ).rejects.toThrow();
+    }));
+
+  it("createReminder rejects a deal of another lead and accepts the lead's own", () =>
+    inTx(async (tx) => {
+      const a = await world(tx);
+      const b = await addLead(tx, 'Lead 2');
+
+      await tx.insert(dealStages).values({
+        key: 'to_diagnose',
+        name: 'A diagnosticar',
+        sort: 1,
+        leadStatus: 'to_contact',
+        color: 'stage-1',
+        defaultProbability: 10,
+      });
+
+      const deal = await createDeal(tx, { leadId: b.id, source: 'ui' });
+      const base = { title: 'x', dueAt: new Date(AT) };
+
+      await expect(
+        createReminder(tx, { ...base, leadId: a.id, dealId: deal.id }),
+      ).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      expect(await createReminder(tx, { ...base, leadId: b.id, dealId: deal.id })).toMatchObject({
+        dealId: deal.id,
+        leadId: b.id,
+      });
+    }));
+
   it('nextMessageByLead returns the earliest open reminder with a WhatsApp or e-mail message', () =>
     inTx(async (tx) => {
       const lead = await world(tx);

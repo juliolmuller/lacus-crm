@@ -120,7 +120,7 @@ export const reminders = pgTable(
     ),
     check(
       'reminders_message_email_only_chk',
-      sql`${t.messageChannel} = 'email' or (${t.messageSubject} is null and ${t.messageBcc} is null)`,
+      sql`${t.messageChannel} is not distinct from 'email' or (${t.messageSubject} is null and ${t.messageBcc} is null)`,
     ),
     index('reminders_status_due_idx').on(t.status, t.dueAt),
     index('reminders_lead_id_idx').on(t.leadId),

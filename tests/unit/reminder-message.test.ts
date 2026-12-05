@@ -81,4 +81,23 @@ describe('reminderMessage', () => {
   it('rejects a subject over 200 characters', () => {
     expect(fails({ channel: 'email', body: 'oi', subject: 'a'.repeat(201) }).length).toBe(1);
   });
+
+  it('accepts RFC 5322 local-part characters such as "/" and still needs a dotted domain', () => {
+    expect(ok({ channel: 'email', body: 'oi', bcc: 'IT/Service@Example.com' }).bcc).toBe(
+      'it/service@example.com',
+    );
+    expect(fails({ channel: 'email', body: 'oi', bcc: 'a@x' }).length).toBe(1);
+    expect(fails({ channel: 'email', body: 'oi', bcc: 'a b@x.com' }).length).toBe(1);
+  });
+
+  it('does not validate e-mail fields for other channels, only for e-mail', () => {
+    for (const channel of ['whatsapp', 'other'] as const)
+      expect(ok({ channel, body: 'oi', subject: 'a'.repeat(500), bcc: 'not-an-email' })).toEqual({
+        channel,
+        body: 'oi',
+        subject: null,
+        bcc: null,
+      });
+    expect(fails({ channel: 'email', body: 'oi', bcc: 'not-an-email' }).length).toBe(1);
+  });
 });

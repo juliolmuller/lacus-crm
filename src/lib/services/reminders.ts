@@ -12,7 +12,7 @@ import { getSetting } from './followup-settings';
 import { type InteractionApply, type InteractionInput, logInteraction } from './interactions';
 import { businessCalendar } from './rules';
 
-const { reminders, leads, followupRules, messageTemplates, niches, regions } = schema;
+const { reminders, leads, deals, followupRules, messageTemplates, niches, regions } = schema;
 
 export class ReminderError extends Error {
   public constructor(
@@ -48,6 +48,16 @@ export interface ReminderInput {
 }
 
 export async function createReminder(db: Db, input: ReminderInput) {
+  if (input.dealId) {
+    // the reminders trigger forces lead_id = deals.lead_id: a deal of another lead would silently re-point the reminder
+    const [d] = await db
+      .select({ id: deals.id })
+      .from(deals)
+      .where(and(eq(deals.id, input.dealId), eq(deals.leadId, input.leadId)));
+
+    if (!d) throw new ReminderError('NOT_FOUND', 'Negociação não encontrada para este lead.');
+  }
+
   try {
     // savepoint: the trigger error does not abort the caller's transaction
     const [r] = await db.transaction((tx) =>

@@ -757,19 +757,6 @@ const leadContact = async (
   return l ?? { phoneE164: null, email: null };
 };
 
-/**
- * The reminders trigger forces `lead_id = deals.lead_id`: a deal of another
- * lead would silently re-point the reminder, so reject it up front.
- */
-const assertDealOfLead = async (db: Db, dealId: string, leadId: string): Promise<void> => {
-  const [d] = await db
-    .select({ id: deals.id })
-    .from(deals)
-    .where(and(eq(deals.id, dealId), eq(deals.leadId, leadId)));
-
-  if (!d) throw new ApiError('not_found', 'Deal not found for this lead');
-};
-
 export const createReminderOp = op({
   name: 'crm_create_reminder',
   description:
@@ -786,8 +773,6 @@ export const createReminderOp = op({
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
-      if (a.dealId) await assertDealOfLead(tx, a.dealId, a.leadId);
-
       const r = await createReminder(tx, { ...a, dueAt: new Date(a.dueAt), source: 'mcp' });
 
       await audit(tx, { entity: 'reminder', entityId: r.id, action: 'create', actor });

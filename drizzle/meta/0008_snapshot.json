@@ -659,7 +659,7 @@
         },
         "reminders_message_email_only_chk": {
           "name": "reminders_message_email_only_chk",
-          "value": "\"reminders\".\"message_channel\" = 'email' or (\"reminders\".\"message_subject\" is null and \"reminders\".\"message_bcc\" is null)"
+          "value": "\"reminders\".\"message_channel\" is not distinct from 'email' or (\"reminders\".\"message_subject\" is null and \"reminders\".\"message_bcc\" is null)"
         }
       },
       "isRLSEnabled": false

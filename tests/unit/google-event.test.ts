@@ -99,4 +99,30 @@ describe('buildEvent message block', () => {
     expect(d).toContain('Mensagem pronta (WhatsApp):');
     expect(d).toContain(body);
   });
+
+  it('shortens the notes (not the message) when the description is still too long', () => {
+    const body = 'a'.repeat(1500);
+    const d = buildEvent(
+      {
+        ...reminder,
+        notes: 'n'.repeat(9000),
+        messageChannel: 'other',
+        messageBody: body,
+      },
+      { ...lead, phoneE164: null, email: null },
+      opts,
+    ).description;
+
+    expect(d.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    expect(d).toContain(body);
+    expect(d).toContain('Notas: nnn');
+    expect(d).toContain('…');
+  });
+
+  it('leaves a short description untouched', () => {
+    const d = buildEvent({ ...reminder, notes: 'curtas' }, lead, opts).description;
+
+    expect(d).toContain('Notas: curtas');
+    expect(d).not.toContain('…');
+  });
 });

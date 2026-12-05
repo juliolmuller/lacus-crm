@@ -95,7 +95,7 @@ export function LeadReminders({
           </div>
           {withMessage && (
             <div id="new-reminder-message">
-              <ReminderMessageFields value={draft} onChange={setDraft} />
+              <ReminderMessageFields value={draft} onChange={setDraft} disabled={pending} />
             </div>
           )}
           <div className="flex flex-wrap items-end gap-2">

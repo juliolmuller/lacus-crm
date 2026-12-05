@@ -7,40 +7,51 @@ export const MESSAGE_SUBJECT_MAX = 200;
 export const BCC_MAX = 10;
 
 const BCC_ERROR = 'Cco: informe e-mails válidos separados por vírgula';
+const SUBJECT_ERROR = 'O assunto passa de 200 caracteres';
+
+/**
+ * Like Zod's default `email()`, but the local part may carry the RFC 5322
+ * characters (`/`, `!`, `#`, …) and the domain still needs a dot.
+ */
+const bccAddress = z.email({
+  pattern:
+    /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i,
+});
 
 /**
  * BCC as typed ("a@x.com; B@y.com, a@x.com") → `a@x.com,b@y.com` (trimmed,
- * lowercased, de-duplicated, at most 10 valid addresses); empty becomes
- * `null`.
+ * lowercased, de-duplicated, at most 10 valid addresses); empty becomes `null`.
+ * `undefined` means invalid.
  */
-export const bccList = z
-  .string()
-  .transform((raw, ctx): null | string => {
-    const list = [
-      ...new Set(
-        raw
-          .split(/[,;]/)
-          .map((a) => a.trim().toLowerCase())
-          .filter(Boolean),
-      ),
-    ];
+function normalizeBcc(raw: string): null | string | undefined {
+  const list = [
+    ...new Set(
+      raw
+        .split(/[,;]/)
+        .map((a) => a.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
 
-    if (list.length > BCC_MAX || !list.every((a) => z.email().safeParse(a).success)) {
-      ctx.addIssue({ code: 'custom', message: BCC_ERROR });
+  if (list.length > BCC_MAX || !list.every((a) => bccAddress.safeParse(a).success))
+    return undefined;
 
-      return z.NEVER;
-    }
-
-    return list.length ? list.join(',') : null;
-  })
-  .describe(
-    `E-mail only: up to ${BCC_MAX} addresses separated by commas or semicolons (stored as a@x.com,b@y.com).`,
-  );
+  return list.length ? list.join(',') : null;
+}
 
 /**
  * Ready-to-send message of a reminder: an all-or-nothing group. `subject` and
- * `bcc` only apply to `email`; for the other channels they are dropped.
+ * `bcc` only apply to `email`: they are validated there and discarded, without
+ * being checked, for the other channels (so changing the channel never trips on
+ * stale e-mail fields).
  */
+export interface ReminderMessage {
+  bcc: null | string;
+  body: string;
+  channel: (typeof reminderMessageChannels)[number];
+  subject: null | string;
+}
+
 export const reminderMessage = z
   .object({
     channel: z.enum(reminderMessageChannels).describe('Where the owner will send it.'),
@@ -52,17 +63,33 @@ export const reminderMessage = z
       .describe(`Final text, ready to send (1-${MESSAGE_BODY_MAX} characters).`),
     subject: z
       .string()
-      .trim()
-      .max(MESSAGE_SUBJECT_MAX, 'O assunto passa de 200 caracteres')
       .nullish()
       .describe(`E-mail only: subject (up to ${MESSAGE_SUBJECT_MAX} characters).`),
-    bcc: bccList.nullish(),
+    bcc: z
+      .string()
+      .nullish()
+      .describe(
+        `E-mail only: up to ${BCC_MAX} addresses separated by commas or semicolons (stored as a@x.com,b@y.com).`,
+      ),
   })
-  .transform((m) => ({
-    channel: m.channel,
-    body: m.body,
-    subject: m.channel === 'email' ? m.subject || null : null,
-    bcc: m.channel === 'email' ? (m.bcc ?? null) : null,
-  }));
+  .transform((m, ctx): ReminderMessage => {
+    if (m.channel !== 'email')
+      return { channel: m.channel, body: m.body, subject: null, bcc: null };
 
-export type ReminderMessage = z.output<typeof reminderMessage>;
+    const subject = m.subject?.trim() || null;
+    const bcc = normalizeBcc(m.bcc ?? '');
+
+    if (subject && subject.length > MESSAGE_SUBJECT_MAX) {
+      ctx.addIssue({ code: 'custom', message: SUBJECT_ERROR, path: ['subject'] });
+
+      return z.NEVER;
+    }
+
+    if (bcc === undefined) {
+      ctx.addIssue({ code: 'custom', message: BCC_ERROR, path: ['bcc'] });
+
+      return z.NEVER;
+    }
+
+    return { channel: m.channel, body: m.body, subject, bcc };
+  });

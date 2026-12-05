@@ -5,4 +5,4 @@ ALTER TABLE "reminders" ADD COLUMN "message_body" text;--> statement-breakpoint
 ALTER TABLE "reminders" ADD COLUMN "message_subject" text;--> statement-breakpoint
 ALTER TABLE "reminders" ADD COLUMN "message_bcc" text;--> statement-breakpoint
 ALTER TABLE "reminders" ADD CONSTRAINT "reminders_message_body_chk" CHECK (("reminders"."message_channel" is null) = ("reminders"."message_body" is null));--> statement-breakpoint
-ALTER TABLE "reminders" ADD CONSTRAINT "reminders_message_email_only_chk" CHECK ("reminders"."message_channel" = 'email' or ("reminders"."message_subject" is null and "reminders"."message_bcc" is null));
+ALTER TABLE "reminders" ADD CONSTRAINT "reminders_message_email_only_chk" CHECK ("reminders"."message_channel" is not distinct from 'email' or ("reminders"."message_subject" is null and "reminders"."message_bcc" is null));
