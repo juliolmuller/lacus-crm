@@ -147,7 +147,7 @@ describe('buildEvent message block', () => {
   });
 
   it('stays within the limit with the largest message, e-mail fields included', () => {
-    const bcc = Array.from({ length: 10 }, (_, i) => `${'a'.repeat(240)}${i}@x.com`).join(',');
+    const bcc = Array.from({ length: 10 }, (_, i) => `${'a'.repeat(247)}${i}@x.com`).join(',');
     const d = buildEvent(
       {
         ...reminder,
