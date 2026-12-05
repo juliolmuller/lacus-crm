@@ -10,12 +10,13 @@ const BCC_ERROR = 'Cco: informe e-mails válidos separados por vírgula';
 const SUBJECT_ERROR = 'O assunto passa de 200 caracteres';
 
 /**
- * Like Zod's default `email()`, but the local part may carry the RFC 5322
- * characters (`/`, `!`, `#`, …) and the domain still needs a dot.
+ * Like Zod's default `email()`, but the local part is an RFC 5322 dot-atom:
+ * runs of atext characters (`/`, `!`, `#`, …) separated by single dots, so a
+ * leading, trailing or doubled dot is rejected. The domain still needs a dot.
  */
 const bccAddress = z.email({
   pattern:
-    /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i,
+    /^[\w!#$%&'*+/=?^`{|}~-]+(?:\.[\w!#$%&'*+/=?^`{|}~-]+)*@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i,
 });
 
 /**

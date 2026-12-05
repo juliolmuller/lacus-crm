@@ -88,6 +88,12 @@ describe('reminderMessage', () => {
     );
     expect(fails({ channel: 'email', body: 'oi', bcc: 'a@x' }).length).toBe(1);
     expect(fails({ channel: 'email', body: 'oi', bcc: 'a b@x.com' }).length).toBe(1);
+    expect(ok({ channel: 'email', body: 'oi', bcc: 'first.last@x.com' }).bcc).toBe(
+      'first.last@x.com',
+    );
+
+    for (const bcc of ['.a@x.com', 'a.@x.com', 'a..b@x.com'])
+      expect(fails({ channel: 'email', body: 'oi', bcc }).length).toBe(1);
   });
 
   it('does not validate e-mail fields for other channels, only for e-mail', () => {
