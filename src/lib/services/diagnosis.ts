@@ -2,13 +2,25 @@ import { and, eq } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
+import { messageLinks } from '@/lib/leads/links';
+import { type ReminderMessage } from '@/lib/validation/reminder-message';
 
 import { audit } from './audit';
 import { moveDeal } from './deals';
 import { logInteraction } from './interactions';
 import { type LeadValues, updateLead } from './leads';
+import { createReminder, ReminderError } from './reminders';
 
 const { dealStages, deals, leads } = schema;
+
+export interface ApproachInput {
+  dealId?: null | string;
+  dueAt: Date;
+  durationMin?: number;
+  message?: null | ReminderMessage;
+  notes?: null | string;
+  title: string;
+}
 
 export interface DiagnosisInput {
   actor: string;
@@ -16,6 +28,11 @@ export interface DiagnosisInput {
    * Takes the open deal from "A diagnosticar" to "A abordar"
    */
   advance: boolean;
+  /**
+   * Approach plan (usually three messages on three dates), created as regular
+   * open reminders in the same transaction.
+   */
+  approaches?: ApproachInput[];
   /**
    * Full text of the diagnosis and the plan; becomes an internal note on the
    * tempo.
@@ -68,6 +85,22 @@ export async function saveDiagnosis(db: Db, input: DiagnosisInput) {
           { effects: { advanceDeal: false, syncStatus: false } },
         )
       : null;
+    const approaches = [];
+
+    for (const a of input.approaches ?? []) {
+      if (a.dealId) {
+        // the reminders trigger would silently re-point the lead to the deal's lead
+        const [d] = await tx
+          .select({ id: deals.id })
+          .from(deals)
+          .where(and(eq(deals.id, a.dealId), eq(deals.leadId, input.leadId)));
+
+        if (!d) throw new ReminderError('NOT_FOUND', 'Negociação não encontrada para este lead.');
+      }
+
+      approaches.push(await createReminder(tx, { ...a, leadId: input.leadId, source: 'mcp' }));
+    }
+
     const { dealMoved, leadStatus } = await advanceToContact(tx, input, patched.contactStatus);
     const [reread] = leadStatus.applied
       ? await tx.select().from(leads).where(eq(leads.id, input.leadId))
@@ -81,17 +114,30 @@ export async function saveDiagnosis(db: Db, input: DiagnosisInput) {
         fields: Object.keys(input.values),
         leadStatusApplied: Boolean(leadStatus.applied),
         note: Boolean(note),
+        reminders: approaches.length,
         suggested: dealMoved.suggested,
       },
       entity: 'lead',
       entityId: input.leadId,
     });
 
+    for (const r of approaches)
+      await audit(tx, {
+        action: 'create',
+        actor: input.actor,
+        entity: 'reminder',
+        entityId: r.id,
+      });
+
     return {
       dealMoved,
       interactionId: note?.interaction.id ?? null,
       lead: reread!,
       leadStatus,
+      reminders: approaches.map((r) => ({
+        ...r,
+        ...messageLinks(r, { phoneE164: patched.phoneE164, email: patched.email }),
+      })),
     };
   });
 }

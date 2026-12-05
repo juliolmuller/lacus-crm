@@ -111,6 +111,46 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: reminders with ready-to-send messages in the ${theme} theme`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Mensagem ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_contact',
+    );
+
+    try {
+      await query(
+        "update leads set phone_e164 = '+5541999990000', email = 'axe@clinica.example' where id = $1",
+        [lead!.id],
+      );
+      await query(
+        `insert into reminders (lead_id, title, due_at, message_channel, message_body, message_subject, message_bcc) values
+         ($1, 'Zap', now() - interval '3 hours', 'whatsapp', 'Olá, tudo bem?', null, null),
+         ($1, 'Mail', now() - interval '2 hours', 'email', 'Corpo do e-mail', 'Assunto', 'a@x.com'),
+         ($1, 'Outro', now() - interval '1 hour', 'other', 'Ligar e falar do site', null, null)`,
+        [lead!.id],
+      );
+      await open(page, theme, `/leads/${lead!.id}`, lead!.name);
+      await page.getByRole('tab', { name: 'Lembretes' }).click();
+      await expect(page.getByTestId('reminder')).toHaveCount(3);
+      await page.getByText('Mensagem pronta · E-mail').click();
+      await page.getByRole('button', { name: 'Adicionar mensagem pronta' }).click();
+      await page.locator('#new-reminder-message').getByLabel('Canal').selectOption('email');
+      await scan(page);
+      await page
+        .getByTestId('reminder')
+        .filter({ hasText: 'Mail' })
+        .getByRole('button', { name: 'Editar' })
+        .click();
+      await scan(page);
+      await page.keyboard.press('Escape');
+      await open(page, theme, '/reminders?tab=overdue', 'Lembretes');
+      await expect(page.getByTestId('reminder').first()).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+
   test(`axe: funil with postponed deals shown in the ${theme} theme`, async ({ page }) => {
     const [lead] = await seedDeals(
       [`E2E Axe Adiada ${Date.now()}${Math.floor(Math.random() * 1000)}`],

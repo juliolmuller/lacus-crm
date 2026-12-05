@@ -30,6 +30,8 @@ const card = (
   // the first is overdue (red), the second has no follow-up
   nextFollowupAt: i === 0 ? '2026-01-05T12:30:00.000Z' : null,
   followupOverdue: i === 0,
+  nextMessage:
+    i === 0 ? { channel: 'whatsapp', url: 'https://wa.me/5541999990000?text=Ol%C3%A1!' } : null,
   status: 'open',
   snoozed: false,
   snoozedUntil: null,

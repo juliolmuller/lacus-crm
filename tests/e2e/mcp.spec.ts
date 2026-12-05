@@ -135,7 +135,8 @@ test('the official SDK lists the tools: full and prospecting only', async () => 
     (await listTools(path, token)).map((t) => t.name).sort();
   const all = await names('/api/mcp', await pat(['read', 'write', 'prospecting']));
 
-  expect(all).toHaveLength(24);
+  expect(all).toHaveLength(25);
+  expect(all).toContain('crm_update_reminder');
   expect(all).toContain('crm_update_lead');
   expect(all).toContain('crm_update_deal');
   expect(all).toContain('crm_snooze_deal');
@@ -453,4 +454,81 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
     expect(r.result.isError).toBe(true);
     info.annotations.push({ type: 'patch-string', description: JSON.stringify(r.result.content) });
   });
+});
+
+test('REST: POST /reminders and PATCH /reminders/:id carry the ready-to-send message', async ({
+  request,
+}) => {
+  const [lead] = await seedDeals([`E2E REST Lembrete ${randomUUID().slice(0, 8)}`], null);
+
+  try {
+    await query(
+      "update leads set phone_e164 = '+5541999990000', email = 'rest@clinica.example' where id = $1",
+      [lead!.id],
+    );
+
+    const headers = { authorization: `Bearer ${await pat(['read', 'write'])}` };
+    const created = await request.post('/api/v1/reminders', {
+      headers,
+      data: {
+        leadId: lead!.id,
+        title: 'Mensagem 1',
+        dueAt: '2030-01-10T09:00:00-03:00',
+        message: { channel: 'whatsapp', body: 'Olá!' },
+      },
+    });
+
+    expect(created.status()).toBe(200);
+
+    const r = await created.json();
+
+    expect(r).toMatchObject({
+      messageChannel: 'whatsapp',
+      waLink: 'https://wa.me/5541999990000?text=Ol%C3%A1!',
+      mailtoLink: null,
+    });
+
+    const patched = await request.patch(`/api/v1/reminders/${r.id}`, {
+      headers,
+      data: { message: { channel: 'email', body: 'Corpo', subject: 'S', bcc: 'a@x.com' } },
+    });
+
+    expect(await patched.json()).toMatchObject({
+      messageChannel: 'email',
+      waLink: null,
+      mailtoLink: 'mailto:rest%40clinica.example?subject=S&bcc=a%40x.com&body=Corpo',
+    });
+
+    const cleared = await request.patch(`/api/v1/reminders/${r.id}`, {
+      headers,
+      data: { message: null },
+    });
+
+    expect(await cleared.json()).toMatchObject({ messageChannel: null, mailtoLink: null });
+
+    const empty = await request.patch(`/api/v1/reminders/${r.id}`, { headers, data: {} });
+
+    expect(empty.status()).toBe(422);
+
+    const bad = await request.post('/api/v1/reminders', {
+      headers,
+      data: {
+        leadId: lead!.id,
+        title: 'x',
+        dueAt: '2030-01-10T09:00:00-03:00',
+        message: { channel: 'email', body: 'Oi', bcc: 'nope' },
+      },
+    });
+
+    expect(bad.status()).toBe(422);
+
+    const readOnly = await request.post('/api/v1/reminders', {
+      headers: { authorization: `Bearer ${await pat(['read'])}` },
+      data: { leadId: lead!.id, title: 'x', dueAt: '2030-01-10T09:00:00-03:00' },
+    });
+
+    expect(readOnly.status()).toBe(403);
+  } finally {
+    await removeLeads([lead!.id]);
+  }
 });

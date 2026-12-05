@@ -6,6 +6,7 @@ import { snoozeDue, type SnoozePreset } from '@/lib/followups/snooze';
 import { renderTemplate, templateValues } from '@/lib/followups/templates';
 import { whatsappUrl } from '@/lib/leads/links';
 import { cadence } from '@/lib/validation/followups';
+import { type ReminderMessage } from '@/lib/validation/reminder-message';
 
 import { getSetting } from './followup-settings';
 import { type InteractionApply, type InteractionInput, logInteraction } from './interactions';
@@ -25,11 +26,22 @@ export class ReminderError extends Error {
 const pgMessage = (e: unknown): string =>
   String((e as { cause?: { message?: string } }).cause?.message ?? (e as Error).message);
 
+const messageColumns = (m: null | ReminderMessage | undefined) => ({
+  messageChannel: m?.channel ?? null,
+  messageBody: m?.body ?? null,
+  messageSubject: m?.subject ?? null,
+  messageBcc: m?.bcc ?? null,
+});
+
 export interface ReminderInput {
   dealId?: null | string;
   dueAt: Date;
   durationMin?: number;
   leadId: string;
+  /**
+   * Ready-to-send message (already normalized by `reminderMessage`).
+   */
+  message?: null | ReminderMessage;
   notes?: null | string;
   source?: 'manual' | 'mcp';
   title: string;
@@ -49,6 +61,7 @@ export async function createReminder(db: Db, input: ReminderInput) {
           dueAt: input.dueAt,
           durationMin: input.durationMin ?? 15,
           source: input.source ?? 'manual',
+          ...messageColumns(input.message),
         })
         .returning(),
     );
@@ -75,14 +88,23 @@ async function lockOpen(tx: Db, id: string) {
 export async function updateReminder(
   db: Db,
   id: string,
-  patch: Partial<Pick<ReminderInput, 'dueAt' | 'durationMin' | 'notes' | 'title'>>,
+  patch: Partial<Pick<ReminderInput, 'dueAt' | 'durationMin' | 'message' | 'notes' | 'title'>>,
 ) {
+  // `message`: undefined leaves the four columns alone, null clears them, an object replaces them
+  const { message, ...rest } = patch;
+
   return db.transaction(async (tx) => {
     await lockOpen(tx, id);
 
     const [r] = await tx
       .update(reminders)
-      .set({ ...patch, syncStatus: 'pending', syncAttempts: 0, syncError: null })
+      .set({
+        ...rest,
+        ...(message === undefined ? {} : messageColumns(message)),
+        syncStatus: 'pending',
+        syncAttempts: 0,
+        syncError: null,
+      })
       .where(eq(reminders.id, id))
       .returning();
 
@@ -207,8 +229,13 @@ export const reminderRow = {
   syncError: reminders.syncError,
   dedupeKey: reminders.dedupeKey,
   completedAt: reminders.completedAt,
+  messageChannel: reminders.messageChannel,
+  messageBody: reminders.messageBody,
+  messageSubject: reminders.messageSubject,
+  messageBcc: reminders.messageBcc,
   leadName: leads.name,
   phone: leads.phoneE164,
+  email: leads.email,
   hasWhatsapp: leads.hasWhatsapp,
   sessionUrl: leads.sessionUrl,
 };
@@ -264,6 +291,42 @@ export async function nextDueByLead(db: Db, leadIds: string[]): Promise<Map<stri
     .groupBy(reminders.leadId);
 
   return new Map(rows.map((r) => [r.leadId, new Date(r.due)]));
+}
+
+/**
+ * Ready-to-send message of each lead's next open reminder that has a WhatsApp
+ * or e-mail one (funnel cards).
+ */
+export async function nextMessageByLead(
+  db: Db,
+  leadIds: string[],
+): Promise<Map<string, ReminderMessage>> {
+  if (!leadIds.length) return new Map<string, ReminderMessage>();
+
+  const rows = await db
+    .selectDistinctOn([reminders.leadId], {
+      leadId: reminders.leadId,
+      channel: reminders.messageChannel,
+      body: reminders.messageBody,
+      subject: reminders.messageSubject,
+      bcc: reminders.messageBcc,
+    })
+    .from(reminders)
+    .where(
+      and(
+        eq(reminders.status, 'open'),
+        inArray(reminders.leadId, leadIds),
+        inArray(reminders.messageChannel, ['whatsapp', 'email']),
+      ),
+    )
+    .orderBy(reminders.leadId, asc(reminders.dueAt));
+  const out = new Map<string, ReminderMessage>();
+
+  for (const r of rows)
+    if (r.channel && r.body)
+      out.set(r.leadId, { channel: r.channel, body: r.body, subject: r.subject, bcc: r.bcc });
+
+  return out;
 }
 
 /**

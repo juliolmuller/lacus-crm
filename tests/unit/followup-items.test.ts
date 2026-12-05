@@ -17,6 +17,7 @@ const rem = (id: string, dueAt: string): ReminderView => ({
   syncError: null,
   syncStatus: 'disabled',
   whatsapp: null,
+  message: null,
 });
 const res = (dealId: string, resumeOn: string): ResumeDealView => ({
   dealId,

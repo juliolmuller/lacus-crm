@@ -1,8 +1,26 @@
-import { whatsappUrl } from '@/lib/leads/links';
+import {
+  messageOf,
+  type ReminderMessageChannel,
+  reminderMessageLink,
+  whatsappUrl,
+} from '@/lib/leads/links';
 
 import { type CalendarEvent } from './calendar-api';
 
 const TZ = 'America/Sao_Paulo';
+
+/**
+ * Conservative guard (Google documents no maximum for the description): past it
+ * the message link is dropped and only the readable text stays
+ * (docs/GOOGLE.md).
+ */
+export const DESCRIPTION_MAX = 8000;
+
+const CHANNEL_LABEL: Record<ReminderMessageChannel, string> = {
+  whatsapp: 'WhatsApp',
+  email: 'e-mail',
+  other: '',
+};
 
 /**
  * Reminder → event mapping (SPEC 10).
@@ -13,22 +31,36 @@ export function buildEvent(
     durationMin: number;
     id: string;
     leadId: string;
+    messageBcc?: null | string;
+    messageBody?: null | string;
+    messageChannel?: null | ReminderMessageChannel;
+    messageSubject?: null | string;
     notes: null | string;
     title: string;
   },
-  lead: { name: string; nextAction: null | string; phoneE164: null | string },
+  lead: {
+    email?: null | string;
+    name: string;
+    nextAction: null | string;
+    phoneE164: null | string;
+  },
   opts: { appUrl: string; popupMinutes: number[] },
 ): CalendarEvent {
   const wa = whatsappUrl(lead.phoneE164);
-  const description = [
+  const base = [
     lead.nextAction && `Próxima ação: ${lead.nextAction}`,
     lead.phoneE164 && `Telefone: ${lead.phoneE164}`,
     wa && `WhatsApp: ${wa}`,
     `Lead: ${opts.appUrl}/leads/${r.leadId}`,
     r.notes && `Notas: ${r.notes}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ];
+  const message = messageBlock(r, lead);
+  const join = (lines: Array<false | null | string | undefined>): string =>
+    lines.filter(Boolean).join('\n');
+  let description = join([...base, ...(message?.withLink ?? [])]);
+
+  if (description.length > DESCRIPTION_MAX)
+    description = join([...base, ...(message?.plain ?? [])]);
 
   return {
     summary: `Follow-up: ${lead.name} – ${r.title}`,
@@ -43,5 +75,49 @@ export function buildEvent(
       overrides: opts.popupMinutes.map((minutes) => ({ method: 'popup', minutes })),
     },
     extendedProperties: { private: { crmReminderId: r.id, crmLeadId: r.leadId } },
+  };
+}
+
+/**
+ * "Mensagem pronta" lines of the event description: with the one-click link,
+ * and the same without it (the fallback for very long texts). The text always
+ * follows, so it stays readable when the link is not clickable.
+ */
+function messageBlock(
+  r: Parameters<typeof buildEvent>[0],
+  lead: { email?: null | string; phoneE164: null | string },
+): { plain: string[]; withLink: string[] } | null {
+  const msg = messageOf({
+    messageChannel: r.messageChannel ?? null,
+    messageBody: r.messageBody ?? null,
+    messageSubject: r.messageSubject ?? null,
+    messageBcc: r.messageBcc ?? null,
+  });
+
+  if (!msg) return null;
+
+  const link = reminderMessageLink(msg, { phoneE164: lead.phoneE164, email: lead.email });
+  const label = CHANNEL_LABEL[msg.channel];
+  const head = label ? `Mensagem pronta (${label})` : 'Mensagem pronta';
+  const missing =
+    link?.missing === 'phone'
+      ? 'sem telefone no lead'
+      : link?.missing === 'email'
+        ? 'sem e-mail no lead'
+        : null;
+  const details = [
+    msg.channel === 'email' && msg.subject && `Assunto: ${msg.subject}`,
+    msg.channel === 'email' && msg.bcc && `Cco: ${msg.bcc}`,
+    'Texto da mensagem:',
+    msg.body,
+  ];
+
+  return {
+    withLink: [`${head}: ${link?.url ?? missing ?? ''}`.trimEnd(), ...details].filter(
+      (l): l is string => typeof l === 'string' && l !== '',
+    ),
+    plain: [`${head}: ${missing ?? ''}`.trimEnd(), ...details].filter(
+      (l): l is string => typeof l === 'string' && l !== '',
+    ),
   };
 }

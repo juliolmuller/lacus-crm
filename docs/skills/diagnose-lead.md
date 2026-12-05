@@ -119,12 +119,12 @@ Depois do diagnóstico, na mesma nota, acrescentar `## Estratégia de abordagem`
 1. **O que muda em relação aos outros leads** (já tem site? já investe em presença online? quem decide?).
 2. **Canal e tom:** canal principal (WhatsApp, e-mail, fixo, Instagram), o plano B, melhor dia e horário (terça a quinta, 9–11h ou 14–16h; ajustar ao nicho), uma mensagem por vez.
 3. **Antes de enviar (no dia):** conferir que os achados de gancho continuam valendo, abrir o Instagram/site de novo, confirmar que o número tem WhatsApp, tirar prints, preparar o mini-diagnóstico de 1 página se for oferecê-lo.
-4. **Sequência:** mensagem 1 (dia 0), mensagem 2 (3 dias úteis sem resposta), mensagem 3 (7 dias depois, última); e-mail se houver endereço; ligação no fixo depois. (Os lembretes dessa cadência o CRM cria sozinho quando o Júlio registrar a mensagem 1 enviada.)
+4. **Sequência:** as três mensagens ficam **escritas agora**, cada uma com data e canal: mensagem 1 (dia 0, no melhor horário), mensagem 2 (3 dias úteis depois, sem resposta), mensagem 3 (7 dias depois da 2, a última). Para cada uma, dizer o canal (WhatsApp, e-mail ou outro, como ligar no fixo) e, nas de e-mail, escrever também o assunto. Escrever o texto final de cada uma (mensagens 2 e 3 mais curtas que a 1, sem repetir o achado já usado). O CRM não envia nada: o Júlio abre o link pronto de cada lembrete e envia ele mesmo.
 5. **Se responder com interesse:** próximos passos e perguntas para a ligação de 15 minutos.
 6. **Objeções prováveis** e respostas.
 7. **O que evitar:** chamar o site de ruim/amador/spam, criticar quem fez, prometer posição no Google ou aumento de pacientes, citar avaliações negativas ou qualidade clínica, propor conteúdo publicitário que a norma do conselho proíbe, publicar página com nome/fotos/avaliações do lead sem autorização.
 8. **Site antes da resposta?** Recomendação: preferir modelo genérico do nicho (`claude/prompt-modelo-site-dentista.md`, `claude/prompt-modelo-site-clinica-procedimentos.md`) e só personalizar uma prévia quando o lead responder.
-9. **Mensagem 1** (texto final, já humanizado).
+9. **Mensagens 1, 2 e 3** (texto final de cada uma, já humanizado; a 1 segue as regras abaixo).
 
 ### Regras da mensagem 1
 
@@ -133,6 +133,7 @@ Depois do diagnóstico, na mesma nota, acrescentar `## Estratégia de abordagem`
 - Linha de opt-out no fim ("Se preferir não receber mensagens, é só me avisar.").
 - Só usar fatos que foram conferidos nesta sessão. Se um achado depender de conferência no dia do envio, dizer isso na lista "Antes de enviar".
 - Passar o texto pela skill `humanizer` para tirar marcas de texto de IA (listas, adjetivos de venda, tom robótico), sem mudar o conteúdo.
+- As mensagens 2 e 3 seguem as mesmas regras (texto final, sem preço, sem promessa, opt-out na última), e cada uma cabe em até 1.500 caracteres.
 
 ## 5. Salvar no CRM e fechar
 
@@ -142,6 +143,11 @@ Mostrar ao Júlio o resumo do que será gravado e **só então** chamar `crm_sav
 - `diagnosis`: o texto dos passos 3 e 4 (vira nota interna "Diagnóstico do lead" na linha do tempo).
 - `patch`: só o que foi **verificado nesta sessão**, em snake_case: `website_url`, `website_status` (`none`, `social_only`, `bad`, `good` ou `unknown`), `instagram`, `instagram_active`, `other_socials`, `email`, `decision_maker_contact`, `has_whatsapp`, `has_active_ads`, `owner_replies_reviews`, `complaints`, `strong_local_competition`; mais `pitch` (o argumento mais forte, em 1–3 frases), `next_action` (ex.: "Enviar mensagem 1 no WhatsApp, ter a qui 9–11h") e `session_url` se o Júlio colar o link desta sessão. Não mexer em `contact_status`: a negociação vai para "A abordar" e o status acompanha. Não gravar o que não foi visto.
 - `advance`: `true` e `sync_lead_status`: `true`, explicitamente (o padrão de ambos é `false`; o status do lead só acompanha a etapa porque pedimos, e "o próximo lead" depende disso). A resposta traz `dealMoved`; se `moved` for `false`, repetir o motivo ao Júlio (`dealMoved.suggested` indica que estava elegível e não foi movida).
+- `approaches`: o plano de abordagem, com **três itens** (mensagens 1, 2 e 3), que o CRM grava como lembretes na mesma transação do diagnóstico. Cada item tem:
+  - `dueAt`: data e hora em ISO com fuso, sempre `-03:00` (ex.: `2026-12-09T09:30:00-03:00`); mensagem 1 no melhor horário (terça a quinta, 9–11h ou 14–16h), mensagem 2 três dias úteis depois e mensagem 3 sete dias depois da 2, em dias úteis;
+  - `title`: `Mensagem 1`, `Mensagem 2` ou `Mensagem 3`;
+  - `message`: `channel` (`whatsapp`, `email` ou `other`), `body` (o texto final, até 1.500 caracteres) e, só para e-mail, `subject` e, se o Júlio pedir cópia oculta, `bcc` (e-mails separados por vírgula). Para `whatsapp` e `other`, não mandar `subject` nem `bcc`. O CRM monta sozinho o link de envio (WhatsApp ou e-mail do lead); se o lead não tiver o telefone ou o e-mail do canal escolhido, avisar o Júlio e escolher outro canal.
+  - O CRM só cria esses lembretes e os links: **não envia nada** e não registra interação. Como os lembretes ficam abertos, a cadência automática não cria lembretes repetidos quando o Júlio registrar a mensagem 1 enviada.
 - Lead derrubado pela pesquisa: **não** mover para "A abordar" (`advance: false`, o padrão), gravar o diagnóstico com o motivo e **propor** descartar (`contact_status: "discarded"` só se o Júlio confirmar). `do_not_contact` só com confirmação explícita dele (`crm_set_do_not_contact`).
 
 Se o Júlio ainda não colou o link desta sessão, pedir no fim ("cola o link desta sessão que eu salvo no lead") e gravar com `crm_update_lead` (`patch: { session_url }`).
@@ -150,8 +156,8 @@ A resposta final, nesta ordem e curta:
 
 1. **Veredito em uma ou duas frases:** o lead segue forte, mudou ou deve ser descartado, e o que foi diferente do argumento da rotina.
 2. **Canal:** qual e para qual número/endereço, e melhor horário.
-3. **Mensagem 1 pronta para enviar**, em bloco de citação ou de código para copiar.
+3. **Mensagem 1 pronta para enviar**, em bloco de citação ou de código para copiar (as mensagens 2 e 3 já estão salvas nos lembretes, com a data e o link de cada uma).
 4. **Antes de enviar:** no máximo 3 a 5 conferências rápidas (as mesmas da nota).
-5. **O que foi salvo no CRM** (campos, nota, etapa da negociação) e, se mudou a prioridade ou o lead for descartado, o motivo.
+5. **O que foi salvo no CRM** (campos, nota, etapa da negociação, e os três lembretes criados com data, canal e título) e, se mudou a prioridade ou o lead for descartado, o motivo.
 
 Não enviar mensagem a ninguém, não marcar o lead como "Abordado" e não registrar interação de envio sem o Júlio pedir.

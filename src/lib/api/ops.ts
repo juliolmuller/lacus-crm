@@ -14,7 +14,7 @@ import {
   leadOrigins,
   websiteStatuses,
 } from '@/lib/leads/labels';
-import { whatsappUrl } from '@/lib/leads/links';
+import { messageLinks, whatsappUrl } from '@/lib/leads/links';
 import { logUsage, usageToday } from '@/lib/services/api-usage';
 import { audit } from '@/lib/services/audit';
 import { getCatalog } from '@/lib/services/catalog';
@@ -39,9 +39,11 @@ import {
   createReminder,
   listReminders,
   snoozeReminder,
+  updateReminder,
 } from '@/lib/services/reminders';
 import { upsertLeads } from '@/lib/services/upsert-leads';
 import { dealValueInput, toDealValue } from '@/lib/validation/deal-value';
+import { reminderMessage } from '@/lib/validation/reminder-message';
 import { upsertInput } from '@/lib/validation/upsert';
 
 import { ApiError } from './errors';
@@ -100,6 +102,13 @@ const page = <T>(
 
   return { items, nextCursor: next };
 };
+
+const messageInput = reminderMessage
+  .nullable()
+  .optional()
+  .describe(
+    'Ready-to-send message for the lead; null clears it. Never sent automatically: the CRM only builds a wa.me or mailto: link.',
+  );
 
 const found = <T>(v: null | T | undefined, what = 'Lead'): T => {
   if (!v) throw new ApiError('not_found', `${what} not found`);
@@ -215,14 +224,18 @@ export const getLeadFull = op({
       region: base.region.label,
       openDeal: openDeal[0] ? { ...openDeal[0].deal, stageKey: openDeal[0].stage } : null,
       interactions: recent,
-      reminders: open,
+      reminders: open.map((r) => ({
+        ...r,
+        ...messageLinks(r, { phoneE164: base.lead.phoneE164, email: base.lead.email }),
+      })),
     };
   },
 });
 
 export const listRemindersOp = op({
   name: 'crm_list_reminders',
-  description: 'Open reminders: overdue, due today or in the next 7 days.',
+  description:
+    'Open reminders: overdue, due today or in the next 7 days. Each carries its ready-to-send message (messageChannel, messageBody, messageSubject, messageBcc) and the computed waLink / mailtoLink (null when there is no message or the lead lacks the phone or e-mail).',
   scopes: ['read'],
   input: z.object({ range: z.enum(['overdue', 'today', 'next7']), limit, cursor }),
   async run(a, { db }) {
@@ -241,11 +254,17 @@ export const listRemindersOp = op({
       rows.map((r) => ({
         id: r.id,
         leadId: r.leadId,
+        dealId: r.dealId,
         leadName: r.leadName,
         title: r.title,
         notes: r.notes,
         dueAt: r.dueAt,
         status: r.status,
+        messageChannel: r.messageChannel,
+        messageBody: r.messageBody,
+        messageSubject: r.messageSubject,
+        messageBcc: r.messageBcc,
+        ...messageLinks(r, { phoneE164: r.phone, email: r.email }),
       })),
       a.cursor,
       a.limit,
@@ -461,7 +480,7 @@ async function withStageKeys(
 export const saveDiagnosisOp = op({
   name: 'crm_save_diagnosis',
   description:
-    'Saves a lead diagnosis in one go: writes the confirmed fields in `patch` (the same as crm_update_lead, including session_url, pitch and next_action), records `diagnosis` as an internal note on the timeline and, by default, does NOT move the deal or change the lead status. With advance: true, it moves the open deal from "A diagnosticar" to "A abordar"; with sync_lead_status: true, the lead status follows the stage. dealMoved.suggested says the deal was eligible and leadStatus.proposed carries the status change that would happen; offer it to the owner. If the lead has no open deal or it is already past that stage, it only writes and gives the reason in dealMoved.',
+    'Saves a lead diagnosis in one go: writes the confirmed fields in `patch` (the same as crm_update_lead, including session_url, pitch and next_action), records `diagnosis` as an internal note on the timeline and, by default, does NOT move the deal or change the lead status. With advance: true, it moves the open deal from "A diagnosticar" to "A abordar"; with sync_lead_status: true, the lead status follows the stage. dealMoved.suggested says the deal was eligible and leadStatus.proposed carries the status change that would happen; offer it to the owner. If the lead has no open deal or it is already past that stage, it only writes and gives the reason in dealMoved. Optional `approaches` creates the approach plan reminders (each with an optional ready-to-send message) in the same transaction; the response lists them in `reminders`.',
   scopes: ['write'],
   input: z.object({
     id,
@@ -475,11 +494,28 @@ export const saveDiagnosisOp = op({
       .boolean()
       .default(false)
       .describe('true: the lead status follows the target stage (only applies with advance)'),
+    approaches: z
+      .array(
+        z.object({
+          dueAt: when,
+          title: z.string().min(1),
+          dealId: id.nullable().optional(),
+          notes: z.string().nullable().optional(),
+          durationMin: z.number().int().min(1).optional(),
+          message: messageInput,
+        }),
+      )
+      .max(10)
+      .optional()
+      .describe(
+        'Approach plan (usually three messages on three dates): each item becomes an open reminder, created in the same transaction as the diagnosis. Any failure rolls everything back.',
+      ),
   }),
   run: (a, { db, actor }) =>
     saveDiagnosis(db, {
       actor,
       advance: a.advance,
+      approaches: a.approaches?.map((x) => ({ ...x, dueAt: new Date(x.dueAt) })),
       diagnosis: a.diagnosis,
       leadId: a.id,
       syncLeadStatus: a.sync_lead_status,
@@ -709,9 +745,35 @@ export const moveDealOp = op({
   },
 });
 
+const leadContact = async (
+  db: Db,
+  leadId: string,
+): Promise<{ email: null | string; phoneE164: null | string }> => {
+  const [l] = await db
+    .select({ phoneE164: leads.phoneE164, email: leads.email })
+    .from(leads)
+    .where(eq(leads.id, leadId));
+
+  return l ?? { phoneE164: null, email: null };
+};
+
+/**
+ * The reminders trigger forces `lead_id = deals.lead_id`: a deal of another
+ * lead would silently re-point the reminder, so reject it up front.
+ */
+const assertDealOfLead = async (db: Db, dealId: string, leadId: string): Promise<void> => {
+  const [d] = await db
+    .select({ id: deals.id })
+    .from(deals)
+    .where(and(eq(deals.id, dealId), eq(deals.leadId, leadId)));
+
+  if (!d) throw new ApiError('not_found', 'Deal not found for this lead');
+};
+
 export const createReminderOp = op({
   name: 'crm_create_reminder',
-  description: 'Creates a reminder for the lead.',
+  description:
+    'Creates a reminder for the lead, optionally with a ready-to-send `message` (channel whatsapp | email | other, body, and for e-mail a subject and bcc). Returns the reminder with waLink / mailtoLink built from the lead contact (null when not applicable or the lead lacks the phone or e-mail). Nothing is sent automatically.',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -720,14 +782,52 @@ export const createReminderOp = op({
     notes: z.string().nullable().optional(),
     dueAt: when,
     durationMin: z.number().int().min(1).optional(),
+    message: messageInput,
   }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
+      if (a.dealId) await assertDealOfLead(tx, a.dealId, a.leadId);
+
       const r = await createReminder(tx, { ...a, dueAt: new Date(a.dueAt), source: 'mcp' });
 
       await audit(tx, { entity: 'reminder', entityId: r.id, action: 'create', actor });
 
-      return r;
+      return { ...r, ...messageLinks(r, await leadContact(tx, r.leadId)) };
+    });
+  },
+});
+
+export const updateReminderOp = op({
+  name: 'crm_update_reminder',
+  description:
+    'Edits an open reminder: title, notes, dueAt, durationMin and the ready-to-send `message` (null clears it, omitting it leaves it unchanged). Returns the reminder with waLink/mailtoLink. A closed reminder returns conflict.',
+  scopes: ['write'],
+  input: z
+    .object({
+      id,
+      title: z.string().min(1).optional(),
+      notes: z.string().nullable().optional(),
+      dueAt: when.optional(),
+      durationMin: z.number().int().min(1).optional(),
+      message: messageInput,
+    })
+    .refine((v) => Object.keys(v).some((k) => k !== 'id' && v[k as keyof typeof v] !== undefined), {
+      message: 'Provide at least one field to change',
+    }),
+  async run({ id: reminderId, dueAt, ...a }, { db, actor }) {
+    return db.transaction(async (tx) => {
+      const patch = { ...a, ...(dueAt ? { dueAt: new Date(dueAt) } : {}) };
+      const r = await updateReminder(tx, reminderId, patch);
+
+      await audit(tx, {
+        entity: 'reminder',
+        entityId: reminderId,
+        action: 'update',
+        actor,
+        diff: { fields: Object.keys(patch) },
+      });
+
+      return { ...r, ...messageLinks(r, await leadContact(tx, r.leadId)) };
     });
   },
 });
@@ -868,6 +968,7 @@ export const ALL_OPS = [
   unsnoozeDealOp,
   listRemindersOp,
   createReminderOp,
+  updateReminderOp,
   completeReminderOp,
   snoozeReminderOp,
   renderMessage,

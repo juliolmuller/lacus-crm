@@ -57,6 +57,13 @@
       "when": 1796152131936,
       "tag": "0007_deal_snooze",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796480916050,
+      "tag": "0008_reminder_message",
+      "breakpoints": true
     }
   ]
 }

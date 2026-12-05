@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Clock,
   CloudOff,
+  Copy,
+  Mail,
   MessageCircle,
   Pencil,
 } from 'lucide-react';
@@ -35,11 +37,30 @@ import { safeUrl } from '@/lib/leads/links';
 import { cn } from '@/lib/utils';
 import { type InteractionDecision } from '@/lib/validation/settings';
 
+import {
+  draftFrom,
+  draftToMessage,
+  type MessageDraft,
+  ReminderMessageFields,
+} from './reminder-message-fields';
+
 export interface ReminderView {
   dueAt: string; // ISO
   id: string;
   leadId: string;
   leadName: string;
+  /**
+   * Ready-to-send message with the link computed from the lead's current
+   * phone/e-mail (`missing` says what the lead lacks).
+   */
+  message: {
+    bcc: null | string;
+    body: string;
+    channel: 'email' | 'other' | 'whatsapp';
+    missing: 'email' | 'phone' | null;
+    subject: null | string;
+    url: null | string;
+  } | null;
   notes: null | string;
   /**
    * Became due before now (computed on the server)
@@ -57,6 +78,7 @@ export interface ReminderView {
   whatsapp: null | string;
 }
 
+const channelLabel = { whatsapp: 'WhatsApp', email: 'E-mail', other: 'Outro' } as const;
 const sourceLabel = { manual: 'Manual', rule: 'Regra', mcp: 'MCP' } as const;
 const syncMeta = {
   synced: {
@@ -113,6 +135,7 @@ export function ReminderItem({
   const [dlg, setDlg] = useState<Dlg>(null);
   const [withInteraction, setWithInteraction] = useState(false);
   const { confirm, dialog: effectsDialog } = useInteractionEffectsConfirm();
+  const [draft, setDraft] = useState<MessageDraft>(() => draftFrom(r.message));
   const [dx, setDx] = useState(0);
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const due = new Date(r.dueAt);
@@ -120,6 +143,16 @@ export function ReminderItem({
   const overdue = open && r.overdue;
   const session = safeUrl(r.sessionUrl);
   const close = (): void => setDlg(null);
+  const msg = r.message;
+  const waMessage = msg?.channel === 'whatsapp' && msg.url ? msg.url : null;
+  const copyMessage = (): void => {
+    if (!msg) return;
+
+    navigator.clipboard.writeText(msg.body).then(
+      () => toast.success('Mensagem copiada'),
+      () => toast.error('Não foi possível copiar'),
+    );
+  };
 
   const run = (fn: () => Promise<{ error?: string; ok: boolean }>, ok: string): void =>
     start(async () => {
@@ -238,6 +271,26 @@ export function ReminderItem({
           </div>
         </div>
         {r.notes && <p className="mt-1 text-label text-text-muted">{r.notes}</p>}
+        {msg && (
+          <details className="mt-1 text-label">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-text-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary">
+              Mensagem pronta · {channelLabel[msg.channel]}
+            </summary>
+            <div className="flex flex-col gap-1 rounded-md bg-surface-1 p-2 text-body">
+              {msg.channel === 'email' && msg.subject && (
+                <p>
+                  <span className="text-text-muted">Assunto:</span> {msg.subject}
+                </p>
+              )}
+              {msg.channel === 'email' && msg.bcc && (
+                <p>
+                  <span className="text-text-muted">Cco:</span> {msg.bcc}
+                </p>
+              )}
+              <p className="whitespace-pre-wrap">{msg.body}</p>
+            </div>
+          </details>
+        )}
         {r.syncStatus === 'error' && (
           <button
             type="button"
@@ -265,11 +318,49 @@ export function ReminderItem({
               <Clock className="size-4" aria-hidden />
               Adiar
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setDlg('edit')}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setDraft(draftFrom(r.message));
+                setDlg('edit');
+              }}
+            >
               <Pencil className="size-4" aria-hidden />
               Editar
             </Button>
-            {r.whatsapp && (
+            {waMessage && (
+              <a
+                href={waMessage}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={SHORTCUT_LINK}
+              >
+                <MessageCircle className="size-4" aria-hidden />
+                Enviar por WhatsApp
+              </a>
+            )}
+            {msg?.channel === 'email' && msg.url && (
+              <a href={msg.url} className={SHORTCUT_LINK}>
+                <Mail className="size-4" aria-hidden />
+                Enviar por e-mail
+              </a>
+            )}
+            {msg && (
+              <button type="button" className={SHORTCUT_LINK} onClick={copyMessage}>
+                <Copy className="size-4" aria-hidden />
+                Copiar mensagem
+              </button>
+            )}
+            {msg?.missing && (
+              <p className="inline-flex min-h-8 items-center gap-2 text-label text-text-muted">
+                <AlertTriangle className="size-4" aria-hidden />
+                {msg.missing === 'phone'
+                  ? 'Sem telefone no lead para abrir o WhatsApp.'
+                  : 'Sem e-mail no lead para abrir o e-mail.'}
+              </p>
+            )}
+            {r.whatsapp && !waMessage && (
               <a
                 href={r.whatsapp}
                 target="_blank"
@@ -383,6 +474,7 @@ export function ReminderItem({
                   title: f.get('title'),
                   notes: f.get('notes') ?? '',
                   at: f.get('at'),
+                  message: draftToMessage(draft),
                 }),
               'Lembrete atualizado',
             );
@@ -397,6 +489,7 @@ export function ReminderItem({
             defaultValue={spInputValue(due)}
           />
           <TextareaField label="Notas" name="notes" defaultValue={r.notes ?? ''} />
+          <ReminderMessageFields value={draft} onChange={setDraft} />
           <div className="flex justify-between gap-2">
             <Button
               type="button"

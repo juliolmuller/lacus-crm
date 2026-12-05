@@ -1,0 +1,100 @@
+'use client';
+
+import { Field, SelectField, TextareaField } from '@/components/ui/field';
+import { MESSAGE_BODY_MAX, MESSAGE_SUBJECT_MAX } from '@/lib/validation/reminder-message';
+
+export type MessageChannelChoice = '' | 'email' | 'other' | 'whatsapp';
+
+/**
+ * Form state of the ready-to-send message; `channel: ''` is "Nenhuma".
+ */
+export interface MessageDraft {
+  bcc: string;
+  body: string;
+  channel: MessageChannelChoice;
+  subject: string;
+}
+
+export const emptyDraft: MessageDraft = { channel: '', body: '', subject: '', bcc: '' };
+
+export const draftFrom = (
+  m: {
+    bcc: null | string;
+    body: string;
+    channel: 'email' | 'other' | 'whatsapp';
+    subject: null | string;
+  } | null,
+): MessageDraft =>
+  m ? { channel: m.channel, body: m.body, subject: m.subject ?? '', bcc: m.bcc ?? '' } : emptyDraft;
+
+/**
+ * Draft → what the Server Actions take (`null` clears or omits the message).
+ */
+export const draftToMessage = (
+  d: MessageDraft,
+): {
+  bcc: string;
+  body: string;
+  channel: 'email' | 'other' | 'whatsapp';
+  subject: string;
+} | null =>
+  d.channel ? { channel: d.channel, body: d.body, subject: d.subject, bcc: d.bcc } : null;
+
+/**
+ * Optional "Mensagem pronta" fieldset of a reminder: channel, text and, for
+ * e-mail, subject and BCC. The CRM only builds the link; nothing is sent.
+ */
+export function ReminderMessageFields({
+  value,
+  onChange,
+}: {
+  onChange: (v: MessageDraft) => void;
+  value: MessageDraft;
+}): React.JSX.Element {
+  const set = (patch: Partial<MessageDraft>): void => onChange({ ...value, ...patch });
+
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+      <legend className="px-1 text-label text-text-muted">Mensagem pronta (opcional)</legend>
+      <SelectField
+        label="Canal"
+        value={value.channel}
+        onChange={(e) => set({ channel: e.target.value as MessageChannelChoice })}
+      >
+        <option value="">Nenhuma</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="email">E-mail</option>
+        <option value="other">Outro</option>
+      </SelectField>
+      {value.channel && (
+        <>
+          <TextareaField
+            label="Texto da mensagem"
+            value={value.body}
+            onChange={(e) => set({ body: e.target.value })}
+            maxLength={MESSAGE_BODY_MAX}
+            rows={5}
+            required
+            help="O CRM só monta o link; nada é enviado sozinho."
+          />
+          {value.channel === 'email' && (
+            <>
+              <Field
+                label="Assunto"
+                value={value.subject}
+                onChange={(e) => set({ subject: e.target.value })}
+                maxLength={MESSAGE_SUBJECT_MAX}
+              />
+              <Field
+                label="Cco"
+                value={value.bcc}
+                onChange={(e) => set({ bcc: e.target.value })}
+                help="Separe vários e-mails por vírgula"
+              />
+            </>
+          )}
+        </>
+      )}
+    </fieldset>
+  );
+}

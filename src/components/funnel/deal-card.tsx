@@ -2,7 +2,7 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRightLeft, CalendarClock, MessageCircle } from 'lucide-react';
+import { ArrowRightLeft, CalendarClock, MessageCircle, Send } from 'lucide-react';
 
 import { ScoreBadge } from '@/components/ui/badge';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
@@ -121,6 +121,19 @@ export function DealCard({
               className={ICON_CONTROL}
             >
               <MessageCircle className="size-4" aria-hidden />
+            </a>
+          ) : null}
+          {card.nextMessage ? (
+            <a
+              href={card.nextMessage.url}
+              {...(card.nextMessage.channel === 'whatsapp'
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
+              aria-label={`Enviar mensagem pronta por ${card.nextMessage.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} a ${card.leadName}`}
+              title={`Enviar mensagem pronta por ${card.nextMessage.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} a ${card.leadName}`}
+              className={ICON_CONTROL}
+            >
+              <Send className="size-4" aria-hidden />
             </a>
           ) : null}
           {session ? (
