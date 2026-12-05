@@ -16,6 +16,12 @@ const TZ = 'America/Sao_Paulo';
  */
 export const DESCRIPTION_MAX = 8000;
 
+/**
+ * `next_action` has no length limit upstream: clipped so it can never use up
+ * the description on its own.
+ */
+export const NEXT_ACTION_MAX = 1000;
+
 const CHANNEL_LABEL: Record<ReminderMessageChannel, string> = {
   whatsapp: 'WhatsApp',
   email: 'e-mail',
@@ -48,7 +54,7 @@ export function buildEvent(
 ): CalendarEvent {
   const wa = whatsappUrl(lead.phoneE164);
   const head = [
-    lead.nextAction && `Próxima ação: ${lead.nextAction}`,
+    lead.nextAction && `Próxima ação: ${clip(lead.nextAction, NEXT_ACTION_MAX)}`,
     lead.phoneE164 && `Telefone: ${lead.phoneE164}`,
     wa && `WhatsApp: ${wa}`,
     `Lead: ${opts.appUrl}/leads/${r.leadId}`,
@@ -86,6 +92,10 @@ export function buildEvent(
     },
     extendedProperties: { private: { crmReminderId: r.id, crmLeadId: r.leadId } },
   };
+}
+
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
 /**

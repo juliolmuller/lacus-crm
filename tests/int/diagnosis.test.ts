@@ -257,6 +257,8 @@ describe('search by priority and session link', () => {
         expect(rows.map((x) => x.title)).toEqual(['Mensagem 1', 'Mensagem 2', 'Mensagem 3']);
         expect(rows.every((x) => x.source === 'mcp' && x.status === 'open')).toBe(true);
         expect(rows[0]).toMatchObject({ dealId: deal.id, messageChannel: 'whatsapp' });
+        // the ones without an explicit deal follow the open deal (snoozing it moves them)
+        expect(rows.map((x) => x.dealId)).toEqual([deal.id, deal.id, deal.id]);
         expect(rows[1]).toMatchObject({ messageChannel: 'email', messageSubject: 'Assunto' });
         expect(rows[2]?.messageChannel).toBeNull();
         expect(r.reminders.map((x) => x.id)).toEqual(rows.map((x) => x.id));
@@ -314,6 +316,29 @@ describe('search by priority and session link', () => {
         expect((await tx.select().from(reminders)).length).toBe(0);
         // marking it "Não contatar" logged its own interaction; the diagnosis note is gone
         expect((await tx.select().from(interactions)).length).toBe(notes);
+      }));
+
+    it('keeps an explicit null deal and works without an open deal', () =>
+      inTx(async (tx) => {
+        const [lead] = await world(tx);
+
+        await saveDiagnosis(tx, input(lead!.id, { approaches: approaches() }));
+
+        const none = await tx.select().from(reminders).where(eq(reminders.leadId, lead!.id));
+
+        expect(none.map((x) => x.dealId)).toEqual([null, null, null]);
+
+        await createDeal(tx, { leadId: lead!.id, source: 'ui' });
+        await saveDiagnosis(
+          tx,
+          input(lead!.id, {
+            approaches: [{ dueAt: new Date('2030-02-01T12:00:00Z'), title: 'Solta', dealId: null }],
+          }),
+        );
+
+        const [solta] = await tx.select().from(reminders).where(eq(reminders.title, 'Solta'));
+
+        expect(solta?.dealId).toBeNull();
       }));
 
     it('without approaches it behaves as before', () =>

@@ -86,9 +86,23 @@ export async function saveDiagnosis(db: Db, input: DiagnosisInput) {
         )
       : null;
     const approaches = [];
+    const [openDeal] = input.approaches?.length
+      ? await tx
+          .select({ id: deals.id })
+          .from(deals)
+          .where(and(eq(deals.leadId, input.leadId), eq(deals.status, 'open')))
+      : [];
 
     for (const a of input.approaches ?? []) {
-      approaches.push(await createReminder(tx, { ...a, leadId: input.leadId, source: 'mcp' }));
+      // linked to the open deal unless told otherwise, so snoozing the deal moves them
+      approaches.push(
+        await createReminder(tx, {
+          ...a,
+          dealId: a.dealId === undefined ? (openDeal?.id ?? null) : a.dealId,
+          leadId: input.leadId,
+          source: 'mcp',
+        }),
+      );
     }
 
     const { dealMoved, leadStatus } = await advanceToContact(tx, input, patched.contactStatus);

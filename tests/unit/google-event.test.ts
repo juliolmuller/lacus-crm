@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildEvent, DESCRIPTION_MAX } from '@/lib/google/event';
+import { buildEvent, DESCRIPTION_MAX, NEXT_ACTION_MAX } from '@/lib/google/event';
 
 const reminder = {
   id: 'r1',
@@ -117,6 +117,30 @@ describe('buildEvent message block', () => {
     expect(d).toContain(body);
     expect(d).toContain('Notas: nnn');
     expect(d).toContain('…');
+  });
+
+  it('keeps the description within the limit with a huge next action and notes', () => {
+    const body = 'a'.repeat(1500);
+    const d = buildEvent(
+      {
+        ...reminder,
+        notes: 'n'.repeat(9000),
+        messageChannel: 'other',
+        messageBody: body,
+      },
+      { ...lead, phoneE164: null, email: null, nextAction: 'x'.repeat(20_000) },
+      opts,
+    ).description;
+
+    expect(d.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    expect(d).toContain(body);
+    expect(d).toContain(`Próxima ação: ${'x'.repeat(NEXT_ACTION_MAX - 1)}…`);
+  });
+
+  it('leaves a short next action untouched', () => {
+    const d = buildEvent(reminder, { ...lead, nextAction: 'Ligar na terça' }, opts).description;
+
+    expect(d).toContain('Próxima ação: Ligar na terça\n');
   });
 
   it('leaves a short description untouched', () => {
