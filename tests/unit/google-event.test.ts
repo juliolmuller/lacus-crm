@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildEvent, DESCRIPTION_MAX, NEXT_ACTION_MAX } from '@/lib/google/event';
+import { buildEvent, DESCRIPTION_MAX } from '@/lib/google/event';
 
 const reminder = {
   id: 'r1',
@@ -134,13 +134,36 @@ describe('buildEvent message block', () => {
 
     expect(d.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
     expect(d).toContain(body);
-    expect(d).toContain(`Próxima ação: ${'x'.repeat(NEXT_ACTION_MAX - 1)}…`);
+    expect(d).toContain('Próxima ação: xxx');
+    expect(d).toContain('…');
   });
 
-  it('leaves a short next action untouched', () => {
-    const d = buildEvent(reminder, { ...lead, nextAction: 'Ligar na terça' }, opts).description;
+  it('does not clip a long next action when everything still fits', () => {
+    const next = 'x'.repeat(5000);
+    const d = buildEvent(reminder, { ...lead, nextAction: next }, opts).description;
 
-    expect(d).toContain('Próxima ação: Ligar na terça\n');
+    expect(d).toContain(`Próxima ação: ${next}\n`);
+    expect(d).not.toContain('…');
+  });
+
+  it('stays within the limit with the largest message, e-mail fields included', () => {
+    const bcc = Array.from({ length: 10 }, (_, i) => `${'a'.repeat(240)}${i}@x.com`).join(',');
+    const d = buildEvent(
+      {
+        ...reminder,
+        notes: 'n'.repeat(9000),
+        messageChannel: 'email',
+        messageBody: 'é'.repeat(1500),
+        messageSubject: 'a'.repeat(200),
+        messageBcc: bcc,
+      },
+      { ...lead, nextAction: 'x'.repeat(20_000) },
+      opts,
+    ).description;
+
+    expect(d.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    expect(d).toContain('é'.repeat(1500));
+    expect(d).toContain(`Cco: ${bcc}`);
   });
 
   it('leaves a short description untouched', () => {

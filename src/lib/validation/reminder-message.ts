@@ -6,6 +6,12 @@ export const MESSAGE_BODY_MAX = 1500;
 export const MESSAGE_SUBJECT_MAX = 200;
 export const BCC_MAX = 10;
 
+/**
+ * Longest e-mail address (RFC 5321): keeps the BCC list, and so the Calendar
+ * description, bounded.
+ */
+export const BCC_ADDRESS_MAX = 254;
+
 const BCC_ERROR = 'Cco: informe e-mails válidos separados por vírgula';
 const SUBJECT_ERROR = 'O assunto passa de 200 caracteres';
 
@@ -34,7 +40,10 @@ function normalizeBcc(raw: string): null | string | undefined {
     ),
   ];
 
-  if (list.length > BCC_MAX || !list.every((a) => bccAddress.safeParse(a).success))
+  if (
+    list.length > BCC_MAX
+    || !list.every((a) => a.length <= BCC_ADDRESS_MAX && bccAddress.safeParse(a).success)
+  )
     return undefined;
 
   return list.length ? list.join(',') : null;

@@ -92,6 +92,15 @@ describe('reminderMessage', () => {
       'first.last@x.com',
     );
 
+    // a whole address is at most 254 characters
+    expect(ok({ channel: 'email', body: 'oi', bcc: `${'a'.repeat(248)}@x.com` }).bcc).toHaveLength(
+      254,
+    );
+    expect(fails({ channel: 'email', body: 'oi', bcc: `${'a'.repeat(8001)}@x.com` }).length).toBe(
+      1,
+    );
+    expect(fails({ channel: 'email', body: 'oi', bcc: `${'a'.repeat(249)}@x.com` }).length).toBe(1);
+
     for (const bcc of ['.a@x.com', 'a.@x.com', 'a..b@x.com'])
       expect(fails({ channel: 'email', body: 'oi', bcc }).length).toBe(1);
   });

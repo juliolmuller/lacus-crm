@@ -16,12 +16,6 @@ const TZ = 'America/Sao_Paulo';
  */
 export const DESCRIPTION_MAX = 8000;
 
-/**
- * `next_action` has no length limit upstream: clipped so it can never use up
- * the description on its own.
- */
-export const NEXT_ACTION_MAX = 1000;
-
 const CHANNEL_LABEL: Record<ReminderMessageChannel, string> = {
   whatsapp: 'WhatsApp',
   email: 'e-mail',
@@ -53,29 +47,43 @@ export function buildEvent(
   opts: { appUrl: string; popupMinutes: number[] },
 ): CalendarEvent {
   const wa = whatsappUrl(lead.phoneE164);
-  const head = [
-    lead.nextAction && `Próxima ação: ${clip(lead.nextAction, NEXT_ACTION_MAX)}`,
-    lead.phoneE164 && `Telefone: ${lead.phoneE164}`,
-    wa && `WhatsApp: ${wa}`,
-    `Lead: ${opts.appUrl}/leads/${r.leadId}`,
-  ];
+  const next = lead.nextAction ? `Próxima ação: ${lead.nextAction}` : null;
   const notes = r.notes ? `Notas: ${r.notes}` : null;
   const message = messageBlock(r, lead);
-  const join = (lines: Array<false | null | string | undefined>): string =>
-    lines.filter(Boolean).join('\n');
-  let description = join([...head, notes, ...(message?.withLink ?? [])]);
+  const assemble = (
+    nextLine: null | string,
+    notesLine: null | string,
+    messageLines: string[],
+  ): string =>
+    [
+      nextLine,
+      lead.phoneE164 && `Telefone: ${lead.phoneE164}`,
+      wa && `WhatsApp: ${wa}`,
+      `Lead: ${opts.appUrl}/leads/${r.leadId}`,
+      notesLine,
+      ...messageLines,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  let description = assemble(next, notes, message?.withLink ?? []);
 
   if (description.length > DESCRIPTION_MAX) {
-    // first drop the message link, then shorten the notes: the message text always stays
-    const rest = join([...head, ...(message?.plain ?? [])]);
-    const budget = DESCRIPTION_MAX - rest.length - 1;
+    // Drop the message link, then give the free room to the next action and the notes, in
+    // that order (each clipped with an ellipsis). The rest, message text included, always stays.
+    const messageLines = message?.plain ?? [];
+    let room = DESCRIPTION_MAX - assemble(null, null, messageLines).length;
+    const fit = (line: null | string): null | string => {
+      // the line costs its length plus a line break
+      if (!line || room < 3) return null;
 
-    description = join([
-      ...head,
-      notes
-        && (notes.length <= budget ? notes : budget > 1 ? `${notes.slice(0, budget - 1)}…` : null),
-      ...(message?.plain ?? []),
-    ]);
+      const out = clip(line, room - 1);
+
+      room -= out.length + 1;
+
+      return out;
+    };
+
+    description = assemble(fit(next), fit(notes), messageLines);
   }
 
   return {
