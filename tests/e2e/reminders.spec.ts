@@ -240,3 +240,159 @@ test.describe('somente desktop', () => {
     expect(await second.json()).toEqual({ duplicate: true });
   });
 });
+
+const withContact = (
+  leadId: string,
+  email: null | string = 'contato@clinica.example',
+): Promise<unknown> =>
+  query(
+    "update leads set phone_e164 = '+5541999990000', phone = '(41) 99999-0000', email = $2 where id = $1",
+    [leadId, email],
+  );
+
+test('a reminder with a ready-to-send message: create, edit to e-mail, clear', async ({ page }) => {
+  const tag = stamp();
+  const lead = await seedLead(`E2E Mensagem ${tag}`);
+
+  await withContact(lead.id);
+  await page.goto(`/api/e2e/login?next=/leads/${lead.id}`);
+  await page.getByRole('tab', { name: 'Lembretes' }).click();
+
+  // create with a WhatsApp message
+  await page.getByLabel('Novo lembrete').fill(`Mensagem ${tag}`);
+  await page.getByRole('button', { name: 'Adicionar mensagem pronta' }).click();
+
+  const fields = page.locator('#new-reminder-message');
+
+  await fields.getByLabel('Canal').selectOption('whatsapp');
+  await fields.getByLabel('Texto da mensagem').fill('Olá, tudo bem? & mais #1');
+  await page.getByRole('button', { name: 'Amanhã, 9h30' }).click();
+  await expect(item(page, `Mensagem ${tag}`)).toBeVisible();
+
+  const send = item(page, `Mensagem ${tag}`).getByRole('link', { name: 'Enviar por WhatsApp' });
+
+  await expect(send).toHaveAttribute('href', /^https:\/\/wa\.me\/5541999990000\?text=/);
+  expect(decodeURIComponent((await send.getAttribute('href'))!.split('?text=')[1]!)).toBe(
+    'Olá, tudo bem? & mais #1',
+  );
+  await expect(send).toHaveAttribute('target', '_blank');
+  await item(page, `Mensagem ${tag}`).getByText('Mensagem pronta · WhatsApp').click();
+  await expect(item(page, `Mensagem ${tag}`).getByText('Olá, tudo bem? & mais #1')).toBeVisible();
+
+  // links never log anything
+  const [none] = await query<{ n: string }>(
+    'select count(*)::text as n from interactions where lead_id = $1',
+    [lead.id],
+  );
+
+  expect(none!.n).toBe('0');
+
+  // edit to e-mail with subject and BCC
+  await item(page, `Mensagem ${tag}`).getByRole('button', { name: 'Editar' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Editar lembrete' });
+
+  await dialog.getByLabel('Canal').selectOption('email');
+  await dialog.getByLabel('Assunto').fill('Proposta de site');
+  await dialog.getByLabel('Cco').fill('Um@Exemplo.com; dois@exemplo.com');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+
+  const mail = item(page, `Mensagem ${tag}`).getByRole('link', { name: 'Enviar por e-mail' });
+
+  await expect(mail).toHaveAttribute(
+    'href',
+    'mailto:contato%40clinica.example?subject=Proposta%20de%20site&bcc=um%40exemplo.com,dois%40exemplo.com&body=Ol%C3%A1%2C%20tudo%20bem%3F%20%26%20mais%20%231',
+  );
+  await expect(
+    item(page, `Mensagem ${tag}`).getByRole('link', { name: 'Enviar por WhatsApp' }),
+  ).toHaveCount(0);
+
+  const [row] = await query<{ message_bcc: string; message_channel: string }>(
+    'select message_channel, message_bcc from reminders where title = $1',
+    [`Mensagem ${tag}`],
+  );
+
+  expect(row).toEqual({ message_channel: 'email', message_bcc: 'um@exemplo.com,dois@exemplo.com' });
+
+  // clear it: back to a plain reminder
+  await item(page, `Mensagem ${tag}`).getByRole('button', { name: 'Editar' }).click();
+  await dialog.getByLabel('Canal').selectOption('');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(item(page, `Mensagem ${tag}`).getByRole('link', { name: /Enviar por/ })).toHaveCount(
+    0,
+  );
+  await expect(item(page, `Mensagem ${tag}`).getByText(/Mensagem pronta/)).toHaveCount(0);
+
+  const [cleared] = await query<{ message_body: null | string; message_channel: null | string }>(
+    'select message_channel, message_body from reminders where title = $1',
+    [`Mensagem ${tag}`],
+  );
+
+  expect(cleared).toEqual({ message_channel: null, message_body: null });
+});
+
+test('a message needs a text and the reminder card says what the lead lacks', async ({ page }) => {
+  const tag = stamp();
+  const lead = await seedLead(`E2E Sem contato ${tag}`);
+
+  await addReminder(lead.id, `Zap ${tag}`, "now() - interval '2 hours'");
+  await addReminder(lead.id, `Mail ${tag}`, "now() - interval '1 hour'");
+  await query(
+    "update reminders set message_channel = 'whatsapp', message_body = 'Oi' where title = $1",
+    [`Zap ${tag}`],
+  );
+  await query(
+    "update reminders set message_channel = 'email', message_body = 'Oi', message_subject = 'S' where title = $1",
+    [`Mail ${tag}`],
+  );
+  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+  await expect(
+    item(page, `Zap ${tag}`).getByText('Sem telefone no lead para abrir o WhatsApp.'),
+  ).toBeVisible();
+  await expect(item(page, `Zap ${tag}`).getByRole('link', { name: /Enviar por/ })).toHaveCount(0);
+  await expect(
+    item(page, `Mail ${tag}`).getByText('Sem e-mail no lead para abrir o e-mail.'),
+  ).toBeVisible();
+  await expect(item(page, `Mail ${tag}`).getByRole('link', { name: /Enviar por/ })).toHaveCount(0);
+  // copying stays available
+  await expect(
+    item(page, `Mail ${tag}`).getByRole('button', { name: 'Copiar mensagem' }),
+  ).toBeVisible();
+
+  // with the phone the missing hint goes away and the link replaces the plain WhatsApp shortcut
+  await withContact(lead.id);
+  await page.reload();
+  await expect(
+    item(page, `Zap ${tag}`).getByRole('link', { name: 'Enviar por WhatsApp' }),
+  ).toHaveAttribute('href', 'https://wa.me/5541999990000?text=Oi');
+  await expect(
+    item(page, `Zap ${tag}`).getByRole('link', { name: 'WhatsApp', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('the funnel card links to the ready-to-send message of the next reminder', async ({
+  page,
+}) => {
+  const tag = stamp();
+  const lead = await seedLead(`E2E Funil Msg ${tag}`, 'to_contact');
+
+  await withContact(lead.id);
+  await addReminder(lead.id, `Msg ${tag}`, "now() + interval '1 day'");
+  await query(
+    "update reminders set message_channel = 'whatsapp', message_body = 'Olá' where title = $1",
+    [`Msg ${tag}`],
+  );
+  await page.goto('/api/e2e/login?next=/funnel');
+
+  const stage = page
+    .getByRole('navigation', { name: 'Etapas' })
+    .getByRole('button', { name: /A abordar/ });
+
+  if (await stage.count()) await stage.click();
+
+  const link = page.getByRole('link', {
+    name: `Enviar mensagem pronta por WhatsApp a ${lead.name}`,
+  });
+
+  await expect(link).toHaveAttribute('href', 'https://wa.me/5541999990000?text=Ol%C3%A1');
+});

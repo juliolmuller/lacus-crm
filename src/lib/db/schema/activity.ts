@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, pgTable, serial, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { createdAt, tstz, updatedAt } from './_helpers';
 import { niches } from './catalog';
@@ -9,6 +19,7 @@ import {
   interactionDirection,
   interactionOutcome,
   interactionType,
+  reminderMessageChannel,
   reminderSource,
   reminderStatus,
   syncStatus,
@@ -94,10 +105,23 @@ export const reminders = pgTable(
     syncAttempts: integer('sync_attempts').notNull().default(0),
     syncError: text('sync_error'),
     syncedAt: tstz('synced_at'),
+    // optional ready-to-send message (docs/DECISIONS.md "Ready-to-send messages on reminders")
+    messageChannel: reminderMessageChannel('message_channel'),
+    messageBody: text('message_body'),
+    messageSubject: text('message_subject'),
+    messageBcc: text('message_bcc'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      'reminders_message_body_chk',
+      sql`(${t.messageChannel} is null) = (${t.messageBody} is null)`,
+    ),
+    check(
+      'reminders_message_email_only_chk',
+      sql`${t.messageChannel} is not distinct from 'email' or (${t.messageSubject} is null and ${t.messageBcc} is null)`,
+    ),
     index('reminders_status_due_idx').on(t.status, t.dueAt),
     index('reminders_lead_id_idx').on(t.leadId),
     index('reminders_sync_pending_idx')

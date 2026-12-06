@@ -10,6 +10,12 @@ import { Field } from '@/components/ui/field';
 import { snoozeLabel, type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
 
 import { ReminderItem, type ReminderView } from './reminder-item';
+import {
+  draftToMessage,
+  emptyDraft,
+  type MessageDraft,
+  ReminderMessageFields,
+} from './reminder-message-fields';
 
 /**
  * Reminders of a lead/deal (drawers) with quick creation: title + date
@@ -30,10 +36,18 @@ export function LeadReminders({
   const [pending, start] = useTransition();
   const [title, setTitle] = useState('Follow-up');
   const [custom, setCustom] = useState('');
+  const [withMessage, setWithMessage] = useState(false);
+  const [draft, setDraft] = useState<MessageDraft>(emptyDraft);
 
   const create = (when: { at: string } | SnoozePreset): void =>
     start(async () => {
-      const r = await createReminderAction({ leadId, dealId: dealId ?? null, title, when });
+      const r = await createReminderAction({
+        leadId,
+        dealId: dealId ?? null,
+        title,
+        when,
+        message: withMessage ? draftToMessage(draft) : null,
+      });
 
       if (!r.ok) {
         toast.error(r.error);
@@ -43,6 +57,8 @@ export function LeadReminders({
 
       toast.success('Lembrete criado');
       setCustom('');
+      setDraft(emptyDraft);
+      setWithMessage(false);
       router.refresh();
     });
 
@@ -65,6 +81,23 @@ export function LeadReminders({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
           />
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-expanded={withMessage}
+              aria-controls="new-reminder-message"
+              onClick={() => setWithMessage((v) => !v)}
+            >
+              {withMessage ? 'Sem mensagem pronta' : 'Adicionar mensagem pronta'}
+            </Button>
+          </div>
+          {withMessage && (
+            <div id="new-reminder-message">
+              <ReminderMessageFields value={draft} onChange={setDraft} disabled={pending} />
+            </div>
+          )}
           <div className="flex flex-wrap items-end gap-2">
             {snoozePresets.map((p) => (
               <Button

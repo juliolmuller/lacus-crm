@@ -383,6 +383,30 @@ describe('rules engine + reminders', () => {
       expect(await rems()).toHaveLength(1);
     }));
 
+  it('open approach reminders (from the diagnosis) keep the cadence from duplicating them', () =>
+    inTx(async (tx) => {
+      const { lead, rems } = await world(tx);
+
+      await createReminder(tx, {
+        leadId: lead.id,
+        title: 'Mensagem 2',
+        dueAt: new Date('2026-11-23T12:00:00Z'),
+        source: 'mcp',
+        message: { channel: 'whatsapp', body: 'Oi', subject: null, bcc: null },
+      });
+
+      const out = await logInteraction(tx, {
+        leadId: lead.id,
+        type: 'whatsapp',
+        direction: 'outbound',
+        summary: 'Mensagem 1 enviada',
+        occurredAt: MON,
+      });
+
+      expect(out.reminderIds).toEqual([]);
+      expect(await rems()).toHaveLength(1);
+    }));
+
   it('inbound with Retomar: cancel_on first, then creates', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);

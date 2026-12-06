@@ -73,6 +73,11 @@ export const followupTrigger = pgEnum('followup_trigger', [
   'deal_stage_entered',
   'interaction_logged',
 ]);
+export const reminderMessageChannel = pgEnum('reminder_message_channel', [
+  'whatsapp',
+  'email',
+  'other',
+]);
 export const templateChannel = pgEnum('template_channel', ['whatsapp', 'email', 'instagram']);
 export const googleStatus = pgEnum('google_status', ['active', 'needs_reauth', 'revoked']);
 export const viewScope = pgEnum('view_scope', ['leads', 'deals']);

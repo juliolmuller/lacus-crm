@@ -34,6 +34,14 @@ const reminderBase: ReminderView = {
   syncStatus: 'disabled',
   whatsapp: 'https://wa.me/5511999990000',
   sessionUrl: 'https://claude.ai/chat/exemplo',
+  message: {
+    channel: 'whatsapp',
+    body: 'Olá! Vi o site da clínica e tenho uma sugestão rápida. Posso enviar?',
+    subject: null,
+    bcc: null,
+    url: 'https://wa.me/5511999990000?text=Ol%C3%A1!',
+    missing: null,
+  },
 };
 const reminderPlain: ReminderView = {
   ...reminderBase,
@@ -45,6 +53,7 @@ const reminderPlain: ReminderView = {
   overdue: false,
   whatsapp: null,
   sessionUrl: null,
+  message: null,
 };
 const at = (h: number): Date => new Date(Date.UTC(2026, 10, 19, h));
 

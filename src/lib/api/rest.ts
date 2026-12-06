@@ -16,6 +16,7 @@ import { ApiError, toApiError } from './errors';
 import {
   apiUsageLog,
   apiUsageToday,
+  createReminderOp,
   getLeadFull,
   listRemindersOp,
   logInteractionOp,
@@ -24,6 +25,7 @@ import {
   queueComplete,
   searchLeads,
   updateLeadOp,
+  updateReminderOp,
   upsertLeadsOp,
 } from './ops';
 
@@ -148,6 +150,22 @@ export const routes: Route[] = [
       limit: num(q.get('limit')),
       cursor: q.get('cursor') ?? undefined,
     }),
+  },
+  {
+    method: 'POST',
+    path: '/reminders',
+    summary: 'Creates a reminder (optional ready-to-send message)',
+    scopes: ['write'],
+    op: createReminderOp,
+    input: ({ body }) => body,
+  },
+  {
+    method: 'PATCH',
+    path: '/reminders/:id',
+    summary: 'Edits an open reminder, including its ready-to-send message',
+    scopes: ['write'],
+    op: updateReminderOp,
+    input: ({ params, body }) => ({ ...obj(body), id: params.id }),
   },
   {
     method: 'POST',

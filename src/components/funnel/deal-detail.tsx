@@ -85,7 +85,7 @@ export function DealDetailView({
         <LeadReminders
           leadId={lead.id}
           dealId={deal.status === 'open' ? deal.id : null}
-          reminders={d.openReminders.map((r) => toReminderView(r, lead.name))}
+          reminders={d.openReminders.map((r) => toReminderView(r, lead))}
           disabled={lead.doNotContact}
         />
       </section>

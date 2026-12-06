@@ -20,6 +20,7 @@ import {
 } from '@/lib/services/reminders';
 import { businessCalendar } from '@/lib/services/rules';
 import { interactionEffectsFor, rememberInteractionMode } from '@/lib/services/status-automation';
+import { reminderMessage } from '@/lib/validation/reminder-message';
 import { interactionDecision } from '@/lib/validation/settings';
 
 const uuid = z.string().uuid();
@@ -48,6 +49,7 @@ export async function createReminderAction(input: unknown): Promise<Result> {
       title: z.string().trim().min(2, 'Dê um título ao lembrete').max(200),
       notes: z.string().optional(),
       when,
+      message: reminderMessage.nullable().optional(),
     })
     .safeParse(input);
 
@@ -60,6 +62,7 @@ export async function createReminderAction(input: unknown): Promise<Result> {
       title: p.data.title,
       notes: p.data.notes?.trim() || null,
       dueAt: await toDate(p.data.when),
+      message: p.data.message,
     });
     syncAfterResponse();
 
@@ -148,6 +151,7 @@ export async function updateReminderAction(id: string, input: unknown): Promise<
       title: z.string().trim().min(2, 'Dê um título ao lembrete').max(200),
       notes: z.string(),
       at: localDateTime,
+      message: reminderMessage.nullable(),
     })
     .safeParse(input);
 
@@ -159,6 +163,7 @@ export async function updateReminderAction(id: string, input: unknown): Promise<
       title: p.data.title,
       notes: p.data.notes.trim() || null,
       dueAt: await toDate({ at: p.data.at }),
+      message: p.data.message,
     });
     syncAfterResponse();
 

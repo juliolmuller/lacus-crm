@@ -173,7 +173,7 @@ export function LeadDetail({
         dealId={d.deals.find(({ deal }) => deal.status === 'open')?.deal.id ?? null}
         reminders={d.reminders
           .filter((r) => r.status === 'open')
-          .map((r) => toReminderView(r, lead.name))}
+          .map((r) => toReminderView(r, lead))}
         disabled={lead.doNotContact}
       />
       {closed.length > 0 && (

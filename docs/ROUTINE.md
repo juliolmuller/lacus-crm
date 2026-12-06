@@ -171,7 +171,7 @@ Flow notes:
 
 ## 3. Lead-diagnosis skill
 
-`docs/skills/diagnose-lead.md` is the claude.ai skill that researches a lead, saves the diagnosis with `crm_save_diagnosis` (`advance: true`, `sync_lead_status: true`) and drafts message 1. It needs the full `Lacus CRM` connector (the prospecting connector does not expose these tools).
+`docs/skills/diagnose-lead.md` is the claude.ai skill that researches a lead, saves the diagnosis with `crm_save_diagnosis` (`advance: true`, `sync_lead_status: true`) and drafts the three-message approach plan, which it saves in the same call through `approaches` (one reminder per message, each with its date, channel and ready-to-send text; the CRM only builds the WhatsApp or `mailto:` link and sends nothing). It also shows message 1 for copying. It needs the full `Lacus CRM` connector (the prospecting connector does not expose these tools).
 
 The file is deliberately all in Brazilian Portuguese: every line is an instruction to Claude that produces Portuguese, lead-facing output, and the file is the exact artifact uploaded to claude.ai. Its name in claude.ai is the front matter `name` (`diagnosticar-lead`), not the file name `diagnose-lead.md`.
 
@@ -180,7 +180,7 @@ To install it, upload the file as a skill in claude.ai (the file's front matter 
 ## 4. Owner steps when these files change
 
 - **The prompt block in section 2 changes:** open the scheduled task in claude.ai and replace its prompt with the new block, substituting `<CHAVE_PLACES_API>` with the real key again.
-- **`docs/skills/diagnose-lead.md` changes:** re-upload it to claude.ai, replacing the existing `diagnosticar-lead` skill.
+- **`docs/skills/diagnose-lead.md` changes:** re-upload it to claude.ai, replacing the existing `diagnosticar-lead` skill. This is required after #115 (ready-to-send messages): until the skill is re-uploaded it keeps saving only the diagnosis and message 1 in the chat, with no `approaches`.
 - **The front matter `name` changes** (only with the owner's agreement): delete the old skill in claude.ai before uploading the new one, otherwise both stay active.
 - **The #95 rename itself** (from `docs/ROUTINE.md` and `docs/skills/diagnosticar-lead.md`): neither file's Claude-facing content changed, so no action is needed in claude.ai.
 

@@ -6,10 +6,11 @@ import { isDealActive } from '@/lib/funnel/deal-snooze';
 import { keyBetween, needsRebalance, rebalanceKeys } from '@/lib/funnel/fractional';
 import { DNC_REASON, type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
+import { reminderMessageLink } from '@/lib/leads/links';
 
 import { dealActiveSql } from './deal-active';
 import { setDoNotContact } from './leads';
-import { nextDueByLead } from './reminders';
+import { nextDueByLead, nextMessageByLead } from './reminders';
 import { applyRules } from './rules';
 
 const { deals, dealStages, dealStageHistory, leads, niches, regions, interactions, reminders } =
@@ -552,6 +553,11 @@ export interface BoardCard {
    * Next open reminder of the lead (ISO)
    */
   nextFollowupAt: null | string;
+  /**
+   * Link of the ready-to-send message of the lead's next open reminder that has
+   * one (only when it resolves: the lead has the phone or e-mail).
+   */
+  nextMessage: { channel: 'email' | 'whatsapp'; url: string } | null;
   niche: string;
   place: string;
   score: number;
@@ -607,6 +613,7 @@ export async function listBoard(
     score: leads.score,
     sessionUrl: leads.sessionUrl,
     phone: leads.phoneE164,
+    email: leads.email,
     hasWhatsapp: leads.hasWhatsapp,
     niche: niches.name,
     neighborhood: regions.neighborhood,
@@ -652,9 +659,19 @@ export async function listBoard(
       ),
   ]);
   const now = Date.now();
-  const next = await nextDueByLead(db, [
-    ...new Set([...open, ...closed.flat()].map((r) => r.leadId)),
+  const leadIds = [...new Set([...open, ...closed.flat()].map((r) => r.leadId))];
+  const [next, messages] = await Promise.all([
+    nextDueByLead(db, leadIds),
+    nextMessageByLead(db, leadIds),
   ]);
+  const nextMessage = (r: (typeof open)[number]): BoardCard['nextMessage'] => {
+    const link = reminderMessageLink(messages.get(r.leadId) ?? null, {
+      phoneE164: r.phone,
+      email: r.email,
+    });
+
+    return link?.url && link.kind !== 'copy' ? { channel: link.kind, url: link.url } : null;
+  };
   const toCard = (r: (typeof open)[number]): BoardCard => ({
     id: r.id,
     leadId: r.leadId,
@@ -669,6 +686,7 @@ export async function listBoard(
     whatsapp: r.hasWhatsapp ? r.phone : null,
     daysInStage: Math.max(0, Math.floor((now - r.enteredAt.getTime()) / 86_400_000)),
     nextFollowupAt: next.get(r.leadId)?.toISOString() ?? null,
+    nextMessage: nextMessage(r),
     followupOverdue: (next.get(r.leadId)?.getTime() ?? Infinity) < now,
     status: r.status,
     snoozed: !isDealActive(r.snoozedUntil, today),
