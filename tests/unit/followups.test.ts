@@ -15,6 +15,7 @@ import { backoffMinutes, snoozeDue } from '@/lib/followups/snooze';
 import { greeting, renderTemplate } from '@/lib/followups/templates';
 import { isInvalidGrant } from '@/lib/google/calendar-api';
 import { buildEvent } from '@/lib/google/event';
+import { completionSkips } from '@/lib/services/reminders';
 
 describe('business days', () => {
   it('Easter and movable holidays of 2026 and 2027', () => {
@@ -459,5 +460,26 @@ describe('postpone, backoff and Calendar event', () => {
       true,
     );
     expect(isInvalidGrant(new Error('timeout'))).toBe(false);
+  });
+});
+
+describe('completionSkips (#120)', () => {
+  it('a cadence step skips its own rule; a ready message skips the first-contact rule', () => {
+    expect(completionSkips({ dedupeKey: null, messageChannel: null })).toEqual({
+      skipRuleIds: [],
+      skipFirstContact: false,
+    });
+    expect(completionSkips({ dedupeKey: 'rule:7:step:2:anchor:i1', messageChannel: null })).toEqual(
+      {
+        skipRuleIds: [7],
+        skipFirstContact: false,
+      },
+    );
+
+    for (const channel of ['whatsapp', 'email', 'other'])
+      expect(completionSkips({ dedupeKey: null, messageChannel: channel })).toEqual({
+        skipRuleIds: [],
+        skipFirstContact: true,
+      });
   });
 });

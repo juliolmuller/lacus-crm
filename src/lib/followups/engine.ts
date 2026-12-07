@@ -136,12 +136,20 @@ export function planFollowups(args: {
   skipFirstContact?: boolean;
   /**
    * Rules that do not re-anchor on this event (the interaction is the execution
-   * of a step delas)
+   * of one of those rules' steps)
    */
   skipRuleIds?: number[];
 }): Plan {
-  const { event, rules, open, existingKeys, calendar, replay, skipRuleIds = [] } = args;
-  const { skipFirstContact = false } = args;
+  const {
+    event,
+    rules,
+    open,
+    existingKeys,
+    calendar,
+    replay,
+    skipFirstContact = false,
+    skipRuleIds = [],
+  } = args;
   const byId = new Map(rules.map((r) => [r.id, r]));
   const cancel = new Set<string>();
 

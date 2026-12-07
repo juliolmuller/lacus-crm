@@ -19,8 +19,9 @@ const LEASE_MINUTES = 30;
 /**
  * Reapplies rules to recent events (only creates; `dedupe_key` avoids
  * duplicates; a lead interaction with an open reminder creates nothing, same
- * guard as the registro). An interaction recorded while completing a reminder
- * gets the same skips as at completion time (`completed_by_interaction_id`).
+ * guard as when logging one). An interaction recorded while completing a
+ * reminder gets the same skips as at completion time
+ * (`completed_by_interaction_id`).
  */
 async function reapplyRules(db: Db, now: Date): Promise<number> {
   const since = new Date(now.getTime() - REPLAY_HOURS * 3_600_000);
