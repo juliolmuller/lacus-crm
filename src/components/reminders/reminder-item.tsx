@@ -26,6 +26,7 @@ import {
 } from '@/app/(app)/reminders/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
+import { BackdatedBadge } from '@/components/ui/backdated-badge';
 import { Button } from '@/components/ui/button';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Dialog } from '@/components/ui/dialog';
@@ -45,6 +46,10 @@ import {
 } from './reminder-message-fields';
 
 export interface ReminderView {
+  /**
+   * When it was completed (ISO); null while open.
+   */
+  completedAt: null | string;
   dueAt: string; // ISO
   id: string;
   leadId: string;
@@ -66,6 +71,10 @@ export interface ReminderView {
    * Became due before now (computed on the server)
    */
   overdue: boolean;
+  /**
+   * Real recording time (ISO), set only when the completion was backdated.
+   */
+  recordedAt: null | string;
   /**
    * Raw Claude session link of the lead; sanitized when rendering.
    */
@@ -227,7 +236,11 @@ export function ReminderItem({
 
   return (
     <li
-      className="relative overflow-hidden rounded-md border border-border bg-surface-2"
+      // overflow is clipped only while the swipe can move the card; closed ones show the badge tooltip
+      className={cn(
+        'relative rounded-md border border-border bg-surface-2',
+        open && 'overflow-hidden',
+      )}
       data-testid="reminder"
     >
       <div
@@ -266,6 +279,12 @@ export function ReminderItem({
               {overdue && 'Atrasado · '}
               {formatWhen(due)}
             </span>
+            {r.status === 'done' && r.recordedAt && (
+              <>
+                {r.completedAt && <span>· Concluído em {formatWhen(new Date(r.completedAt))}</span>}
+                <BackdatedBadge recordedAt={r.recordedAt} />
+              </>
+            )}
             <span>· {sourceLabel[r.source]}</span>
             <SyncIcon status={r.syncStatus} error={r.syncError} />
           </div>

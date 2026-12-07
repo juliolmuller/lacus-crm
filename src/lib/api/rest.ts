@@ -16,6 +16,7 @@ import { ApiError, toApiError } from './errors';
 import {
   apiUsageLog,
   apiUsageToday,
+  completeReminderOp,
   createReminderOp,
   getLeadFull,
   listRemindersOp,
@@ -165,6 +166,14 @@ export const routes: Route[] = [
     summary: 'Edits an open reminder, including its ready-to-send message',
     scopes: ['write'],
     op: updateReminderOp,
+    input: ({ params, body }) => ({ ...obj(body), id: params.id }),
+  },
+  {
+    method: 'POST',
+    path: '/reminders/:id/complete',
+    summary: 'Completes a reminder (optional completedAt for a backdated completion)',
+    scopes: ['write'],
+    op: completeReminderOp,
     input: ({ params, body }) => ({ ...obj(body), id: params.id }),
   },
   {

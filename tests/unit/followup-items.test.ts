@@ -11,6 +11,8 @@ const rem = (id: string, dueAt: string): ReminderView => ({
   title: id,
   notes: null,
   dueAt,
+  completedAt: null,
+  recordedAt: null,
   overdue: false,
   source: 'rule',
   status: 'open',

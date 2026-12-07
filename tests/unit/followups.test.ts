@@ -117,6 +117,70 @@ describe('rules engine (planning)', () => {
     ]);
   });
 
+  describe('backdated interaction', () => {
+    const now = new Date('2026-11-25T15:00:00Z'); // after steps 1 and 2, before step 3
+    const plan = (over: object = {}, existingKeys = new Set<string>()) =>
+      planFollowups({
+        event: logged({ backdated: true, now, ...over }),
+        rules: [firstContact, proposal],
+        open: [],
+        existingKeys,
+        calendar,
+      });
+
+    it('keeps only the last past step, due now, and the future steps unchanged', () => {
+      expect(plan().create.map((c) => [c.stepIndex, c.dueAt.toISOString()])).toEqual([
+        [1, now.toISOString()],
+        [2, '2026-12-01T13:00:00.000Z'],
+      ]);
+    });
+
+    it('never creates an overdue reminder, even when every step is in the past', () => {
+      const late = new Date('2026-12-20T15:00:00Z');
+      const p = plan({ now: late });
+
+      expect(p.create.map((c) => [c.stepIndex, c.dueAt.toISOString()])).toEqual([
+        [2, late.toISOString()],
+      ]);
+    });
+
+    it('replay does not bring the dropped steps back', () => {
+      const keys = new Set(['rule:2:step:1:anchor:i1', 'rule:2:step:2:anchor:i1']);
+
+      expect(plan({}, keys).create).toEqual([]);
+      // only the last past step missing: it is recreated, the dropped step 0 is not
+      expect(plan({}, new Set(['rule:2:step:2:anchor:i1'])).create.map((c) => c.stepIndex)).toEqual(
+        [1],
+      );
+    });
+
+    it('without the flag (ordinary interaction, even replayed late) nothing changes', () => {
+      const p = planFollowups({
+        event: logged({ now }),
+        rules: [firstContact, proposal],
+        open: [],
+        existingKeys: new Set(),
+        calendar,
+      });
+
+      expect(p.create.map((c) => c.dueAt.toISOString())).toEqual([
+        '2026-11-18T13:00:00.000Z',
+        '2026-11-24T13:00:00.000Z',
+        '2026-12-01T13:00:00.000Z',
+      ]);
+    });
+
+    it('a backdated interaction with only future steps changes nothing', () => {
+      const p = plan({ now: new Date('2026-11-16T16:00:00Z') });
+
+      expect(p.create.map((c) => c.dueAt.toISOString())).toEqual([
+        '2026-11-18T13:00:00.000Z',
+        '2026-11-24T13:00:00.000Z',
+        '2026-12-01T13:00:00.000Z',
+      ]);
+    });
+  });
+
   it('no response only applies with a lead in Approached, contact type and neutral outcome', () => {
     const plan = (over: object): number =>
       planFollowups({

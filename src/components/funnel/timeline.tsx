@@ -1,3 +1,4 @@
+import { BackdatedBadge } from '@/components/ui/backdated-badge';
 import { type interactions } from '@/lib/db/schema';
 import { formatWhen } from '@/lib/format';
 import { directionLabel, interactionLabel, outcomeLabel } from '@/lib/leads/labels';
@@ -16,7 +17,10 @@ export function InteractionItem({ i }: { i: Interaction }): React.JSX.Element {
           {i.outcome ? ` · ${outcomeLabel[i.outcome]}` : ''}
           {i.createdBy === 'import' ? ' · importada' : ''}
         </span>
-        <time dateTime={i.occurredAt.toISOString()}>{formatWhen(i.occurredAt)}</time>
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          {i.recordedAt && <BackdatedBadge recordedAt={i.recordedAt} />}
+          <time dateTime={i.occurredAt.toISOString()}>{formatWhen(i.occurredAt)}</time>
+        </span>
       </div>
       <p className="text-body">{i.summary}</p>
       {i.body && <p className="text-body whitespace-pre-line text-text-muted">{i.body}</p>}
@@ -47,7 +51,12 @@ export function DealTimeline({ items }: { items: TimelineItem[] }): React.JSX.El
           <li key={it.id} className={box}>
             <div className="flex justify-between gap-2 text-label text-text-muted">
               <span>{it.kind === 'stage' ? 'Etapa' : 'Lembrete'}</span>
-              <time dateTime={it.at.toISOString()}>{formatWhen(it.at)}</time>
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                {it.kind === 'reminder' && it.row.status === 'done' && it.row.recordedAt && (
+                  <BackdatedBadge recordedAt={it.row.recordedAt} />
+                )}
+                <time dateTime={it.at.toISOString()}>{formatWhen(it.at)}</time>
+              </span>
             </div>
             <p className="text-body">
               {it.kind === 'stage'

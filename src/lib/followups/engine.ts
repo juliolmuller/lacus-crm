@@ -33,6 +33,11 @@ export type FollowupEvent =
   | {
       anchor: string;
       at: Date;
+      /**
+       * The interaction was recorded later than it happened (`recorded_at` is
+       * set): cadences never create already overdue reminders for it.
+       */
+      backdated?: boolean;
       dealId: null | string;
       direction: string;
       kind: 'interaction_logged';
@@ -46,7 +51,7 @@ export type FollowupEvent =
       meetingOn?: string;
       /**
        * Current instant (`at` can be retroactive); reminders do not become due
-       * before dele.
+       * before it.
        */
       now?: Date;
       outcome: null | string;
@@ -121,6 +126,14 @@ export function ruleMatches(r: RuleRow, e: FollowupEvent): boolean {
  * status). On `interaction_logged`, after `cancel_on`, if any open reminder
  * remains, nothing is created (#53); replay follows the same rule. `replay`
  * (the job that reapplies recent events): only creates, never cancels.
+ *
+ * Cadences anchor on the event's `at`. For a backdated `interaction_logged`
+ * (`backdated`, set from the interaction's `recorded_at`), steps whose due date
+ * is already past collapse into the last one, created due now; the collapse is
+ * computed before the `existingKeys` filter, so replay never recreates the
+ * dropped steps. Otherwise a negative offset that falls in the past is due now.
+ * The flag comes from the stored marker, not from `now - at`, because the
+ * replay job reapplies ordinary interactions hours after they happened.
  */
 export function planFollowups(args: {
   calendar?: BusinessCalendar;
@@ -182,15 +195,11 @@ export function planFollowups(args: {
       && ruleMatches(r, event),
   )) {
     const floor = event.now ?? event.at;
+    const backdated = event.kind === 'interaction_logged' && event.backdated === true;
     const today = spYmd(event.at);
     const base = event.kind === 'interaction_logged' ? (event.meetingOn ?? today) : today;
-    const planned: PlannedReminder[] = [];
-
-    rule.cadence.forEach((step, i) => {
-      const dedupeKey = `rule:${rule.id}:step:${i}:anchor:${event.anchor}`;
-
-      if (existingKeys.has(dedupeKey)) return;
-
+    // due dates of every step, before the `existingKeys` filter, so replay never brings back a dropped step
+    const steps = rule.cadence.map((step, i) => {
       const resume =
         event.kind === 'interaction_logged' && rule.cadence.length === 1
           ? event.resumeInDays
@@ -198,16 +207,34 @@ export function planFollowups(args: {
       const offset = resume ?? step.offsetBusinessDays;
       const due = spDateTime(addBusinessDays(base, offset, calendar), step.time);
 
+      return {
+        i,
+        step,
+        offset,
+        due,
+        dedupeKey: `rule:${rule.id}:step:${i}:anchor:${event.anchor}`,
+      };
+    });
+    // a backdated interaction is history: of the steps already in the past, only the last one is
+    // created (due now), so the cadence never stacks overdue reminders; future steps keep their dates
+    const lastPast = backdated ? steps.findLast((x) => x.due < floor)?.i : undefined;
+    const planned: PlannedReminder[] = [];
+
+    for (const { i, step, offset, due, dedupeKey } of steps) {
+      if (existingKeys.has(dedupeKey)) continue;
+
+      if (backdated && due < floor && i !== lastPast) continue;
+
       planned.push({
         ruleId: rule.id,
         stepIndex: i,
         dedupeKey,
         title: step.title,
         // a negative offset (before a date) close to today can fall in the past: due now
-        dueAt: offset < 0 && due < floor ? floor : due,
+        dueAt: due < floor && (backdated || offset < 0) ? floor : due,
         templateKey: step.templateKey,
       });
-    });
+    }
 
     // deal events: a new anchor of the same rule replaces the previous cadence
     if (planned.length && !replay && event.kind !== 'interaction_logged')

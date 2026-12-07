@@ -71,7 +71,9 @@ export async function businessCalendar(
  * created ids. Import events and "Não contatar" leads generate nothing.
  * `replay` (job) only creates. `skipRuleIds` / `skipFirstContact`: the event
  * executes a reminder, so its cadence step (and, for a reminder with a ready
- * message, the first-contact rule) does not start.
+ * message, the first-contact rule) does not start. A backdated interaction
+ * (`recorded_at` set, see `recordedAtFor`) never creates an overdue reminder:
+ * `planFollowups` collapses its past steps into the last one, due now.
  */
 export async function applyRules(
   tx: Db,
@@ -102,6 +104,7 @@ export async function applyRules(
       direction: i.direction,
       outcome: i.outcome,
       at: i.occurredAt,
+      backdated: i.recordedAt !== null,
       now,
       leadStatus: lead.contactStatus,
       meetingOn: event.meetingOn,

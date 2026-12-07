@@ -72,6 +72,8 @@ export const interactions = pgTable(
       onDelete: 'set null',
     }),
     createdBy: interactionCreatedBy('created_by').notNull().default('user'),
+    // set only when backdated (docs/DECISIONS.md "Backdated history entries")
+    recordedAt: tstz('recorded_at'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -115,6 +117,8 @@ export const reminders = pgTable(
       () => interactions.id,
       { onDelete: 'set null' },
     ),
+    // real recording time, set only when the completion is backdated (docs/DECISIONS.md "Backdated history entries")
+    recordedAt: tstz('recorded_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
