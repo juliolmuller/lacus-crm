@@ -452,6 +452,119 @@ describe('rules engine + reminders', () => {
       expect(all.find((r) => r.id === manual!.id)?.status).toBe('done');
     }));
 
+  describe('completing a reminder with an interaction (#120)', () => {
+    const approach = (leadId: string, tx: Db, title = 'Mensagem 1') =>
+      createReminder(tx, {
+        leadId,
+        title,
+        dueAt: MON,
+        source: 'mcp',
+        message: { channel: 'whatsapp', body: 'Oi', subject: null, bcc: null },
+      });
+    const outbound = {
+      type: 'whatsapp',
+      direction: 'outbound',
+      summary: 'Mensagem enviada',
+      occurredAt: MON,
+    } as const;
+    const job = (tx: Db, executionId: string) =>
+      runFollowupsJob(
+        tx,
+        { deps: fakeGoogle().deps, keys, appUrl: 'http://localhost:3000' },
+        { executionId, now: new Date() },
+      );
+
+    it('the last approach reminder does not start the first-contact cadence, not even on replay', () =>
+      inTx(async (tx) => {
+        const { lead, rems } = await world(tx);
+        const a = await approach(lead.id, tx);
+        const out = await completeReminder(tx, a.id, { interaction: outbound });
+        const all = await rems();
+
+        expect(out.reminderIds).toEqual([]);
+        expect(all).toHaveLength(1);
+        expect(all[0]!.status).toBe('done');
+        expect(all[0]!.completedByInteractionId).not.toBeNull();
+
+        await job(tx, 'r-approach');
+        expect(await rems()).toHaveLength(1);
+      }));
+
+    it('another open approach reminder still blocks everything (#53)', () =>
+      inTx(async (tx) => {
+        const { lead, rems } = await world(tx);
+        const a = await approach(lead.id, tx);
+
+        await approach(lead.id, tx, 'Mensagem 2');
+
+        const out = await completeReminder(tx, a.id, { interaction: outbound });
+
+        expect(out.reminderIds).toEqual([]);
+        expect((await rems()).filter((r) => r.status === 'open')).toHaveLength(1);
+      }));
+
+    it('an inbound asked_later reply still cancels the cadence and creates Retomar', () =>
+      inTx(async (tx) => {
+        const { lead, rems } = await world(tx);
+
+        await logInteraction(tx, { ...outbound, leadId: lead.id, summary: 'Oi' });
+        expect(await rems()).toHaveLength(3);
+
+        const a = await approach(lead.id, tx);
+        const out = await completeReminder(tx, a.id, {
+          interaction: {
+            type: 'whatsapp',
+            direction: 'inbound',
+            outcome: 'asked_later',
+            summary: 'Fala depois',
+            occurredAt: MON,
+          },
+        });
+        const all = await rems();
+
+        expect(out.reminderIds).toHaveLength(1);
+        expect(
+          all.filter((r) => r.title.startsWith('Follow-up') && r.status === 'canceled'),
+        ).toHaveLength(3);
+        expect(
+          all.filter((r) => r.title === 'Retomar contato' && r.status === 'open'),
+        ).toHaveLength(1);
+      }));
+
+    it('a manual reminder without a message still starts the first-contact cadence', () =>
+      inTx(async (tx) => {
+        const { lead, rems } = await world(tx);
+        const manual = await createReminder(tx, { leadId: lead.id, title: 'Manual', dueAt: MON });
+        const out = await completeReminder(tx, manual.id, { interaction: outbound });
+        const all = await rems();
+
+        expect(out.reminderIds).toHaveLength(3);
+        expect(all.find((r) => r.id === manual.id)?.completedByInteractionId).not.toBeNull();
+      }));
+
+    it('a completed last cadence step does not restart its cadence, including on replay', () =>
+      inTx(async (tx) => {
+        const { lead, rems } = await world(tx);
+
+        await logInteraction(tx, { ...outbound, leadId: lead.id, summary: 'Oi' });
+
+        const [f1, f2, f3] = await rems();
+
+        await completeReminder(tx, f1!.id);
+        await completeReminder(tx, f2!.id);
+
+        const out = await completeReminder(tx, f3!.id, { interaction: outbound });
+
+        expect(out.reminderIds).toEqual([]);
+        await job(tx, 'r-step');
+
+        const all = await rems();
+
+        expect(all).toHaveLength(3);
+        expect(all.filter((r) => r.status === 'open')).toHaveLength(0);
+      }));
+  });
+
   it('a manual reminder on a "Não contatar" lead becomes a domain error', () =>
     inTx(async (tx) => {
       const { lead } = await world(tx);

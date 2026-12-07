@@ -69,12 +69,14 @@ export async function businessCalendar(
  * new ones, with `dedupe_key` (reapplying does not duplicate). On interactions,
  * if an open reminder of any origin remains, creates nothing. Returns the
  * created ids. Import events and "Não contatar" leads generate nothing.
- * `replay` (job) only creates.
+ * `replay` (job) only creates. `skipRuleIds` / `skipFirstContact`: the event
+ * executes a reminder, so its cadence step (and, for a reminder with a ready
+ * message, the first-contact rule) does not start.
  */
 export async function applyRules(
   tx: Db,
   event: RuleEvent,
-  opts: { now?: Date; replay?: boolean; skipRuleIds?: number[] } = {},
+  opts: { now?: Date; replay?: boolean; skipFirstContact?: boolean; skipRuleIds?: number[] } = {},
 ): Promise<string[]> {
   const [lead] = await tx.select().from(leads).where(eq(leads.id, event.leadId));
 
@@ -134,6 +136,7 @@ export async function applyRules(
     calendar: await businessCalendar(tx),
     replay: opts.replay,
     skipRuleIds: opts.skipRuleIds,
+    skipFirstContact: opts.skipFirstContact,
   });
 
   if (plan.cancel.length)

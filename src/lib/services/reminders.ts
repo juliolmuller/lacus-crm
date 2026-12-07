@@ -167,10 +167,36 @@ export const stepOf = (dedupeKey: null | string): { index: number; ruleId: numbe
   return m ? { ruleId: Number(m[1]), index: Number(m[2]) } : null;
 };
 
+export interface CompletionSkips {
+  skipFirstContact: boolean;
+  skipRuleIds: number[];
+}
+
+/**
+ * Rules an interaction recorded while completing a reminder must not start: the
+ * reminder's own cadence step and, when it has a ready message, the generic
+ * first-contact cadence. Shared by `completeReminder` and the job's replay.
+ */
+export const completionSkips = (reminder: {
+  dedupeKey: null | string;
+  messageChannel: null | string;
+}): CompletionSkips => {
+  const step = stepOf(reminder.dedupeKey);
+
+  return {
+    skipRuleIds: step ? [step.ruleId] : [],
+    skipFirstContact: reminder.messageChannel !== null,
+  };
+};
+
 /**
  * Completes the reminder (optionally recording an interaction with it). If it
  * was the last step of a cadence flagged with `suggestStatus` and the lead is
- * still without a reply, returns the suggestion.
+ * still without a reply, returns the suggestion. The interaction is the
+ * execution of the reminder: it does not restart its step's cadence nor, for a
+ * reminder with a ready message, start the first-contact cadence. The reminder
+ * keeps a link to it (`completedByInteractionId`) so the job's replay applies
+ * the same skips.
  */
 export async function completeReminder(
   db: Db,
@@ -195,14 +221,21 @@ export async function completeReminder(
       .where(eq(reminders.id, id));
 
     const step = stepOf(r.dedupeKey);
-    // the interaction is the execution of this step: it does not restart the cadence it belongs to
+    // the interaction is the execution of this reminder: it does not restart its step's cadence nor, with a ready message, start the first-contact cadence
     const logged = opts.interaction
       ? await logInteraction(
           tx,
           { ...opts.interaction, leadId: r.leadId, dealId: r.dealId },
-          { skipRuleIds: step ? [step.ruleId] : [], effects: opts.effects },
+          { ...completionSkips(r), effects: opts.effects },
         )
       : null;
+
+    if (logged)
+      await tx
+        .update(reminders)
+        .set({ completedByInteractionId: logged.interaction.id })
+        .where(eq(reminders.id, id));
+
     let suggestion: { leadId: string; status: 'no_response' } | null = null;
 
     if (step) {

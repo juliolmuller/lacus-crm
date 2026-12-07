@@ -110,6 +110,11 @@ export const reminders = pgTable(
     messageBody: text('message_body'),
     messageSubject: text('message_subject'),
     messageBcc: text('message_bcc'),
+    // interaction recorded when completing it; the job's replay reapplies the same skips (docs/DECISIONS.md #120)
+    completedByInteractionId: uuid('completed_by_interaction_id').references(
+      () => interactions.id,
+      { onDelete: 'set null' },
+    ),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -124,6 +129,9 @@ export const reminders = pgTable(
     ),
     index('reminders_status_due_idx').on(t.status, t.dueAt),
     index('reminders_lead_id_idx').on(t.leadId),
+    index('reminders_completed_by_interaction_idx')
+      .on(t.completedByInteractionId)
+      .where(sql`${t.completedByInteractionId} is not null`),
     index('reminders_sync_pending_idx')
       .on(t.syncStatus)
       .where(sql`${t.syncStatus} in ('pending','error')`),

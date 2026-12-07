@@ -110,7 +110,7 @@ export async function previewInteraction(
 export async function logInteraction(
   db: Db,
   input: InteractionInput,
-  opts: { effects?: InteractionApply; skipRuleIds?: number[] } = {},
+  opts: { effects?: InteractionApply; skipFirstContact?: boolean; skipRuleIds?: number[] } = {},
 ) {
   const effects = opts.effects ?? { advanceDeal: true, syncStatus: true };
 
@@ -211,7 +211,7 @@ export async function logInteraction(
         meetingOn: input.meetingOn,
         resumeInDays: input.resumeInDays,
       },
-      { skipRuleIds: opts.skipRuleIds },
+      { skipRuleIds: opts.skipRuleIds, skipFirstContact: opts.skipFirstContact },
     );
 
     return { interaction: row!, reminderIds, effects: { proposed, applied } };
