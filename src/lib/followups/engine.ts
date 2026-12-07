@@ -130,12 +130,26 @@ export function planFollowups(args: {
   replay?: boolean;
   rules: RuleRow[];
   /**
+   * The interaction executes a reminder with a ready message: the generic
+   * first-contact rule does not start.
+   */
+  skipFirstContact?: boolean;
+  /**
    * Rules that do not re-anchor on this event (the interaction is the execution
-   * of a step delas)
+   * of one of those rules' steps)
    */
   skipRuleIds?: number[];
 }): Plan {
-  const { event, rules, open, existingKeys, calendar, replay, skipRuleIds = [] } = args;
+  const {
+    event,
+    rules,
+    open,
+    existingKeys,
+    calendar,
+    replay,
+    skipFirstContact = false,
+    skipRuleIds = [],
+  } = args;
   const byId = new Map(rules.map((r) => [r.id, r]));
   const cancel = new Set<string>();
 
@@ -161,7 +175,12 @@ export function planFollowups(args: {
     return { create: [], cancel: [...cancel] };
 
   const create: PlannedReminder[] = [];
-  for (const rule of rules.filter((r) => !skipRuleIds.includes(r.id) && ruleMatches(r, event))) {
+  for (const rule of rules.filter(
+    (r) =>
+      !skipRuleIds.includes(r.id)
+      && !(skipFirstContact && isFirstContact(r))
+      && ruleMatches(r, event),
+  )) {
     const floor = event.now ?? event.at;
     const today = spYmd(event.at);
     const base = event.kind === 'interaction_logged' ? (event.meetingOn ?? today) : today;

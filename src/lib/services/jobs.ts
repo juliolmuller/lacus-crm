@@ -1,4 +1,4 @@
-import { and, eq, gte, lt, notExists, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, notExists, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { addBusinessDays, spDateTime, spYmd } from '@/lib/followups/business-days';
@@ -6,6 +6,7 @@ import { addBusinessDays, spDateTime, spYmd } from '@/lib/followups/business-day
 import { type SyncContext, syncReminders } from './calendar-sync';
 import { dealActiveSql } from './deal-active';
 import { resumeDueDeals } from './deal-snooze';
+import { type CompletionSkips, completionSkips } from './reminders';
 import { applyRules, businessCalendar } from './rules';
 
 const { jobRuns, reminders, deals, dealStageHistory, interactions, prospectingQueue, leads } =
@@ -18,19 +19,41 @@ const LEASE_MINUTES = 30;
 /**
  * Reapplies rules to recent events (only creates; `dedupe_key` avoids
  * duplicates; a lead interaction with an open reminder creates nothing, same
- * guard as the registro).
+ * guard as when logging one). An interaction recorded while completing a
+ * reminder gets the same skips as at completion time
+ * (`completed_by_interaction_id`).
  */
 async function reapplyRules(db: Db, now: Date): Promise<number> {
   const since = new Date(now.getTime() - REPLAY_HOURS * 3_600_000);
   let n = 0;
   const inters = await db.select().from(interactions).where(gte(interactions.createdAt, since));
+  const skips = new Map<string, CompletionSkips>();
+
+  if (inters.length) {
+    const done = await db
+      .select({
+        dedupeKey: reminders.dedupeKey,
+        messageChannel: reminders.messageChannel,
+        interactionId: reminders.completedByInteractionId,
+      })
+      .from(reminders)
+      .where(
+        inArray(
+          reminders.completedByInteractionId,
+          inters.map((i) => i.id),
+        ),
+      );
+
+    for (const d of done) if (d.interactionId) skips.set(d.interactionId, completionSkips(d));
+  }
+
   for (const i of inters)
     n += (
       await db.transaction((tx) =>
         applyRules(
           tx,
           { type: 'interaction_logged', interactionId: i.id, leadId: i.leadId, dealId: i.dealId },
-          { replay: true, now },
+          { replay: true, now, ...skips.get(i.id) },
         ),
       )
     ).length;

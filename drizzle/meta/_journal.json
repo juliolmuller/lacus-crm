@@ -64,6 +64,13 @@
       "when": 1796480916050,
       "tag": "0008_reminder_message",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796665861290,
+      "tag": "0009_reminder_completed_by_interaction",
+      "breakpoints": true
     }
   ]
 }

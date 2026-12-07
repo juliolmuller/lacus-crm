@@ -1,0 +1,4 @@
+-- Link from a completed reminder to the interaction recorded with it (docs/DECISIONS.md). Expand only: nullable column, no data rewrite; applied automatically.
+ALTER TABLE "reminders" ADD COLUMN "completed_by_interaction_id" uuid;--> statement-breakpoint
+ALTER TABLE "reminders" ADD CONSTRAINT "reminders_completed_by_interaction_id_interactions_id_fk" FOREIGN KEY ("completed_by_interaction_id") REFERENCES "public"."interactions"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "reminders_completed_by_interaction_idx" ON "reminders" USING btree ("completed_by_interaction_id") WHERE "reminders"."completed_by_interaction_id" is not null;

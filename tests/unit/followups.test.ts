@@ -15,6 +15,7 @@ import { backoffMinutes, snoozeDue } from '@/lib/followups/snooze';
 import { greeting, renderTemplate } from '@/lib/followups/templates';
 import { isInvalidGrant } from '@/lib/google/calendar-api';
 import { buildEvent } from '@/lib/google/event';
+import { completionSkips } from '@/lib/services/reminders';
 
 describe('business days', () => {
   it('Easter and movable holidays of 2026 and 2027', () => {
@@ -131,6 +132,44 @@ describe('rules engine (planning)', () => {
     expect(plan({ outcome: 'interested' })).toBe(0);
     expect(plan({ type: 'note' })).toBe(0);
     expect(plan({ direction: 'inbound' })).toBe(0);
+  });
+
+  it('skipFirstContact drops only the first-contact rule; proposal and inbound rules still apply', () => {
+    const plan = (
+      over: object,
+      skipFirstContact: boolean,
+      open: Array<{ dealId: null | string; id: string; ruleId: null | number }> = [],
+    ) =>
+      planFollowups({
+        event: logged({ type: 'whatsapp', leadStatus: 'contacted', ...over }),
+        rules: [
+          firstContact,
+          proposal,
+          rule({
+            id: 4,
+            interactionOutcome: 'asked_later',
+            cadence: [{ offsetBusinessDays: 20, time: '09:30', title: 'Retomar' }],
+          }),
+        ],
+        open,
+        existingKeys: new Set(),
+        skipFirstContact,
+      });
+
+    expect(plan({}, false).create).toHaveLength(3);
+    expect(plan({}, true).create).toHaveLength(0);
+    expect(plan({ type: 'proposal' }, true).create.map((c) => c.dedupeKey)).toEqual([
+      'rule:2:step:0:anchor:i1',
+      'rule:2:step:1:anchor:i1',
+      'rule:2:step:2:anchor:i1',
+    ]);
+
+    const later = plan({ direction: 'inbound', outcome: 'asked_later' }, true, [
+      { id: 'a', ruleId: 1, dealId: 'd1' },
+    ]);
+
+    expect(later.cancel).toEqual(['a']);
+    expect(later.create.map((c) => c.dedupeKey)).toEqual(['rule:4:step:0:anchor:i1']);
   });
 
   it('inbound cancels the open ones of rules with cancel_on; stage left only on the same deal', () => {
@@ -421,5 +460,26 @@ describe('postpone, backoff and Calendar event', () => {
       true,
     );
     expect(isInvalidGrant(new Error('timeout'))).toBe(false);
+  });
+});
+
+describe('completionSkips (#120)', () => {
+  it('a cadence step skips its own rule; a ready message skips the first-contact rule', () => {
+    expect(completionSkips({ dedupeKey: null, messageChannel: null })).toEqual({
+      skipRuleIds: [],
+      skipFirstContact: false,
+    });
+    expect(completionSkips({ dedupeKey: 'rule:7:step:2:anchor:i1', messageChannel: null })).toEqual(
+      {
+        skipRuleIds: [7],
+        skipFirstContact: false,
+      },
+    );
+
+    for (const channel of ['whatsapp', 'email', 'other'])
+      expect(completionSkips({ dedupeKey: null, messageChannel: channel })).toEqual({
+        skipRuleIds: [],
+        skipFirstContact: true,
+      });
   });
 });
