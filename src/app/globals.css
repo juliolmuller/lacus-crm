@@ -270,7 +270,7 @@
       select,
       input:is([type='checkbox'], [type='radio'], [type='file'])
     ):is(:disabled, [aria-disabled='true']),
-  :where(label):has(input:disabled) {
+  :where(label):has(input:is([type='checkbox'], [type='radio'], [type='file']):disabled) {
     cursor: not-allowed;
   }
   .tabular {

@@ -31,7 +31,8 @@ type Props = {
 /**
  * A disabled button shows the `not-allowed` cursor and the native attribute
  * blocks the click. `loading` keeps the text, shows the spinner and sets
- * aria-busy; pointer events are off, so the click stays blocked.
+ * aria-busy; pointer events are off, so mouse and touch clicks are blocked
+ * (keyboard activation is up to the caller, as before).
  */
 export function Button({
   className,

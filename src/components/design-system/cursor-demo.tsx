@@ -67,6 +67,10 @@ export function CursorDemo(): React.JSX.Element {
         <input type="checkbox" className="size-4" />
         Lembrar escolha
       </label>
+      <label className="flex min-h-11 items-center gap-3 text-body">
+        <input type="checkbox" className="size-4" disabled />
+        Opção indisponível
+      </label>
       <p aria-live="polite" className="text-body">
         Cliques: {clicks}
       </p>

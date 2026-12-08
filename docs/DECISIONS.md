@@ -952,7 +952,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.**
 
 1. One global rule in the existing `@layer base` of `globals.css`, wrapped in `:where()` (zero specificity): `pointer` on `button`, `[role='button']`, `[role='menuitem']`, `summary`, `select`, checkbox, radio and file inputs, and labels containing those inputs. Utilities (`cursor-grab`, `cursor-grabbing`, `cursor-not-allowed`, `cursor-pointer`) always win. `[role='option']` is left out: the command palette keeps its own class.
-2. Disabled (`:disabled`, `[aria-disabled='true']`, labels with a disabled input) get `not-allowed`.
+2. Disabled (`:disabled`, `[aria-disabled='true']`, labels with a disabled checkbox, radio or file input) get `not-allowed`. The label rule is scoped to the same input types as the enabled one, so a label around a disabled text input is left alone.
 3. `Button` drops `disabled:pointer-events-none` so the cursor is visible; the native attribute still blocks clicks and submits. Every variant hover is prefixed with `not-disabled:` (not `enabled:`, so it still works on `<a>` and `<summary>` styled with `buttonVariants`).
 4. A busy `Button` keeps `aria-busy:pointer-events-none`: clicks and hover stay blocked and the cursor falls through to the surface underneath, never the pointer. A `wait` cursor would need a JS click guard in `Button`, which was rejected.
 5. The redundant `cursor-pointer` classes were removed (labels, summaries, import wizard); the command palette items, `cursor-grab`, `cursor-grabbing` and `disabled:cursor-not-allowed` stay.
