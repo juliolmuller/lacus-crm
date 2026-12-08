@@ -213,20 +213,31 @@ export async function authenticate(req: Request, need: Scope[]): Promise<Verifie
 }
 
 /**
- * Request body as JSON: empty means `{}`, a body that is not valid JSON is a
- * `validation_error` (never silently replaced by `{}`, which would run an
- * operation such as a completion without the fields the caller sent).
+ * Request body as JSON: empty means `{}`, a body that is not valid JSON or not
+ * a JSON object is a `validation_error` (never silently replaced by `{}`, which
+ * would run an operation such as a completion without the fields the caller
+ * sent).
  */
 async function readBody(req: Request): Promise<unknown> {
   const text = await req.text();
 
   if (!text.trim()) return {};
 
+  let parsed: unknown;
+
   try {
-    return JSON.parse(text);
+    parsed = JSON.parse(text);
   } catch {
     throw new ApiError('validation_error', 'Request body is not valid JSON');
   }
+
+  // `null`, arrays and primitives would be turned into `{}` by `obj()`, so a completion would
+  // run "now" without the fields the caller meant to send
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ApiError('validation_error', 'Request body must be a JSON object');
+  }
+
+  return parsed;
 }
 
 export async function handleRest(req: Request, path: string): Promise<Response> {

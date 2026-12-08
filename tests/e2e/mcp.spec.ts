@@ -303,7 +303,7 @@ test('REST with a PAT: lists leads, public openapi and the follow-ups job with t
   expect(job.status()).toBe(200);
 });
 
-test('REST: a malformed JSON body is a validation_error, never an empty body', async ({
+test('REST: a malformed or non-object JSON body is a validation_error, never an empty body', async ({
   request,
 }) => {
   const token = await pat(['read', 'write']);
@@ -314,6 +314,17 @@ test('REST: a malformed JSON body is a validation_error, never an empty body', a
 
   expect(r.status()).toBe(422);
   expect((await r.json()).error.code).toBe('validation_error');
+
+  // valid JSON that is not an object must not collapse into `{}` either
+  for (const raw of ['null', '[]', '"2026-12-01"', '42']) {
+    const bad = await request.post(`/api/v1/reminders/${randomUUID()}/complete`, {
+      headers: { 'authorization': `Bearer ${token}`, 'content-type': 'application/json' },
+      data: Buffer.from(raw),
+    });
+
+    expect(bad.status(), raw).toBe(422);
+    expect((await bad.json()).error.code, raw).toBe('validation_error');
+  }
 });
 
 test('a bearer that is not a PAT goes on to OAuth: an invalid JWT gives 401', async ({
