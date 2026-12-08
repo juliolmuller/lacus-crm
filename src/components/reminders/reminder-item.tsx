@@ -130,6 +130,13 @@ const SHORTCUT_LINK =
   "relative inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-surface-3";
 
 /**
+ * Send link on the "Mensagem pronta" line: the channel name is the link text,
+ * 44 px tall.
+ */
+const MESSAGE_LINK =
+  'inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-primary underline-offset-4 hover:underline';
+
+/**
  * Reminder item (list and drawers). On mobile: swipe → complete, ← postpone
  * (equivalent buttons always visible).
  */
@@ -301,7 +308,7 @@ export function ReminderItem({
                 aria-expanded={showMessage}
                 aria-controls={previewId}
                 onClick={() => setShowMessage((v) => !v)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md text-text-muted"
+                className="inline-flex min-h-11 items-center gap-1 rounded-md text-text-muted hover:text-text"
               >
                 Mensagem pronta
                 <ChevronDown
@@ -322,7 +329,7 @@ export function ReminderItem({
                   rel="noopener noreferrer"
                   aria-label="Enviar por WhatsApp"
                   title="Enviar por WhatsApp"
-                  className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-primary underline-offset-4 hover:underline"
+                  className={MESSAGE_LINK}
                 >
                   <MessageCircle className="size-4" aria-hidden />
                   WhatsApp
@@ -332,7 +339,7 @@ export function ReminderItem({
                   href={msg.url}
                   aria-label="Enviar por e-mail"
                   title="Enviar por e-mail"
-                  className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-primary underline-offset-4 hover:underline"
+                  className={MESSAGE_LINK}
                 >
                   <Mail className="size-4" aria-hidden />
                   E-mail

@@ -351,9 +351,14 @@ test('a message needs a text and the reminder card says what the lead lacks', as
 
   await addReminder(lead.id, `Zap ${tag}`, "now() - interval '2 hours'");
   await addReminder(lead.id, `Mail ${tag}`, "now() - interval '1 hour'");
+  await addReminder(lead.id, `Outro ${tag}`, "now() - interval '30 minutes'");
   await query(
     "update reminders set message_channel = 'whatsapp', message_body = 'Oi' where title = $1",
     [`Zap ${tag}`],
+  );
+  await query(
+    "update reminders set message_channel = 'other', message_body = 'Ligar' where title = $1",
+    [`Outro ${tag}`],
   );
   await query(
     "update reminders set message_channel = 'email', message_body = 'Oi', message_subject = 'S' where title = $1",
@@ -376,6 +381,15 @@ test('a message needs a text and the reminder card says what the lead lacks', as
     item(page, `Zap ${tag}`).getByRole('button', { name: 'Copiar mensagem' }),
   ).toBeVisible();
   await expect(item(page, `Zap ${tag}`).getByText('WhatsApp', { exact: true })).toBeVisible();
+  // `other` has nothing to open: plain channel text, no link and no hint, but still copyable
+  await expect(item(page, `Outro ${tag}`).getByText('Outro', { exact: true })).toBeVisible();
+  await expect(item(page, `Outro ${tag}`).getByRole('link', { name: /Enviar por/ })).toHaveCount(0);
+  await expect(
+    item(page, `Outro ${tag}`).getByRole('button', { name: 'Copiar mensagem' }),
+  ).toBeVisible();
+  await expect(item(page, `Outro ${tag}`).getByText(/Sem (telefone|e-mail) no lead/)).toHaveCount(
+    0,
+  );
 
   // with the phone the missing hint goes away and the link replaces the plain WhatsApp shortcut
   await withContact(lead.id);
