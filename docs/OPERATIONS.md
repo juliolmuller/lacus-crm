@@ -94,6 +94,8 @@ validation_error: Invalid input
 
 The `code` is the stable contract: clients must branch on `error.code`, never on `message`, whose text can change.
 
+Input that fails the tool's schema is refused by the MCP SDK before the tool runs, so that reply has no `code` and no `structuredContent`: it is `isError` with the text `Input validation error: Invalid arguments for tool <name>: <path>: <message>` (for example `occurredAt: Date cannot be in the future`). Clients that need a machine-readable code for those refusals should use REST, where the same rule is a `validation_error` with the field path in `details`.
+
 ### Error `internal_error: Invalid setting in the database: <key>`
 
 A `settings` value stored in the database does not pass the key's current schema: it is almost always a pending migration (for example `0005`, which renamed `ticketPoints` from `alto/medio/baixo` to `high/medium/low`). The Production deploy normally applies migrations, so the cause is usually a skipped deploy (`SKIP_DB_MIGRATIONS`), a manual migration (`-- lacus:manual`, like `0005`) or a failed build: check the build log on Vercel. To confirm, run `bun run db:status` with the Neon `DATABASE_URL_UNPOOLED`; if any are pending, apply them as in `docs/DEPLOY.md` (step 4). To inspect the value, `select value from settings where key = '<key>';`.

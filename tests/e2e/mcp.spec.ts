@@ -475,8 +475,10 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
 
       info.annotations.push({ type: tool, description: JSON.stringify(r) });
       expect(r.result.isError, tool).toBe(true);
-      expect(JSON.stringify(r), tool).toContain(field);
-      expect(JSON.stringify(r), tool).toContain('Date cannot be in the future');
+      // refused by the SDK before the handler: text only, no structured `error.code` (docs/OPERATIONS.md)
+      expect(r.result.structuredContent, tool).toBeUndefined();
+      expect(r.result.content[0]?.text, tool).toMatch(/^Input validation error/);
+      expect(r.result.content[0]?.text, tool).toContain(`${field}: Date cannot be in the future`);
     }
   });
 
