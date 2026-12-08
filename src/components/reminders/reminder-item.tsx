@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   CloudOff,
   Copy,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import {
@@ -129,6 +130,13 @@ const SHORTCUT_LINK =
   "relative inline-flex h-8 items-center gap-2 rounded-md px-3 text-body font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] hover:bg-surface-3";
 
 /**
+ * Send link on the "Mensagem pronta" line: the channel name is the link text,
+ * 44 px tall.
+ */
+const MESSAGE_LINK =
+  'inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-primary underline-offset-4 hover:underline';
+
+/**
  * Reminder item (list and drawers). On mobile: swipe → complete, ← postpone
  * (equivalent buttons always visible).
  */
@@ -146,6 +154,8 @@ export function ReminderItem({
   const { confirm, dialog: effectsDialog } = useInteractionEffectsConfirm();
   const [draft, setDraft] = useState<MessageDraft>(() => draftFrom(r.message));
   const [dx, setDx] = useState(0);
+  const [showMessage, setShowMessage] = useState(false);
+  const previewId = useId();
   const touchRef = useRef<{ x: number; y: number } | null>(null);
   const due = new Date(r.dueAt);
   const open = r.status === 'open';
@@ -291,24 +301,83 @@ export function ReminderItem({
         </div>
         {r.notes && <p className="mt-1 text-label text-text-muted">{r.notes}</p>}
         {msg && (
-          <details className="mt-1 text-label">
-            <summary className="flex min-h-11 items-center rounded-md text-text-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary">
-              Mensagem pronta · {channelLabel[msg.channel]}
-            </summary>
-            <div className="flex flex-col gap-1 rounded-md bg-surface-1 p-2 text-body">
-              {msg.channel === 'email' && msg.subject && (
-                <p>
-                  <span className="text-text-muted">Assunto:</span> {msg.subject}
-                </p>
+          <>
+            <div className="mt-1 flex flex-wrap items-center gap-x-1 text-label">
+              <button
+                type="button"
+                aria-expanded={showMessage}
+                aria-controls={previewId}
+                onClick={() => setShowMessage((v) => !v)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-md text-text-muted hover:text-text"
+              >
+                Mensagem pronta
+                <ChevronDown
+                  className={cn(
+                    'size-4 motion-safe:transition-transform',
+                    showMessage && 'rotate-180',
+                  )}
+                  aria-hidden
+                />
+              </button>
+              <span aria-hidden className="text-text-muted">
+                ·
+              </span>
+              {open && waMessage ? (
+                <a
+                  href={waMessage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Enviar por WhatsApp"
+                  title="Enviar por WhatsApp"
+                  className={MESSAGE_LINK}
+                >
+                  <MessageCircle className="size-4" aria-hidden />
+                  WhatsApp
+                </a>
+              ) : open && msg.channel === 'email' && msg.url ? (
+                <a
+                  href={msg.url}
+                  aria-label="Enviar por e-mail"
+                  title="Enviar por e-mail"
+                  className={MESSAGE_LINK}
+                >
+                  <Mail className="size-4" aria-hidden />
+                  E-mail
+                </a>
+              ) : (
+                <span className="text-text-muted">{channelLabel[msg.channel]}</span>
               )}
-              {msg.channel === 'email' && msg.bcc && (
-                <p>
-                  <span className="text-text-muted">Cco:</span> {msg.bcc}
-                </p>
+              {open && (
+                <button
+                  type="button"
+                  aria-label="Copiar mensagem"
+                  title="Copiar mensagem"
+                  onClick={copyMessage}
+                  className="grid size-11 place-items-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text"
+                >
+                  <Copy className="size-4" aria-hidden />
+                </button>
               )}
-              <p className="whitespace-pre-wrap">{msg.body}</p>
             </div>
-          </details>
+            {showMessage && (
+              <div
+                id={previewId}
+                className="flex flex-col gap-1 rounded-md bg-surface-1 p-2 text-body"
+              >
+                {msg.channel === 'email' && msg.subject && (
+                  <p>
+                    <span className="text-text-muted">Assunto:</span> {msg.subject}
+                  </p>
+                )}
+                {msg.channel === 'email' && msg.bcc && (
+                  <p>
+                    <span className="text-text-muted">Cco:</span> {msg.bcc}
+                  </p>
+                )}
+                <p className="whitespace-pre-wrap">{msg.body}</p>
+              </div>
+            )}
+          </>
         )}
         {r.syncStatus === 'error' && (
           <button
@@ -348,29 +417,6 @@ export function ReminderItem({
               <Pencil className="size-4" aria-hidden />
               Editar
             </Button>
-            {waMessage && (
-              <a
-                href={waMessage}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={SHORTCUT_LINK}
-              >
-                <MessageCircle className="size-4" aria-hidden />
-                Enviar por WhatsApp
-              </a>
-            )}
-            {msg?.channel === 'email' && msg.url && (
-              <a href={msg.url} className={SHORTCUT_LINK}>
-                <Mail className="size-4" aria-hidden />
-                Enviar por e-mail
-              </a>
-            )}
-            {msg && (
-              <button type="button" className={SHORTCUT_LINK} onClick={copyMessage}>
-                <Copy className="size-4" aria-hidden />
-                Copiar mensagem
-              </button>
-            )}
             {msg?.missing && (
               <p className="inline-flex min-h-8 items-center gap-2 text-label text-text-muted">
                 <AlertTriangle className="size-4" aria-hidden />

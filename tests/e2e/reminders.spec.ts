@@ -276,8 +276,21 @@ test('a reminder with a ready-to-send message: create, edit to e-mail, clear', a
     'Olá, tudo bem? & mais #1',
   );
   await expect(send).toHaveAttribute('target', '_blank');
-  await item(page, `Mensagem ${tag}`).getByText('Mensagem pronta · WhatsApp').click();
-  await expect(item(page, `Mensagem ${tag}`).getByText('Olá, tudo bem? & mais #1')).toBeVisible();
+  await expect(send).toHaveText('WhatsApp');
+  // the old bottom-row control is gone
+  await expect(
+    item(page, `Mensagem ${tag}`).getByText('Enviar por WhatsApp', { exact: true }),
+  ).toHaveCount(0);
+
+  const toggle = item(page, `Mensagem ${tag}`).getByRole('button', { name: 'Mensagem pronta' });
+  const body = item(page, `Mensagem ${tag}`).getByText('Olá, tudo bem? & mais #1');
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(body).toBeVisible();
+  await toggle.click();
+  await expect(body).toBeHidden();
 
   // links never log anything
   const [none] = await query<{ n: string }>(
@@ -303,6 +316,7 @@ test('a reminder with a ready-to-send message: create, edit to e-mail, clear', a
     'href',
     'mailto:contato%40clinica.example?subject=Proposta%20de%20site&bcc=um%40exemplo.com,dois%40exemplo.com&body=Ol%C3%A1%2C%20tudo%20bem%3F%20%26%20mais%20%231',
   );
+  await expect(mail).toHaveText('E-mail');
   await expect(
     item(page, `Mensagem ${tag}`).getByRole('link', { name: 'Enviar por WhatsApp' }),
   ).toHaveCount(0);
@@ -337,9 +351,14 @@ test('a message needs a text and the reminder card says what the lead lacks', as
 
   await addReminder(lead.id, `Zap ${tag}`, "now() - interval '2 hours'");
   await addReminder(lead.id, `Mail ${tag}`, "now() - interval '1 hour'");
+  await addReminder(lead.id, `Outro ${tag}`, "now() - interval '30 minutes'");
   await query(
     "update reminders set message_channel = 'whatsapp', message_body = 'Oi' where title = $1",
     [`Zap ${tag}`],
+  );
+  await query(
+    "update reminders set message_channel = 'other', message_body = 'Ligar' where title = $1",
+    [`Outro ${tag}`],
   );
   await query(
     "update reminders set message_channel = 'email', message_body = 'Oi', message_subject = 'S' where title = $1",
@@ -354,10 +373,23 @@ test('a message needs a text and the reminder card says what the lead lacks', as
     item(page, `Mail ${tag}`).getByText('Sem e-mail no lead para abrir o e-mail.'),
   ).toBeVisible();
   await expect(item(page, `Mail ${tag}`).getByRole('link', { name: /Enviar por/ })).toHaveCount(0);
-  // copying stays available
+  // copying stays available and the channel is plain text
   await expect(
     item(page, `Mail ${tag}`).getByRole('button', { name: 'Copiar mensagem' }),
   ).toBeVisible();
+  await expect(
+    item(page, `Zap ${tag}`).getByRole('button', { name: 'Copiar mensagem' }),
+  ).toBeVisible();
+  await expect(item(page, `Zap ${tag}`).getByText('WhatsApp', { exact: true })).toBeVisible();
+  // `other` has nothing to open: plain channel text, no link and no hint, but still copyable
+  await expect(item(page, `Outro ${tag}`).getByText('Outro', { exact: true })).toBeVisible();
+  await expect(item(page, `Outro ${tag}`).getByRole('link', { name: /Enviar por/ })).toHaveCount(0);
+  await expect(
+    item(page, `Outro ${tag}`).getByRole('button', { name: 'Copiar mensagem' }),
+  ).toBeVisible();
+  await expect(item(page, `Outro ${tag}`).getByText(/Sem (telefone|e-mail) no lead/)).toHaveCount(
+    0,
+  );
 
   // with the phone the missing hint goes away and the link replaces the plain WhatsApp shortcut
   await withContact(lead.id);
@@ -368,6 +400,40 @@ test('a message needs a text and the reminder card says what the lead lacks', as
   await expect(
     item(page, `Zap ${tag}`).getByRole('link', { name: 'WhatsApp', exact: true }),
   ).toHaveCount(0);
+});
+
+test('the message actions sit on the message line, above the action row', async ({ page }) => {
+  const tag = stamp();
+  const lead = await seedLead(`E2E Linha ${tag}`);
+
+  await withContact(lead.id);
+  await addReminder(lead.id, `Linha ${tag}`, "now() - interval '1 hour'");
+  await query(
+    "update reminders set message_channel = 'whatsapp', message_body = 'Oi' where title = $1",
+    [`Linha ${tag}`],
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+
+  const card = item(page, `Linha ${tag}`);
+  const toggle = await card.getByRole('button', { name: 'Mensagem pronta' }).boundingBox();
+  const copy = await card.getByRole('button', { name: 'Copiar mensagem' }).boundingBox();
+  const send = await card.getByRole('link', { name: 'Enviar por WhatsApp' }).boundingBox();
+  const done = await card.getByRole('button', { name: 'Concluir' }).boundingBox();
+  const mid = (b: NonNullable<typeof toggle>): number => b.y + b.height / 2;
+
+  expect(Math.abs(mid(copy!) - mid(toggle!))).toBeLessThan(6);
+  expect(Math.abs(mid(send!) - mid(toggle!))).toBeLessThan(6);
+  expect(copy!.y + copy!.height).toBeLessThanOrEqual(done!.y);
+
+  // a finished reminder gets neither the link nor the copy button
+  await query("update reminders set status = 'done', completed_at = now() where title = $1", [
+    `Linha ${tag}`,
+  ]);
+  await page.goto('/reminders?tab=done');
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Copiar mensagem' })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: /Enviar por/ })).toHaveCount(0);
 });
 
 test('the funnel card links to the ready-to-send message of the next reminder', async ({
