@@ -292,7 +292,7 @@ export function ReminderItem({
         {r.notes && <p className="mt-1 text-label text-text-muted">{r.notes}</p>}
         {msg && (
           <details className="mt-1 text-label">
-            <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-text-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary">
+            <summary className="flex min-h-11 items-center rounded-md text-text-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary">
               Mensagem pronta · {channelLabel[msg.channel]}
             </summary>
             <div className="flex flex-col gap-1 rounded-md bg-surface-1 p-2 text-body">

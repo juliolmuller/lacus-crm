@@ -251,6 +251,28 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
+  /* Tailwind v4 preflight leaves buttons with the default cursor (#124). Zero specificity: cursor utilities (grab, grabbing, not-allowed) still win. */
+  :where(
+      button,
+      [role='button'],
+      [role='menuitem'],
+      summary,
+      select,
+      input:is([type='checkbox'], [type='radio'], [type='file']),
+      label:has(input:is([type='checkbox'], [type='radio'], [type='file']))
+    ) {
+    cursor: pointer;
+  }
+  :where(
+      button,
+      [role='button'],
+      [role='menuitem'],
+      select,
+      input:is([type='checkbox'], [type='radio'], [type='file'])
+    ):is(:disabled, [aria-disabled='true']),
+  :where(label):has(input:is([type='checkbox'], [type='radio'], [type='file']):disabled) {
+    cursor: not-allowed;
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
   }

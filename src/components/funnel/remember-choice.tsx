@@ -8,7 +8,7 @@ export function RememberChoice({
   onChange: (checked: boolean) => void;
 }): React.JSX.Element {
   return (
-    <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-body">
+    <label className="mt-4 flex min-h-11 items-center gap-3 text-body">
       <input
         type="checkbox"
         checked={checked}

@@ -80,3 +80,11 @@ Run the relevant gates before saying something works; never claim an unrun check
 - **Git flow.** `main` is production (every push deploys on Vercel and runs semantic-release); `next` is the integration branch, where Dependabot and `@claude:next` issues land. Branch from the target branch and open the PR against it.
 - Conventional Commits (`feat(scope):`, `fix(scope):`, `docs:`, `ci:`, `test:`…), subject in English, small and focused. Husky runs lint-staged on commit, commitlint on commit-msg and typecheck on push. Never commit secrets or `.env*` (only `.env.example`).
 - Keep the `BEGIN/END:nextjs-agent-rules` block above intact; `next dev` re-adds it.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
