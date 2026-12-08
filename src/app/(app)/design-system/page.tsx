@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 
 import { Copyright } from '@/components/brand/copyright';
 import { Logo } from '@/components/brand/logo';
+import { CursorDemo } from '@/components/design-system/cursor-demo';
 import { DashboardDemo } from '@/components/design-system/dashboard-demo';
 import { FunnelDemo } from '@/components/design-system/funnel-demo';
 import { LeadsDemo } from '@/components/design-system/leads-demo';
@@ -305,6 +306,10 @@ export default function DesignSystemPage(): React.JSX.Element {
             </div>
           ))}
         </div>
+      </Section>
+
+      <Section id="cursor" title="Cursor">
+        <CursorDemo />
       </Section>
 
       <Section id="campos" title="Campos">

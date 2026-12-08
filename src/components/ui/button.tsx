@@ -5,15 +5,16 @@ import { type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-colors duration-(--duration-fast) disabled:pointer-events-none disabled:opacity-50 aria-busy:pointer-events-none',
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-colors duration-(--duration-fast) disabled:opacity-50 aria-busy:pointer-events-none',
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-fg hover:bg-primary-hover',
-        secondary: 'border border-border-strong bg-surface-3 text-text hover:bg-surface-2',
-        ghost: 'text-text hover:bg-surface-3',
-        destructive: 'bg-danger text-danger-fg hover:brightness-110',
-        link: 'text-primary underline-offset-4 hover:underline',
+        primary: 'bg-primary text-primary-fg not-disabled:hover:bg-primary-hover',
+        secondary:
+          'border border-border-strong bg-surface-3 text-text not-disabled:hover:bg-surface-2',
+        ghost: 'text-text not-disabled:hover:bg-surface-3',
+        destructive: 'bg-danger text-danger-fg not-disabled:hover:brightness-110',
+        link: 'text-primary underline-offset-4 not-disabled:hover:underline',
       },
       size: { sm: 'h-8 px-3', md: 'h-9 px-4', lg: 'h-11 px-5' },
     },
@@ -28,8 +29,10 @@ type Props = {
   & VariantProps<typeof buttonVariants>;
 
 /**
- * `loading` keeps the text, shows the spinner and sets aria-busy (the click
- * stays bloqueado).
+ * A disabled button shows the `not-allowed` cursor and the native attribute
+ * blocks the click. `loading` keeps the text, shows the spinner and sets
+ * aria-busy; pointer events are off, so mouse and touch clicks are blocked
+ * (keyboard activation is up to the caller, as before).
  */
 export function Button({
   className,

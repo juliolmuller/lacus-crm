@@ -139,7 +139,7 @@ export function ImportWizard({
               </option>
             ))}
           </SelectField>
-          <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-border-strong bg-surface-1 p-4 text-body hover:bg-surface-2">
+          <label className="flex items-center gap-2 rounded-md border border-dashed border-border-strong bg-surface-1 p-4 text-body hover:bg-surface-2">
             <FileUp className="size-5 text-text-muted" aria-hidden />
             <span>{file ? file.name : 'Escolher arquivo .csv (UTF-8, até 10 MB)'}</span>
             <input
