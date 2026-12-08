@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { encrypt, type KeyRing } from '@/lib/crypto';
 import { type Db } from '@/lib/db';
@@ -148,6 +148,15 @@ async function world(tx: Db) {
 const MON = new Date('2026-11-16T15:00:00Z'); // Monday 12:00 in São Paulo
 
 describe('rules engine + reminders', () => {
+  // `MON` is these fixtures' "now": with the real clock an interaction on it would be backdated
+  // (docs/DECISIONS.md "Backdated history entries"), which collapses past cadence steps
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: MON });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('a Proposta interaction creates 3 reminders on the right business days (with a holiday in the middle)', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);

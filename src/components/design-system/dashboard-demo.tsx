@@ -27,6 +27,8 @@ const reminderBase: ReminderView = {
   title: 'Follow-up 1: Clínica Exemplo',
   notes: null,
   dueAt: '2026-11-19T12:30:00.000Z',
+  completedAt: null,
+  recordedAt: null,
   overdue: true,
   source: 'rule',
   status: 'open',

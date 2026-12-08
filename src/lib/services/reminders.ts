@@ -4,6 +4,7 @@ import { type Db, schema } from '@/lib/db';
 import { spDateTime, spYmd } from '@/lib/followups/business-days';
 import { snoozeDue, type SnoozePreset } from '@/lib/followups/snooze';
 import { renderTemplate, templateValues } from '@/lib/followups/templates';
+import { recordedAtFor } from '@/lib/history-date';
 import { whatsappUrl } from '@/lib/leads/links';
 import { cadence } from '@/lib/validation/followups';
 import { type ReminderMessage } from '@/lib/validation/reminder-message';
@@ -197,23 +198,32 @@ export const completionSkips = (reminder: {
  * reminder with a ready message, start the first-contact cadence. The reminder
  * keeps a link to it (`completedByInteractionId`) so the job's replay applies
  * the same skips.
+ *
+ * `opts.completedAt` records a completion that happened earlier (default: now).
+ * When it is more than `BACKDATE_TOLERANCE_MS` behind now, `recordedAt` stores
+ * the real recording time. A given interaction without its own `occurredAt`
+ * takes `completedAt` as its date.
  */
 export async function completeReminder(
   db: Db,
   id: string,
   opts: {
+    completedAt?: Date;
     effects?: InteractionApply;
     interaction?: Omit<InteractionInput, 'dealId' | 'leadId'>;
   } = {},
 ) {
   return db.transaction(async (tx) => {
     const r = await lockOpen(tx, id);
+    const now = new Date();
+    const completedAt = opts.completedAt ?? now;
 
     await tx
       .update(reminders)
       .set({
         status: 'done',
-        completedAt: new Date(),
+        completedAt,
+        recordedAt: recordedAtFor(completedAt, now),
         syncStatus: 'pending',
         syncAttempts: 0,
         syncError: null,
@@ -225,7 +235,12 @@ export async function completeReminder(
     const logged = opts.interaction
       ? await logInteraction(
           tx,
-          { ...opts.interaction, leadId: r.leadId, dealId: r.dealId },
+          {
+            ...opts.interaction,
+            occurredAt: opts.interaction.occurredAt ?? opts.completedAt,
+            leadId: r.leadId,
+            dealId: r.dealId,
+          },
           { ...completionSkips(r), effects: opts.effects },
         )
       : null;
@@ -272,6 +287,7 @@ export const reminderRow = {
   syncError: reminders.syncError,
   dedupeKey: reminders.dedupeKey,
   completedAt: reminders.completedAt,
+  recordedAt: reminders.recordedAt,
   messageChannel: reminders.messageChannel,
   messageBody: reminders.messageBody,
   messageSubject: reminders.messageSubject,

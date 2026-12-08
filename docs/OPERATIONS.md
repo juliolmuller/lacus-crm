@@ -37,7 +37,7 @@ After a deploy, the installed app shows the "Nova versão disponível" (new vers
 
 ## MCP and REST API
 
-Production address: `https://lacuscrm.juliolmuller.com`. Every call uses a personal access token (PAT, `lcrm_...`) created under **Configurações > Tokens de API e conectores** (Settings > API tokens and connectors). The full text is shown only once; only the hash (SHA-256) is stored in the database. Scopes: `read`, `write` (includes `read`) and `prospecting` (queue and API usage). Limit of 120 requests per minute per token. `crm_log_interaction` (and `POST /leads/:id/interactions`) takes `summary` as a short title (up to ~120 characters recommended) and an optional `body` with the detail, up to 5000 characters; above that it returns `validation_error`. `crm_get_lead` returns the interactions' `body`.
+Production address: `https://lacuscrm.juliolmuller.com`. Every call uses a personal access token (PAT, `lcrm_...`) created under **Configurações > Tokens de API e conectores** (Settings > API tokens and connectors). The full text is shown only once; only the hash (SHA-256) is stored in the database. Scopes: `read`, `write` (includes `read`) and `prospecting` (queue and API usage). Limit of 120 requests per minute per token. `crm_log_interaction` (and `POST /leads/:id/interactions`) takes `summary` as a short title (up to ~120 characters recommended) and an optional `body` with the detail, up to 5000 characters; above that it returns `validation_error`. `crm_get_lead` returns the interactions' `body`. **Backdated entries:** `crm_log_interaction` (and `POST /leads/:id/interactions`) takes an optional `occurredAt` and `crm_complete_reminder` (and `POST /reminders/:id/complete`) an optional `completedAt`, both ISO 8601 with offset (e.g. `2026-12-01T14:30:00-03:00`), default now. A date more than 5 minutes in the future returns `validation_error` (path `occurredAt` / `completedAt`). An entry more than 5 minutes in the past is flagged "Data retroativa" in the CRM (`recordedAt` holds the real recording time; imports are never flagged), and automatic follow-ups from a backdated interaction are never created already overdue. Dates before year 1 are rejected too. REST returns `validation_error` for a request body that is not valid JSON or not a JSON object (`null`, an array or a primitive); an empty body still counts as `{}`. The UI has no way to set these dates.
 
 ### Claude Code
 
@@ -71,6 +71,7 @@ To version the configuration in a project, use a `.mcp.json` (the token stays in
 MCP and REST **do not move a deal or change the lead status on their own**, and **ignore the `status_automation` setting** (it only applies to the UI). Only the flags count, all `false` by default:
 
 - `crm_log_interaction` (and `POST /leads/:id/interactions`): `advance_deal` moves the open deal to the interaction's stage; `sync_lead_status` changes the status (Abordado/Respondeu and the one of the target stage). The response carries `effects.proposed` and `effects.applied`, with `deal` (`fromStageKey`/`toStageKey`, to use in `crm_move_deal`) and `leadStatus`. The interaction, last contact, channel, "Não contatar" (do not contact, `opt_out`) and rules always apply.
+- `crm_log_interaction` (and `POST /leads/:id/interactions`) also takes `occurredAt`, and `crm_complete_reminder` (and `POST /reminders/:id/complete`) takes `completedAt`: see "Backdated entries" above.
 - `crm_save_diagnosis`: `advance` (move from "A diagnosticar" to "A abordar") and `sync_lead_status` (the status follows the stage). `dealMoved.suggested` indicates the deal was eligible and `leadStatus.proposed` shows what would change.
 - `crm_move_deal`: `sync_lead_status` applies between open stages, and in that case (and on reopening) the response carries `leadStatus.proposed`/`applied`. Ganho (won) and Perdido (lost) return only the deal and always update the status; reopening a closed deal does too.
 
@@ -92,6 +93,8 @@ validation_error: Invalid input
 `crm_update_lead` with an empty `patch` writes nothing and returns the current lead.
 
 The `code` is the stable contract: clients must branch on `error.code`, never on `message`, whose text can change.
+
+Input that fails the tool's schema is refused by the MCP SDK before the tool runs, so that reply has no `code` and no `structuredContent`: it is `isError` with the text `Input validation error: Invalid arguments for tool <name>: <path>: <message>` (for example `occurredAt: Date cannot be in the future`). Clients that need a machine-readable code for those refusals should use REST, where the same rule is a `validation_error` with the field path in `details`.
 
 ### Error `internal_error: Invalid setting in the database: <key>`
 
@@ -118,6 +121,10 @@ curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: applicatio
   -d '{"type":"whatsapp","direction":"outbound","summary":"Enviei a mensagem 1","advance_deal":true,"sync_lead_status":true}'
 curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: application/json' \
   -d '{"type":"note","direction":"internal","summary":"Diagnóstico com Claude","body":"Sessão: https://claude.ai/…"}'
+curl -H "$H" -X POST "$B/leads/<uuid>/interactions" -H 'content-type: application/json' \
+  -d '{"type":"call","direction":"outbound","summary":"Ligação de ontem","occurredAt":"2026-12-01T14:30:00-03:00"}'   # backdated: flagged "Data retroativa"
+curl -H "$H" -X POST "$B/reminders/<uuid>/complete" -H 'content-type: application/json' \
+  -d '{"completedAt":"2026-12-01T16:00:00-03:00"}'   # without the body, it completes now
 curl -H "$H" -X POST "$B/queue/claim" -H 'content-type: application/json' -d '{"runId":"2026-11-20T09-pos12"}'
 curl -H "$H" "$B/api-usage/today"
 curl -H "$H" -X POST https://lacuscrm.juliolmuller.com/api/jobs/followups -H 'X-Run-Id: manual-1'   # token com write

@@ -16,6 +16,7 @@ import { ApiError, toApiError } from './errors';
 import {
   apiUsageLog,
   apiUsageToday,
+  completeReminderOp,
   createReminderOp,
   getLeadFull,
   listRemindersOp,
@@ -169,6 +170,14 @@ export const routes: Route[] = [
   },
   {
     method: 'POST',
+    path: '/reminders/:id/complete',
+    summary: 'Completes a reminder (optional completedAt for a backdated completion)',
+    scopes: ['write'],
+    op: completeReminderOp,
+    input: ({ params, body }) => ({ ...obj(body), id: params.id }),
+  },
+  {
+    method: 'POST',
     path: '/jobs/followups',
     summary: 'Triggers the follow-ups job (the X-Run-Id header makes the call idempotent)',
     scopes: ['write'],
@@ -203,6 +212,34 @@ export async function authenticate(req: Request, need: Scope[]): Promise<Verifie
   return v.token;
 }
 
+/**
+ * Request body as JSON: empty means `{}`, a body that is not valid JSON or not
+ * a JSON object is a `validation_error` (never silently replaced by `{}`, which
+ * would run an operation such as a completion without the fields the caller
+ * sent).
+ */
+async function readBody(req: Request): Promise<unknown> {
+  const text = await req.text();
+
+  if (!text.trim()) return {};
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new ApiError('validation_error', 'Request body is not valid JSON');
+  }
+
+  // `null`, arrays and primitives would be turned into `{}` by `obj()`, so a completion would
+  // run "now" without the fields the caller meant to send
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ApiError('validation_error', 'Request body must be a JSON object');
+  }
+
+  return parsed;
+}
+
 export async function handleRest(req: Request, path: string): Promise<Response> {
   const headers = { 'cache-control': 'no-store' };
 
@@ -227,7 +264,7 @@ export async function handleRest(req: Request, path: string): Promise<Response> 
     }
 
     const token = await authenticate(req, hit.r.scopes);
-    const body = req.method === 'GET' ? undefined : await req.json().catch(() => ({}));
+    const body = req.method === 'GET' ? undefined : await readBody(req);
     const r: Req = { params: hit.params, query: url.searchParams, body, req };
     let data: unknown;
 

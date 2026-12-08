@@ -7,6 +7,7 @@ import { type Db, schema } from '@/lib/db';
 import { snoozePresets } from '@/lib/followups/snooze';
 import { renderTemplate, templateValues } from '@/lib/followups/templates';
 import { type InteractionEffects } from '@/lib/funnel/status-sync';
+import { historyDate } from '@/lib/history-date';
 import { parseFilters } from '@/lib/leads/filters-server';
 import {
   contactStatuses,
@@ -548,7 +549,7 @@ export const setDnc = op({
 export const logInteractionOp = op({
   name: 'crm_log_interaction',
   description:
-    'Logs an interaction and applies the follow-up rules. By default it does NOT move the deal or change the lead status: the response carries in effects.proposed what would change (stage and status) and in effects.applied what was done. Offer the changes to the owner and apply them with crm_move_deal / crm_update_lead (contact_status), or ask for them right away with advance_deal and sync_lead_status. `summary` is the short title shown on the timeline (up to ~120 characters); the detail (full text, links, diagnosis) goes in `body`, up to 5000 characters.',
+    'Logs an interaction and applies the follow-up rules. By default it does NOT move the deal or change the lead status: the response carries in effects.proposed what would change (stage and status) and in effects.applied what was done. Offer the changes to the owner and apply them with crm_move_deal / crm_update_lead (contact_status), or ask for them right away with advance_deal and sync_lead_status. `summary` is the short title shown on the timeline (up to ~120 characters); the detail (full text, links, diagnosis) goes in `body`, up to 5000 characters. Pass `occurredAt` (ISO 8601 with offset) when recording something that already happened; future dates are rejected, and automatic follow-ups from a backdated interaction are never created already overdue.',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -578,7 +579,11 @@ export const logInteractionOp = op({
       .nullable()
       .optional()
       .describe('Interaction detail (up to 5000 characters); empty becomes null'),
-    occurredAt: when.optional(),
+    occurredAt: historyDate
+      .optional()
+      .describe(
+        'When it really happened (ISO 8601 with offset, e.g. 2026-12-01T14:30:00-03:00). Defaults to now. Use it only to record something that happened earlier; it cannot be in the future. Backdated entries are flagged in the CRM.',
+      ),
     advance_deal: z
       .boolean()
       .default(false)
@@ -819,14 +824,30 @@ export const updateReminderOp = op({
 
 export const completeReminderOp = op({
   name: 'crm_complete_reminder',
-  description: 'Completes a reminder.',
+  description:
+    'Completes an open reminder. Optional `completedAt` (ISO 8601 with offset) records when it was really done; it cannot be in the future and a backdated completion is flagged in the CRM. A closed reminder returns conflict.',
   scopes: ['write'],
-  input: z.object({ id }),
+  input: z.object({
+    id,
+    completedAt: historyDate
+      .optional()
+      .describe(
+        'When it was really done (ISO 8601 with offset). Defaults to now; cannot be in the future.',
+      ),
+  }),
   async run(a, { db, actor }) {
     return db.transaction(async (tx) => {
-      const r = await completeReminder(tx, a.id);
+      const r = await completeReminder(tx, a.id, {
+        completedAt: a.completedAt ? new Date(a.completedAt) : undefined,
+      });
 
-      await audit(tx, { entity: 'reminder', entityId: a.id, action: 'complete', actor });
+      await audit(tx, {
+        entity: 'reminder',
+        entityId: a.id,
+        action: 'complete',
+        actor,
+        diff: { completedAt: a.completedAt ?? null },
+      });
 
       return r;
     });

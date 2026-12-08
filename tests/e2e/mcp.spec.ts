@@ -303,6 +303,30 @@ test('REST with a PAT: lists leads, public openapi and the follow-ups job with t
   expect(job.status()).toBe(200);
 });
 
+test('REST: a malformed or non-object JSON body is a validation_error, never an empty body', async ({
+  request,
+}) => {
+  const token = await pat(['read', 'write']);
+  const r = await request.post(`/api/v1/reminders/${randomUUID()}/complete`, {
+    headers: { 'authorization': `Bearer ${token}`, 'content-type': 'application/json' },
+    data: Buffer.from('{"completedAt":"2026-12-01T14:30:00-03:00"'),
+  });
+
+  expect(r.status()).toBe(422);
+  expect((await r.json()).error.code).toBe('validation_error');
+
+  // valid JSON that is not an object must not collapse into `{}` either
+  for (const raw of ['null', '[]', '"2026-12-01"', '42']) {
+    const bad = await request.post(`/api/v1/reminders/${randomUUID()}/complete`, {
+      headers: { 'authorization': `Bearer ${token}`, 'content-type': 'application/json' },
+      data: Buffer.from(raw),
+    });
+
+    expect(bad.status(), raw).toBe(422);
+    expect((await bad.json()).error.code, raw).toBe('validation_error');
+  }
+});
+
 test('a bearer that is not a PAT goes on to OAuth: an invalid JWT gives 401', async ({
   request,
 }) => {
@@ -440,6 +464,32 @@ test.describe('escrita via MCP: crm_update_lead e crm_save_diagnosis', () => {
       // the SDK may refuse before our handler; in both cases the refused field shows up
       expect(r.result.isError).toBe(true);
       expect(JSON.stringify(r)).toContain(field);
+    }
+  });
+
+  test('a future occurredAt or completedAt is a tool error with the field path', async ({
+    request,
+  }, info) => {
+    const token = await pat(['read', 'write']);
+    const id = await leadId(info.project.name);
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+
+    for (const [tool, args, field] of [
+      [
+        'crm_log_interaction',
+        { leadId: id, type: 'note', direction: 'internal', summary: 'x', occurredAt: future },
+        'occurredAt',
+      ],
+      ['crm_complete_reminder', { id: randomUUID(), completedAt: future }, 'completedAt'],
+    ] as const) {
+      const r = await callTool(request, token, tool, args);
+
+      info.annotations.push({ type: tool, description: JSON.stringify(r) });
+      expect(r.result.isError, tool).toBe(true);
+      // refused by the SDK before the handler: text only, no structured `error.code` (docs/OPERATIONS.md)
+      expect(r.result.structuredContent, tool).toBeUndefined();
+      expect(r.result.content[0]?.text, tool).toMatch(/^Input validation error/);
+      expect(r.result.content[0]?.text, tool).toContain(`${field}: Date cannot be in the future`);
     }
   });
 

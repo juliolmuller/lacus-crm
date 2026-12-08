@@ -71,6 +71,13 @@
       "when": 1796665861290,
       "tag": "0009_reminder_completed_by_interaction",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796671061895,
+      "tag": "0010_history_recorded_at",
+      "breakpoints": true
     }
   ]
 }

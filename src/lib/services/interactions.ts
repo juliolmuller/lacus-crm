@@ -8,6 +8,7 @@ import {
   previewInteractionEffects,
   syncedStatus,
 } from '@/lib/funnel/status-sync';
+import { recordedAtFor } from '@/lib/history-date';
 import { type ContactStatus } from '@/lib/leads/labels';
 
 import { advanceOpenDeal, openDealAndTarget } from './deals';
@@ -106,6 +107,11 @@ export async function previewInteraction(
  * Without the option, applies everything (D3). Interaction, last contact,
  * channel, "Não contatar" and rules always apply. Returns the proposed and the
  * applied effects.
+ *
+ * `occurredAt` can be in the past (an entry recorded later). When it is more
+ * than `BACKDATE_TOLERANCE_MS` behind now, the real recording time is stored in
+ * `recordedAt` (imports are never marked) and the follow-up rules never create
+ * an already overdue reminder (see `planFollowups`).
  */
 export async function logInteraction(
   db: Db,
@@ -129,7 +135,8 @@ export async function logInteraction(
               .from(deals)
               .where(and(eq(deals.leadId, lead.id), eq(deals.status, 'open')))
           )[0]?.id ?? null);
-    const occurredAt = input.occurredAt ?? new Date();
+    const now = new Date();
+    const occurredAt = input.occurredAt ?? now;
     const [row] = await tx
       .insert(interactions)
       .values({
@@ -143,6 +150,7 @@ export async function logInteraction(
         occurredAt,
         templateId: input.templateId ?? null,
         createdBy: input.createdBy ?? 'user',
+        recordedAt: recordedAtFor(occurredAt, now, input.createdBy ?? 'user'),
       })
       .returning();
 
@@ -211,7 +219,7 @@ export async function logInteraction(
         meetingOn: input.meetingOn,
         resumeInDays: input.resumeInDays,
       },
-      { skipRuleIds: opts.skipRuleIds, skipFirstContact: opts.skipFirstContact },
+      { skipRuleIds: opts.skipRuleIds, skipFirstContact: opts.skipFirstContact, now },
     );
 
     return { interaction: row!, reminderIds, effects: { proposed, applied } };

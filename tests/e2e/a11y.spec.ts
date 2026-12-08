@@ -111,6 +111,43 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: backdated history entries with the tooltip open in the ${theme} theme`, async ({
+    page,
+  }) => {
+    const tag = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const [lead] = await seedDeals([`E2E Axe Retro ${tag}`], 'negotiating');
+
+    try {
+      await query(
+        `insert into interactions (lead_id, deal_id, type, direction, summary, occurred_at, recorded_at, created_by)
+         values ($1, $2, 'call', 'outbound', 'Ligação antiga', now() - interval '10 days', now(), 'mcp')`,
+        [lead!.id, lead!.dealId],
+      );
+      await query(
+        `insert into reminders (lead_id, title, due_at, status, completed_at, recorded_at)
+         values ($1, $2, now() - interval '5 days', 'done', now() - interval '4 days', now())`,
+        [lead!.id, `Concluído antigo ${tag}`],
+      );
+      await open(page, theme, `/leads/${lead!.id}`, lead!.name);
+      await page.getByRole('tab', { name: /Interações/ }).click();
+
+      const badge = page.getByRole('button', { name: 'Data retroativa' });
+
+      await badge.click();
+      await expect(page.getByRole('tooltip')).toBeVisible();
+      await scan(page);
+      await open(page, theme, '/reminders?tab=done', 'Lembretes');
+
+      const done = page.getByTestId('reminder').filter({ hasText: `Concluído antigo ${tag}` });
+
+      await done.getByRole('button', { name: 'Data retroativa' }).click();
+      await expect(done.getByRole('tooltip')).toBeVisible();
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+
   test(`axe: reminders with ready-to-send messages in the ${theme} theme`, async ({ page }) => {
     const [lead] = await seedDeals(
       [`E2E Axe Mensagem ${Date.now()}${Math.floor(Math.random() * 1000)}`],
