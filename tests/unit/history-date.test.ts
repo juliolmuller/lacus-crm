@@ -52,6 +52,12 @@ describe('historyDate', () => {
     expect(r.error?.issues[0]?.message).toBe('Date cannot be in the future');
   });
 
+  it('rejects an instant before year 1 UTC, even when written with an offset', () => {
+    expect(historyDate.safeParse('0001-01-01T00:00:00+01:00').success).toBe(false);
+    expect(historyDate.safeParse('0000-06-01T00:00:00Z').success).toBe(false);
+    expect(historyDate.safeParse('0001-01-01T00:00:00Z').success).toBe(true);
+  });
+
   it('rejects a date without an offset', () => {
     expect(historyDate.safeParse('2026-12-01T14:30:00').success).toBe(false);
     expect(historyDate.safeParse('2026-12-01T14:30:00-03:00').success).toBe(true);

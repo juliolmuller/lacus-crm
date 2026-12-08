@@ -62,9 +62,13 @@ test('reminders: only a backdated completion shows the badge, with "Concluído e
   await expect(tip).toContainText('Registrado em');
   await expect(badge(old)).toHaveAccessibleDescription(/^Registrado em /);
 
-  // hover opens it; Escape closes it even while the pointer stays on the badge
+  // hover opens it and the pointer can move onto the tooltip without closing it
   await badge(old).hover();
   await expect(tip).toHaveAttribute('data-state', 'open');
+  await tip.hover();
+  await expect(tip).toHaveAttribute('data-state', 'open');
+  await badge(old).hover();
+  // Escape closes it even while the pointer stays on the badge
   await badge(old).focus();
   await page.keyboard.press('Escape');
   await expect(tip).toHaveAttribute('data-state', 'closed');

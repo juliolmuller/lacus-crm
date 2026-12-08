@@ -9,6 +9,13 @@ import { z } from 'zod';
 export const BACKDATE_TOLERANCE_MS = 5 * 60_000;
 
 /**
+ * Earliest accepted instant: year 1 (UTC). Earlier values overflow what
+ * PostgreSQL stores, so they are refused at the boundary instead of failing in
+ * the database.
+ */
+const EARLIEST_MS = Date.parse('0001-01-01T00:00:00Z');
+
+/**
  * Whether the entry date is far enough behind `now` to count as backdated.
  */
 export const isBackdated = (at: Date, now: Date): boolean =>
@@ -27,6 +34,7 @@ export const recordedAtFor = (at: Date, now: Date, createdBy?: string): Date | n
  */
 export const historyDate = z.iso
   .datetime({ offset: true })
+  .refine((v) => Date.parse(v) >= EARLIEST_MS, { message: 'Date is out of range' })
   .refine((v) => Date.parse(v) - Date.now() <= BACKDATE_TOLERANCE_MS, {
     message: 'Date cannot be in the future',
   })

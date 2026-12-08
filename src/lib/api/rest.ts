@@ -212,6 +212,23 @@ export async function authenticate(req: Request, need: Scope[]): Promise<Verifie
   return v.token;
 }
 
+/**
+ * Request body as JSON: empty means `{}`, a body that is not valid JSON is a
+ * `validation_error` (never silently replaced by `{}`, which would run an
+ * operation such as a completion without the fields the caller sent).
+ */
+async function readBody(req: Request): Promise<unknown> {
+  const text = await req.text();
+
+  if (!text.trim()) return {};
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ApiError('validation_error', 'Request body is not valid JSON');
+  }
+}
+
 export async function handleRest(req: Request, path: string): Promise<Response> {
   const headers = { 'cache-control': 'no-store' };
 
@@ -236,7 +253,7 @@ export async function handleRest(req: Request, path: string): Promise<Response> 
     }
 
     const token = await authenticate(req, hit.r.scopes);
-    const body = req.method === 'GET' ? undefined : await req.json().catch(() => ({}));
+    const body = req.method === 'GET' ? undefined : await readBody(req);
     const r: Req = { params: hit.params, query: url.searchParams, body, req };
     let data: unknown;
 
