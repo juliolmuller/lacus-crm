@@ -169,7 +169,11 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, theme, `/leads/${lead!.id}`, lead!.name);
       await page.getByRole('tab', { name: 'Lembretes' }).click();
       await expect(page.getByTestId('reminder')).toHaveCount(3);
-      await page.getByText('Mensagem pronta · E-mail').click();
+      await page
+        .getByTestId('reminder')
+        .filter({ hasText: 'Mail' })
+        .getByRole('button', { name: 'Mensagem pronta' })
+        .click();
       await page.getByRole('button', { name: 'Adicionar mensagem pronta' }).click();
       await page.locator('#new-reminder-message').getByLabel('Canal').selectOption('email');
       await scan(page);
