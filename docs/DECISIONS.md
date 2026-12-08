@@ -944,3 +944,18 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 7. **UI.** `BackdatedBadge` (a client leaf) shows "Data retroativa" with an icon, with a tooltip "Registrado em <data e hora>" (hover, keyboard focus and tap; closes with Escape and on blur) in the deal timeline, the lead timeline and the completed reminders list (the badge on a reminder only when `status = done`). A backdated completed reminder also shows "Concluído em <data>", so the owner sees which date the badge refers to; ordinary rows do not change. The home activity feed has no marker.
 
 **Consequence.** Existing rows are not flagged and ordinary entries look and behave as before. Existing integration tests that used a fixed past date as "now" (`tests/int/followups.test.ts`) now pin the clock to it, because an interaction on a past date is by definition backdated. `crm_get_lead` and the reminder tools return the new `recordedAt` field. `docs/skills/diagnose-lead.md` is unchanged, so the `diagnosticar-lead` skill does not need re-uploading. Stage moves stay unable to be backdated.
+
+## Pointer cursor on enabled controls (#124) (08/12/2026)
+
+**Context.** Tailwind v4 preflight leaves the default cursor on `button`, so buttons did not look clickable while links did. `Button` also used `disabled:pointer-events-none`, which hid any disabled cursor.
+
+**Decision.**
+
+1. One global rule in the existing `@layer base` of `globals.css`, wrapped in `:where()` (zero specificity): `pointer` on `button`, `[role='button']`, `[role='menuitem']`, `summary`, `select`, checkbox, radio and file inputs, and labels containing those inputs. Utilities (`cursor-grab`, `cursor-grabbing`, `cursor-not-allowed`, `cursor-pointer`) always win. `[role='option']` is left out: the command palette keeps its own class.
+2. Disabled (`:disabled`, `[aria-disabled='true']`, labels with a disabled input) get `not-allowed`.
+3. `Button` drops `disabled:pointer-events-none` so the cursor is visible; the native attribute still blocks clicks and submits. Every variant hover is prefixed with `not-disabled:` (not `enabled:`, so it still works on `<a>` and `<summary>` styled with `buttonVariants`).
+4. A busy `Button` keeps `aria-busy:pointer-events-none`: clicks and hover stay blocked and the cursor falls through to the surface underneath, never the pointer. A `wait` cursor would need a JS click guard in `Button`, which was rejected.
+5. The redundant `cursor-pointer` classes were removed (labels, summaries, import wizard); the command palette items, `cursor-grab`, `cursor-grabbing` and `disabled:cursor-not-allowed` stay.
+6. `MenuButton` is unchanged; the rule covers its trigger and items.
+
+**Consequence.** New controls need no cursor class and utilities still override. Disabled buttons now receive hover and pointer events (a `title` tooltip shows) but no click and no hover style; a disabled button inside a draggable card still lets the card receive `pointerdown`, as before. The `/design-system` "Cursor" section and `tests/e2e/cursor.spec.ts` pin the behavior.

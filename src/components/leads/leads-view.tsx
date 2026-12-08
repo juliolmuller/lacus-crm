@@ -64,7 +64,7 @@ function MultiSelect<T extends string>({
 }): React.JSX.Element {
   return (
     <details className="relative">
-      <summary className={cn(bareControl, 'flex cursor-pointer list-none items-center gap-1')}>
+      <summary className={cn(bareControl, 'flex list-none items-center gap-1')}>
         {label}
         {value.length > 0 && (
           <span className="rounded-full bg-primary px-1.5 text-label text-primary-fg">
@@ -216,10 +216,7 @@ export function LeadsView(p: Props): React.JSX.Element {
         </Button>
         <details className="relative">
           <summary
-            className={cn(
-              buttonVariants({ variant: 'secondary', size: 'sm' }),
-              'h-9 cursor-pointer list-none',
-            )}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-9 list-none')}
           >
             <Columns3 className="size-4" aria-hidden /> Colunas
           </summary>
@@ -248,10 +245,7 @@ export function LeadsView(p: Props): React.JSX.Element {
         )}
         <details className="relative">
           <summary
-            className={cn(
-              buttonVariants({ variant: 'secondary', size: 'sm' }),
-              'h-9 cursor-pointer list-none',
-            )}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-9 list-none')}
           >
             <Download className="size-4" aria-hidden /> Exportar
           </summary>

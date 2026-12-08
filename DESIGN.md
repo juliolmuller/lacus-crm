@@ -12,6 +12,15 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 - `--text-subtle` only on text of 12 px or more, never on actions.
 - With `prefers-reduced-motion`, only a 120 ms fade, no transform.
 
+### Interaction states (cursor)
+
+- Enabled controls (`button`, `[role='button']`, `[role='menuitem']`, `summary`, `select`, checkbox, radio and file inputs and their labels) show the pointer through one zero-specificity rule in the base layer of `globals.css`. Do not add `cursor-pointer` per usage.
+- Disabled controls show `not-allowed`; the native `disabled` attribute blocks the click. `Button` hover styles are guarded with `not-disabled:`, so a disabled button does not react to hover.
+- A busy `Button` (`aria-busy`) has pointer events off: it is not clickable and never shows the pointer.
+- Drag handles use the `cursor-grab` and `cursor-grabbing` utilities, which override the base rule.
+- `role="option"` lists (command palette) set their own cursor.
+- The "Cursor" section of `/design-system` shows each state.
+
 ## Tokens
 
 - Colors: `--bg`, `--surface-1..3`, `--border(-strong)`, `--text(-muted|-subtle)`, `--primary(-hover)`, `--focus-ring`, `--success`, `--warning`, `--danger`, `--logo-main`, `--logo-accent`.
@@ -24,7 +33,7 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 
 ## Components (phase 1)
 
-`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
+`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`; disabled shows `not-allowed`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
 
 ## Brand
 
