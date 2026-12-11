@@ -32,7 +32,7 @@ export const leadOrigin = pgEnum('lead_origin', [
 ]);
 export const queueStatus = pgEnum('queue_status', ['pending', 'done', 'error']);
 export const dealStatus = pgEnum('deal_status', ['open', 'won', 'lost']);
-export const actorSource = pgEnum('actor_source', ['ui', 'mcp', 'rule', 'import']);
+export const actorSource = pgEnum('actor_source', ['ui', 'mcp', 'rule', 'import', 'prospecting']);
 export const interactionType = pgEnum('interaction_type', [
   'whatsapp',
   'call',

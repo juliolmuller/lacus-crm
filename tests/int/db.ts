@@ -29,3 +29,35 @@ export async function inTx(fn: (tx: Db) => Promise<void>): Promise<void> {
   }
 }
 export { schema };
+
+const FUNNEL = [
+  ['to_diagnose', 1, 'to_contact'],
+  ['to_contact', 2, 'to_contact'],
+  ['contacted', 3, 'contacted'],
+  ['talking', 4, 'replied'],
+  ['negotiating', 5, 'negotiating'],
+  ['won', 6, 'client'],
+  ['lost', 7, 'lost'],
+] as const;
+
+/**
+ * Inserts the default funnel stages (the test database starts without seed
+ * data).
+ */
+export async function seedStages(tx: Db) {
+  return tx
+    .insert(schema.dealStages)
+    .values(
+      FUNNEL.map(([key, sort, leadStatus]) => ({
+        key,
+        name: key,
+        sort,
+        leadStatus,
+        color: 'stage-1',
+        isWon: key === 'won',
+        isLost: key === 'lost',
+        defaultProbability: 10,
+      })),
+    )
+    .returning();
+}

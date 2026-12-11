@@ -10,7 +10,7 @@ import { claimNext, completeItem, LEASE_MS, markPending, skipItem } from '@/lib/
 import { createToken, verifyToken } from '@/lib/services/tokens';
 import { UpsertError, upsertLeads } from '@/lib/services/upsert-leads';
 
-import { inTx, schema } from './db';
+import { inTx, schema, seedStages } from './db';
 
 const { leads, niches, prospectingQueue, apiUsageLog, auditLog, suppressionList, apiTokens } =
   schema;
@@ -19,6 +19,8 @@ type Tx = Parameters<Parameters<typeof inTx>[0]>[0];
 const REGION = 'PR - Curitiba - Xaxim';
 
 async function world(tx: Tx) {
+  await seedStages(tx);
+
   const [niche] = await tx.insert(niches).values({ name: 'Nicho MCP', ticket: 'high' }).returning();
   const region = await resolveRegion(tx, {
     state: 'PR',

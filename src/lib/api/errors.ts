@@ -96,7 +96,8 @@ export function toApiError(e: unknown): ApiError {
       e.message,
     );
 
-  if (e instanceof UpsertError) return new ApiError('validation_error', e.message);
+  if (e instanceof UpsertError)
+    return new ApiError(e.code === 'STAGE_NOT_FOUND' ? 'conflict' : 'validation_error', e.message);
 
   console.error('api error', e);
 

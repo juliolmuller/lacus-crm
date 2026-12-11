@@ -649,7 +649,7 @@ describe('follow-ups job', () => {
   it('creates "Destravar negociação" once per stay in the stage (> 10 business days, no open reminder)', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
-      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui', stageKey: 'contacted' });
       const old = new Date('2026-10-30T15:00:00Z'); // 12 business days before 17/11 (with holidays)
 
       await tx.update(deals).set({ stageEnteredAt: old }).where(eq(deals.id, deal.id));
@@ -676,7 +676,7 @@ describe('follow-ups job', () => {
   it('does not create "Destravar negociação" for a long-postponed deal after resume-deals', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
-      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui', stageKey: 'contacted' });
 
       await tx
         .update(deals)
@@ -721,7 +721,7 @@ describe('follow-ups job', () => {
   it('does not create "Destravar negociação" for a snoozed deal', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
-      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui', stageKey: 'contacted' });
 
       await tx
         .update(deals)
@@ -745,7 +745,7 @@ describe('follow-ups job', () => {
   it('creates "Destravar negociação" for a snoozed deal whose date arrived and was not cleared yet', () =>
     inTx(async (tx) => {
       const { lead, rems } = await world(tx);
-      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui' });
+      const deal = await createDeal(tx, { leadId: lead.id, source: 'ui', stageKey: 'contacted' });
 
       await tx
         .update(deals)

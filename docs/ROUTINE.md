@@ -139,7 +139,7 @@ Chame crm_upsert_leads com {runId, queuePosition: position, leads: [...]}, até 
 - digitalSignals: lista curta dos sinais confirmados, ex.: "Instagram ativo (post em out/2026); horário no Maps; 173 avaliações; avaliação recente". Se houver outras redes (Facebook, Linktree, Doctoralia), e-mail publicado ou reclamação concreta (review de nota 1 ou 2), acrescente aqui em poucas palavras
 - businessSummary: 1 a 2 frases sobre serviços, especialidades e público, com base nas reviews, no Instagram e no site
 - pitch: 1 frase com a lacuna concreta e um dado do próprio negócio (ex.: "Nota 4,9 com 173 avaliações, mas sem site próprio: quem busca 'implante dentário Xaxim' não encontra uma página com os serviços e o agendamento da clínica.")
-A resposta traz created, updated e skipped (com o motivo). Confira que cada lead enviado aparece em um deles; leads "updated" com changed vazio já existiam e nada mudou. Se a chamada falhar, repita com o MESMO runId (não duplica).
+A resposta traz created, updated e skipped (com o motivo) e dealsCreated: os leads novos já chegam com uma negociação em "A diagnosticar", criada pelo CRM (você não cria negociações). Confira que cada lead enviado aparece em um deles; leads "updated" com changed vazio já existiam e nada mudou. Se a chamada falhar, repita com o MESMO runId (não duplica).
 
 PASSO 8. REGISTRAR O USO E CONCLUIR A FILA (obrigatório, por último)
 1. api_usage_log com {runId, queuePosition: position, requests: <REQUISICOES do script>, leadsSaved: <total created>, note: "<Região> × <Nicho>; STATUS=<status>"}.
@@ -161,7 +161,7 @@ Flow notes:
 - **Fields the CRM does not receive:** email, other social networks, complaints, company size and the CNPJ date from the old spreadsheet go as text inside `digitalSignals`.
 
 - The base `runId` is the UTC full hour: two runs in the same hour reuse the same item and change nothing (`queue_complete` only changes a pending item). To repeat a test, wait for the next hour or use another base `runId`.
-- The `runId` makes everything idempotent: repeating `queue_claim_next` returns the same item; repeating `crm_upsert_leads` neither duplicates nor changes anything; `api_usage_log` is unique per `runId`; `queue_complete` only changes an item that is still pending.
+- The `runId` makes everything idempotent: repeating `queue_claim_next` returns the same item; repeating `crm_upsert_leads` neither duplicates nor changes anything (it opens no second deal, and a missing or archived "A diagnosticar" stage fails the whole batch with `conflict`, so retry with the same `runId`); `api_usage_log` is unique per `runId`; `queue_complete` only changes an item that is still pending.
 - If a run dies midway, the 30-minute lease releases the item; a new run (another base `runId`) takes the next pending one. To redo an item completed with an error, use **Marcar como pendente** on the **Fila** screen.
 - Suppressed items or items marked "Não contatar" come back in `skipped` and are never recreated; fields you wrote yourself (status, notes, next action, etc.) are never overwritten.
 

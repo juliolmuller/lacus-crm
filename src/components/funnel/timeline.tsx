@@ -34,6 +34,7 @@ const sourceLabel = {
   mcp: 'pelo MCP',
   rule: 'por regra',
   import: 'importação',
+  prospecting: 'prospecção',
 } as const;
 
 /**
