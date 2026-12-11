@@ -1026,7 +1026,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 1. **Route `/funnel/[id]`**, nested under the funnel so the sidebar and bottom nav keep highlighting "Funil" (`isActive` matches `href/…`). `page.tsx`, `loading.tsx` and `error.tsx` follow `/leads/[id]`. The owner check is the one in `src/app/(app)/layout.tsx`.
 2. **Id validation** is a strict 8-4-4-4-12 hex pattern (the looser `[0-9a-f-]{36}` used by `/leads/[id]` lets an id such as 36 hyphens reach Postgres, which throws instead of returning no row). A malformed or unknown id renders the not-found state inside the page with HTTP 200.
 3. **Headings.** The page `<h1>` is the deal title ("Negociação" when not found). The section headings in `DealDetailView` became `<h2>` to avoid an h1→h3 jump (axe `heading-order`).
-4. **Width** `max-w-3xl` while the content is one column.
+4. **Width** `max-w-3xl` while the content is one column. _(Superseded by #135: two columns from `md`.)_
 5. **Metadata** is the static title "Negociação".
 6. **Board filters carried cheaply.** The board's `open(id)` keeps its search params (`/funnel/<id>?snoozed=true`); the deal page parses them with `parseBoardFilters` and the back link restores them. Other entry points link without filters.
 7. **Legacy redirect.** `/funnel?deal=<id>` redirects on the server to `/funnel/<id>`; other params are dropped and the id is not validated there.
@@ -1039,3 +1039,24 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 - Filters other than the board's are lost on the way back from non-board entry points.
 - `?deal=` survives only as a legacy redirect.
 - The `/design-system` demo is unchanged.
+
+## Deal page layout: side timeline column and mobile tab (#135) (11/12/2026)
+
+**Context.** After #134 the deal page was a single `max-w-3xl` column with the timeline at the bottom. Part of epic #132; the forms are reworked in a later part.
+
+**Decision.**
+
+1. **One generalized tabs primitive.** `LeadTabs` moved to `src/components/ui/tabs.tsx` as `Tabs`; the tablist label is a required `label` prop (the lead page and the leads demo pass "Seções do lead"). The tab buttons got `min-h-11` (44 px touch target).
+2. **Split mode** (`columnsFrom="md"`) instead of a second component. Panels are always in the DOM, once. Below `md` the tablist is visible and inactive panels use `max-md:hidden` (the `hidden` attribute cannot be used: Tailwind v4 preflight forces `[hidden]` to `display: none !important`, which no `md:` class overrides). From `md` the tablist is `md:hidden` and every panel shows, so SSR already has the right layout. ARIA follows the viewport through `useMediaQuery('(min-width: 768px)')` (`useSyncExternalStore`, server snapshot `false`): when wide, the tablist is not rendered and the panels lose `role`, `id` and `aria-labelledby`.
+3. **Breakpoint `md`**, consistent with the `max-width: 767px` already used in `leads-view.tsx`.
+4. **Columns.** Grid `minmax(0,1fr)` plus a 20 rem side column (26 rem from `xl`); the left content is capped at `max-w-3xl`, so the page section no longer is. The side column is `sticky` (`top-4`, `lg:top-8`) with a max height that discounts the fixed bottom nav until `lg`, and uses `md:items-start` on the grid so sticky works.
+5. **Scroll region.** The timeline list is `role="region"`, `tabIndex={0}`, labelled by the "Linha do tempo" heading, and scrolls internally from `md`. The focus ring is the global `:focus-visible` rule.
+6. **Header** (badges, stage/status, lead link, Claude session, postpone controls) stays above both columns and above the mobile tab bar. The tab state is local (`useState`, no URL parameter), defaults to "Negociação" and survives `router.refresh()`.
+7. **Copy.** Tabs "Negociação" and "Linha do tempo"; tablist label "Seções da negociação"; the timeline heading stays visible inside the panel on mobile too.
+
+**Consequences.**
+
+- The lead page tabs become 44 px tall.
+- On desktop the ARIA switches after hydration: the SSR markup carries the tab roles for a moment.
+- The left content is capped at `max-w-3xl`. At 1024 px with the expanded sidebar about 380 px remain for the forms, and `DealForm` keys its `sm:` grid off the viewport; the next part reworks the forms.
+- Supersedes item 4 of the #134 entry.
