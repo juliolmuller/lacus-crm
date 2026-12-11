@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
-import { type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
+import { DIAGNOSE_STAGE_KEY, type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
 import { messageLinks } from '@/lib/leads/links';
 import { type ReminderMessage } from '@/lib/validation/reminder-message';
 
@@ -172,7 +172,7 @@ async function advanceToContact(
       suggested: false,
     });
 
-  if (open.stage !== 'to_diagnose')
+  if (open.stage !== DIAGNOSE_STAGE_KEY)
     return skip({
       dealId: open.id,
       moved: false,

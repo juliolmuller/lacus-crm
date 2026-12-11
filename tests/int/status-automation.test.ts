@@ -221,7 +221,9 @@ describe('moveDeal with syncLeadStatus', () => {
         const { leadId, stage, lead } = await world(tx);
         const d = await createDeal(tx, { leadId, source: 'ui', stageKey: 'contacted' });
 
-        expect((await lead()).contactStatus).toBe('contacted');
+        // the deal moved forward without the status (MCP default, `off` mode): "Novo" would
+        // go forward to "A abordar" on the way back without the #128 rule
+        await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, leadId));
 
         const r = await moveDeal(tx, {
           dealId: d.id,
@@ -229,7 +231,7 @@ describe('moveDeal with syncLeadStatus', () => {
           syncLeadStatus,
         });
 
-        expect((await lead()).contactStatus).toBe('contacted');
+        expect((await lead()).contactStatus).toBe('new');
         expect(r.leadStatus).toEqual({ proposed: null, applied: null });
       });
     },
@@ -240,10 +242,12 @@ describe('moveDeal with syncLeadStatus', () => {
       const { leadId, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId, source: 'ui' });
 
+      await tx.update(leads).set({ contactStatus: 'new' }).where(eq(leads.id, leadId));
+
       expect(
         await applyStageLeadStatus(tx, { dealId: d.id, stageId: (await stage('to_diagnose')).id }),
       ).toBeNull();
-      expect((await lead()).contactStatus).toBe('to_contact');
+      expect((await lead()).contactStatus).toBe('new');
     });
   });
 

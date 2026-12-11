@@ -130,7 +130,8 @@ export default async function Page({
         <H id="funil">Funil</H>
         <p className={lede}>
           Etapas do quadro, na ordem de exibição. Entrar numa etapa define o status do lead, mas só
-          para frente. Ganho e Perdido ficam sempre disponíveis.
+          para frente; entrar em “A diagnosticar” não altera o status, a não ser ao reabrir uma
+          negociação encerrada. Ganho e Perdido ficam sempre disponíveis.
         </p>
         <StageSettings
           stages={rows.map(({ stage: s, open }) => ({

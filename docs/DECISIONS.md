@@ -980,7 +980,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.**
 
 1. `syncLeadStatus` in `src/lib/services/deals.ts` takes the stage's status through `stageEntryStatus` (`src/lib/funnel/status-sync.ts`): the stage with key `to_diagnose` sets no status. Every channel (UI, MCP, REST, services) inherits it, so no `ask` dialog or proposal appears for moves into that stage.
-2. Moving back to "A diagnosticar" from a later open stage already changed nothing (forward-only sync); it is now explicitly null and tested in every `stageLeadStatus` mode and with any `sync_lead_status`.
+2. Moving back to "A diagnosticar" from a later open stage usually changed nothing already (forward-only sync). The exception was a lead still at "Novo" whose deal had moved forward without syncing the status (MCP defaults, `off` mode), which jumped to "A abordar" on the way back. It is now explicitly null for any `sync_lead_status` value, so no confirmation dialog is proposed in the `ask` mode either.
 3. Reopening a closed deal (Ganho/Perdido) there is the exception: the mapping still applies (`to_contact`), because a lead left "Perdido" or "Cliente" with an open deal would be inconsistent.
 4. The mapping stays as is: no migration, no seed change, no backfill. Setting it to NULL was rejected because it would also drop the reopen behavior.
 
