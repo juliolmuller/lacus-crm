@@ -76,7 +76,7 @@ async function openAll(tx: Db, ls: Array<{ id: string }>) {
 }
 
 describe('createDeal', () => {
-  it('opens at "A diagnosticar", records the history and takes the lead to "A abordar" (D3)', async () => {
+  it('opens at "A diagnosticar", records the history and keeps the lead status (#128)', async () => {
     await inTx(async (tx) => {
       const { ls, stage, lead } = await world(tx);
       const d = await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
@@ -93,7 +93,29 @@ describe('createDeal', () => {
         .where(eq(dealStageHistory.dealId, d.id));
 
       expect(hist).toMatchObject([{ fromStageId: null, source: 'ui' }]);
-      expect((await lead(ls[0]!.id)).contactStatus).toBe('to_contact');
+      expect((await lead(ls[0]!.id)).contactStatus).toBe('new');
+    });
+  });
+
+  it.each(['new', 'to_contact', 'contacted'] as const)(
+    'creating at "A diagnosticar" keeps the lead status (%s)',
+    async (status) => {
+      await inTx(async (tx) => {
+        const { ls, lead } = await world(tx);
+
+        await tx.update(leads).set({ contactStatus: status }).where(eq(leads.id, ls[0]!.id));
+        await createDeal(tx, { leadId: ls[0]!.id, source: 'ui' });
+        expect((await lead(ls[0]!.id)).contactStatus).toBe(status);
+      });
+    },
+  );
+
+  it('creating at another open stage still syncs the status', async () => {
+    await inTx(async (tx) => {
+      const { ls, lead } = await world(tx);
+
+      await createDeal(tx, { leadId: ls[0]!.id, source: 'mcp', stageKey: 'contacted' });
+      expect((await lead(ls[0]!.id)).contactStatus).toBe('contacted');
     });
   });
 

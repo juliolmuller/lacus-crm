@@ -481,7 +481,7 @@ async function withStageKeys(
 export const saveDiagnosisOp = op({
   name: 'crm_save_diagnosis',
   description:
-    'Saves a lead diagnosis in one go: writes the confirmed fields in `patch` (the same as crm_update_lead, including session_url, pitch and next_action), records `diagnosis` as an internal note on the timeline and, by default, does NOT move the deal or change the lead status. With advance: true, it moves the open deal from "A diagnosticar" to "A abordar"; with sync_lead_status: true, the lead status follows the stage. dealMoved.suggested says the deal was eligible and leadStatus.proposed carries the status change that would happen; offer it to the owner. If the lead has no open deal or it is already past that stage, it only writes and gives the reason in dealMoved. Optional `approaches` creates the approach plan reminders (each with an optional ready-to-send message) in the same transaction; the response lists them in `reminders`.',
+    'Saves a lead diagnosis in one go: writes the confirmed fields in `patch` (the same as crm_update_lead, including session_url, pitch and next_action), records `diagnosis` as an internal note on the timeline and, by default, does NOT move the deal or change the lead status. With advance: true, it moves the open deal from "A diagnosticar" to "A abordar"; with sync_lead_status: true, the lead status follows the stage. The deal staying in or entering "A diagnosticar" never changes the status; only the move to "A abordar" does. dealMoved.suggested says the deal was eligible and leadStatus.proposed carries the status change that would happen; offer it to the owner. If the lead has no open deal or it is already past that stage, it only writes and gives the reason in dealMoved. Optional `approaches` creates the approach plan reminders (each with an optional ready-to-send message) in the same transaction; the response lists them in `reminders`.',
   scopes: ['write'],
   input: z.object({
     id,
@@ -627,7 +627,8 @@ export const logInteractionOp = op({
 
 export const createDealOp = op({
   name: 'crm_create_deal',
-  description: 'Creates a deal for the lead (default stage: "A diagnosticar").',
+  description:
+    'Creates a deal for the lead (default stage: "A diagnosticar"). Creating it in "A diagnosticar" does not change the lead status; in any other open stage the lead status follows the stage (forward only).',
   scopes: ['write'],
   input: z.object({
     leadId: id,
@@ -685,7 +686,7 @@ export const updateDealOp = op({
 export const moveDealOp = op({
   name: 'crm_move_deal',
   description:
-    'Moves the deal to another stage (top or bottom of the column). Between open stages, it only changes the lead status with sync_lead_status: true (the response of those moves carries leadStatus.proposed and leadStatus.applied). Ganho/Perdido and reopening a closed deal always update the status. Perdido requires lostReason.',
+    'Moves the deal to another stage (top or bottom of the column). Between open stages, it only changes the lead status with sync_lead_status: true (the response of those moves carries leadStatus.proposed and leadStatus.applied). Entering "A diagnosticar" between open stages never changes the lead status, even with sync_lead_status: true; reopening a closed deal there still sets it. Ganho/Perdido and reopening a closed deal always update the status. Perdido requires lostReason.',
   scopes: ['write'],
   input: z.object({
     dealId: id,

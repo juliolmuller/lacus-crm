@@ -45,7 +45,13 @@ async function world(tx: Db) {
 
   const [l] = await tx
     .insert(leads)
-    .values({ name: 'Lead 1', nameNormalized: 'lead 1', nicheId: niche!.id, regionId: region!.id })
+    .values({
+      name: 'Lead 1',
+      nameNormalized: 'lead 1',
+      nicheId: niche!.id,
+      regionId: region!.id,
+      contactStatus: 'to_contact',
+    })
     .returning();
   const stageKey = async (dealId: string): Promise<string> => {
     const [r] = await tx

@@ -36,6 +36,23 @@ export function syncedStatus(
   return from >= 0 && to > from ? target : null;
 }
 
+/**
+ * Key of the "A diagnosticar" stage, the default one for new deals.
+ */
+export const DIAGNOSE_STAGE_KEY = 'to_diagnose';
+
+/**
+ * Status a stage sets on entry. "A diagnosticar" sets none (#128), except when
+ * reopening a closed deal (`force`), so a lost/won lead does not keep an open
+ * deal.
+ */
+export function stageEntryStatus(
+  stage: { key: string; leadStatus: ContactStatus | null },
+  force = false,
+): ContactStatus | null {
+  return stage.key === DIAGNOSE_STAGE_KEY && !force ? null : stage.leadStatus;
+}
+
 export interface DealMove {
   dealId: string;
   fromStageId: number;

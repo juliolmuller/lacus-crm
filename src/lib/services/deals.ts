@@ -4,7 +4,13 @@ import { type Db, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { isDealActive } from '@/lib/funnel/deal-snooze';
 import { keyBetween, needsRebalance, rebalanceKeys } from '@/lib/funnel/fractional';
-import { DNC_REASON, type StatusChange, syncedStatus } from '@/lib/funnel/status-sync';
+import {
+  DIAGNOSE_STAGE_KEY,
+  DNC_REASON,
+  stageEntryStatus,
+  type StatusChange,
+  syncedStatus,
+} from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
 import { reminderMessageLink } from '@/lib/leads/links';
 
@@ -111,8 +117,9 @@ export async function lockDeal(tx: Db, id: string) {
 }
 
 /**
- * Entering a stage sets the lead status, forward only (PLAN D3). Returns the
- * proposed change; only writes it with `apply` (default).
+ * Entering a stage sets the lead status, forward only (PLAN D3); entering "A
+ * diagnosticar" changes nothing unless reopening (#128). Returns the proposed
+ * change; only writes it with `apply` (default).
  */
 async function syncLeadStatus(
   tx: Db,
@@ -125,7 +132,7 @@ async function syncLeadStatus(
     .select({ status: leads.contactStatus })
     .from(leads)
     .where(eq(leads.id, leadId));
-  const next = lead && syncedStatus(lead.status, stage.leadStatus, force);
+  const next = lead && syncedStatus(lead.status, stageEntryStatus(stage, force), force);
 
   if (!lead || !next) return null;
 
@@ -212,7 +219,8 @@ interface Neighbors {
 
 /**
  * Creates the deal (default: A diagnosticar), at the end of the stage, with
- * history and status sync.
+ * history. The default stage does not change the lead status (#128); others
+ * sync it.
  */
 export async function createDeal(
   db: Db,
@@ -226,7 +234,7 @@ export async function createDeal(
   },
 ) {
   return db.transaction(async (tx) => {
-    const stage = await stageBy(tx, eq(dealStages.key, input.stageKey ?? 'to_diagnose'));
+    const stage = await stageBy(tx, eq(dealStages.key, input.stageKey ?? DIAGNOSE_STAGE_KEY));
     const [lead] = await tx.select().from(leads).where(eq(leads.id, input.leadId));
 
     if (!lead) throw new DealError('NOT_FOUND', 'Lead não encontrado.');

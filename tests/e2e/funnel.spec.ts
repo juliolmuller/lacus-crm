@@ -110,7 +110,15 @@ test('the card shows the Claude session shortcut only with an http(s) link', asy
 
 test('create a deal from the lead → move → win', async ({ page }) => {
   const [lead] = await seed([`E2E Funil ${stamp()}`], null);
+  const statusOf = async (): Promise<string> =>
+    (
+      await query<{ contact_status: string }>('select contact_status from leads where id = $1', [
+        lead!.id,
+      ])
+    )[0]!.contact_status;
 
+  // seeded leads start at "A abordar", which the old rule would not have changed
+  await query("update leads set contact_status = 'new' where id = $1", [lead!.id]);
   await page.goto(`/api/e2e/login?next=/leads/${lead!.id}`);
   await page.getByRole('tab', { name: 'Negociação' }).click();
   await page.getByRole('button', { name: 'Criar negociação' }).first().click();
@@ -122,19 +130,14 @@ test('create a deal from the lead → move → win', async ({ page }) => {
   await drawer.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).not.toHaveURL(/deal=/);
 
-  // the lead left "Novo/A abordar" for the stage status (D3) and the deal opened in A diagnosticar
+  // the deal opened in A diagnosticar and the lead status did not change (#128)
   await expect(cardIn(page, 'A diagnosticar', lead!.name)).toBeVisible();
+  expect(await statusOf()).toBe('new');
 
   await moveVia(page, lead!.name, 'Em negociação');
   await expect(page.getByText(/movida para Em negociação/)).toBeVisible();
   await expect(cardIn(page, 'Em negociação', lead!.name)).toBeVisible();
-  expect(
-    (
-      await query<{ contact_status: string }>('select contact_status from leads where id = $1', [
-        lead!.id,
-      ])
-    )[0]!.contact_status,
-  ).toBe('negotiating');
+  expect(await statusOf()).toBe('negotiating');
 
   // Ganho requires the dialog (value and date)
   await moveVia(page, lead!.name, 'Ganho');
