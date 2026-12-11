@@ -19,7 +19,7 @@ export default async function warmup(): Promise<void> {
     '/api/leads/import',
     '/design-system',
     '/funnel',
-    `/funnel?deal=${nil}`,
+    `/funnel/${nil}`,
     '/settings',
     '/reminders',
   ]) {

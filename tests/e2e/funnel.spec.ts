@@ -122,13 +122,14 @@ test('create a deal from the lead → move → win', async ({ page }) => {
   await page.goto(`/api/e2e/login?next=/leads/${lead!.id}`);
   await page.getByRole('tab', { name: 'Negociação' }).click();
   await page.getByRole('button', { name: 'Criar negociação' }).first().click();
-  await expect(page).toHaveURL(/\/funnel\?deal=/);
+  await expect(page).toHaveURL(/\/funnel\/[0-9a-f-]{36}$/);
 
-  const drawer = page.getByRole('dialog', { name: lead!.name });
+  const main = page.getByRole('main');
 
-  await expect(drawer.getByText('A diagnosticar · Aberta')).toBeVisible();
-  await drawer.getByRole('button', { name: 'Fechar' }).click();
-  await expect(page).not.toHaveURL(/deal=/);
+  await expect(main.getByRole('heading', { level: 1, name: lead!.name })).toBeVisible();
+  await expect(main.getByText('A diagnosticar · Aberta')).toBeVisible();
+  await main.getByRole('link', { name: 'Funil' }).click();
+  await expect(page).toHaveURL(/\/funnel$/);
 
   // the deal opened in A diagnosticar and the lead status did not change (#128)
   await expect(cardIn(page, 'A diagnosticar', lead!.name)).toBeVisible();
@@ -296,13 +297,12 @@ test('postponed deals are hidden by default, shown by the switch, and keep the p
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
 
-  // opening keeps the parameter, and so does closing
+  // opening carries the parameter to the deal page, and the back link restores it
   await card(page, a!.name).click();
-  await expect(page).toHaveURL(/deal=/);
-  await expect(page).toHaveURL(/snoozed=true/);
-  await page.keyboard.press('Escape');
-  await expect(page).not.toHaveURL(/deal=/);
-  await expect(page).toHaveURL(/snoozed=true/);
+  await expect(page).toHaveURL(/\/funnel\/[0-9a-f-]{36}\?snoozed=true/);
+  await page.getByRole('main').getByRole('link', { name: 'Funil' }).click();
+  await expect(page).toHaveURL(/\/funnel\?snoozed=true/);
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
 
   // moving keeps the postponement
   const before = await snoozedUntil();
@@ -487,11 +487,81 @@ test('the move button neither opens the detail nor drags', async ({ page }) => {
   await page.getByRole('heading', { name: 'Funil', level: 1 }).click();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page).not.toHaveURL(/deal=/);
+  await expect(page).toHaveURL(/\/funnel(\?|$)/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
 
   await moveVia(page, a!.name, 'Em negociação');
   await expect(page).not.toHaveURL(/deal=/);
+  await expect(page).toHaveURL(/\/funnel(\?|$)/);
+});
+
+test.describe('deal page', () => {
+  const dealUrl = /\/funnel\/[0-9a-f-]{36}$/;
+
+  test('a card click opens the page with the title as the only h1 and no dialog', async ({
+    page,
+  }) => {
+    const [a] = await seed([`E2E Pagina ${stamp()}`], 'to_diagnose');
+
+    await openFunnel(page);
+    await card(page, a!.name).click();
+    await expect(page).toHaveURL(new RegExp(`/funnel/${a!.dealId}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1, name: a!.name })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('the legacy ?deal= link redirects to the page', async ({ page }) => {
+    const [a] = await seed([`E2E Legado ${stamp()}`], 'to_diagnose');
+
+    await page.goto(`/api/e2e/login?next=/funnel?deal=${a!.dealId}`);
+    await expect(page).toHaveURL(new RegExp(`/funnel/${a!.dealId}$`));
+    await expect(page.getByRole('heading', { level: 1, name: a!.name })).toBeVisible();
+  });
+
+  for (const id of ['00000000-0000-4000-8000-000000000000', 'not-a-uuid']) {
+    test(`shows not found for ${id}`, async ({ page }) => {
+      await page.goto(`/api/e2e/login?next=/funnel/${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Negociação' })).toBeVisible();
+      await expect(page.getByText('Negociação não encontrada')).toBeVisible();
+    });
+  }
+
+  test('the back link returns to the board', async ({ page }) => {
+    const [a] = await seed([`E2E Volta ${stamp()}`], 'to_diagnose');
+
+    await page.goto(`/api/e2e/login?next=/funnel/${a!.dealId}`);
+    await page.getByRole('main').getByRole('link', { name: 'Funil' }).click();
+    await expect(page.getByRole('heading', { name: 'Funil', level: 1 })).toBeVisible();
+    await expect(cardIn(page, 'A diagnosticar', a!.name)).toBeVisible();
+  });
+
+  test('the navigation marks Funil as current', async ({ page }) => {
+    const [a] = await seed([`E2E Nav ${stamp()}`], 'to_diagnose');
+
+    await openFunnel(page);
+    await card(page, a!.name).click();
+    await expect(page).toHaveURL(dealUrl);
+
+    // the sidebar on desktop, the bottom nav on mobile: only one of them is visible
+    const current = page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Funil' })
+      .locator('visible=true');
+
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('opening the postpone dialog shows a single backdrop', async ({ page }) => {
+    const [a] = await seed([`E2E Backdrop ${stamp()}`], 'to_diagnose');
+
+    await page.goto(`/api/e2e/login?next=/funnel/${a!.dealId}`);
+    await page.getByRole('button', { name: 'Adiar negociação' }).click();
+    await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+  });
 });
 
 test('the menu fits the window and is not clipped by the column', async ({ page }) => {
@@ -605,11 +675,13 @@ test.describe('refresh on returning to the tab', () => {
     await expect(card(page, `E2E Dialogo Novo ${s}`)).toBeVisible();
   });
 
-  test('with the drawer open, the typed text is kept', async ({ page }) => {
+  // There is no drawer anymore: the board, which owns the refresh on focus, is not
+  // mounted on the deal page, so typed text is safe.
+  test('the deal page keeps typed text when the tab regains focus', async ({ page }) => {
     const s = stamp();
     const [a, b] = await seed([`E2E Drawer A ${s}`, `E2E Drawer B ${s}`], 'to_diagnose');
 
-    await page.goto(`/api/e2e/login?next=/funnel?deal=${a!.dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel/${a!.dealId}`);
 
     const title = page.getByLabel('Título');
 
@@ -623,7 +695,7 @@ test.describe('refresh on returning to the tab', () => {
     await refocus(page);
     await page.waitForTimeout(QUIET_MS);
     await expect(title).toHaveValue('Texto digitado');
-    await page.keyboard.press('Escape');
+    await page.getByRole('main').getByRole('link', { name: 'Funil' }).click();
     await expect(card(page, `E2E Drawer Novo ${s}`)).toBeVisible();
   });
 
@@ -664,7 +736,7 @@ test.describe('postpone deal', () => {
     new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 
   async function openDeal(page: Page, dealId: string): Promise<void> {
-    await page.goto(`/api/e2e/login?next=/funnel?deal=${dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel/${dealId}`);
     await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeVisible();
   }
 
@@ -750,7 +822,7 @@ test.describe('postpone deal', () => {
 
     const old = await snoozedUntil(dealId);
 
-    await page.goto(`/api/e2e/login?next=/funnel?deal=${dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel/${dealId}`);
     await expect(page.getByText(/Adiada até/)).toBeVisible();
     await page.getByRole('button', { name: 'Alterar data' }).click();
 
@@ -770,7 +842,7 @@ test.describe('postpone deal', () => {
 
     const before = await dueAt(leadId);
 
-    await page.goto(`/api/e2e/login?next=/funnel?deal=${dealId}`);
+    await page.goto(`/api/e2e/login?next=/funnel/${dealId}`);
     await page.getByRole('button', { name: 'Reativar agora' }).click();
     await expect(page.getByText('Negociação reativada.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Adiar negociação' })).toBeVisible();
@@ -784,7 +856,7 @@ test.describe('postpone deal', () => {
       const [row] = await seed([`E2E Adiar ${status} ${stamp()}`], 'to_diagnose');
 
       await query('update deals set status = $2 where id = $1', [row!.dealId, status]);
-      await page.goto(`/api/e2e/login?next=/funnel?deal=${row!.dealId}`);
+      await page.goto(`/api/e2e/login?next=/funnel/${row!.dealId}`);
       await expect(page.getByRole('heading', { name: 'Dados' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Adiar negociação' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Reativar agora' })).toHaveCount(0);
