@@ -122,7 +122,7 @@ test('create a deal from the lead → move → win', async ({ page }) => {
   await drawer.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).not.toHaveURL(/deal=/);
 
-  // the lead left "Novo/A abordar" for the stage status (D3) and the deal opened in A diagnosticar
+  // the deal opened in A diagnosticar and the lead status did not change (#128)
   await expect(cardIn(page, 'A diagnosticar', lead!.name)).toBeVisible();
 
   await moveVia(page, lead!.name, 'Em negociação');

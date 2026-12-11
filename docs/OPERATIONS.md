@@ -72,6 +72,7 @@ MCP and REST **do not move a deal or change the lead status on their own**, and 
 
 - `crm_log_interaction` (and `POST /leads/:id/interactions`): `advance_deal` moves the open deal to the interaction's stage; `sync_lead_status` changes the status (Abordado/Respondeu and the one of the target stage). The response carries `effects.proposed` and `effects.applied`, with `deal` (`fromStageKey`/`toStageKey`, to use in `crm_move_deal`) and `leadStatus`. The interaction, last contact, channel, "Não contatar" (do not contact, `opt_out`) and rules always apply.
 - `crm_log_interaction` (and `POST /leads/:id/interactions`) also takes `occurredAt`, and `crm_complete_reminder` (and `POST /reminders/:id/complete`) takes `completedAt`: see "Backdated entries" above.
+- Creating a deal (`crm_create_deal`) or moving an open one into "A diagnosticar" never changes the lead status; the status reaches "A abordar" only through the move to "A abordar". Reopening a closed deal into "A diagnosticar" still sets it. Other creation stages still sync the status.
 - `crm_save_diagnosis`: `advance` (move from "A diagnosticar" to "A abordar") and `sync_lead_status` (the status follows the stage). `dealMoved.suggested` indicates the deal was eligible and `leadStatus.proposed` shows what would change.
 - `crm_move_deal`: `sync_lead_status` applies between open stages, and in that case (and on reopening) the response carries `leadStatus.proposed`/`applied`. Ganho (won) and Perdido (lost) return only the deal and always update the status; reopening a closed deal does too.
 

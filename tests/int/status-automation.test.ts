@@ -58,7 +58,13 @@ async function world(tx: Db) {
 
   const [l] = await tx
     .insert(leads)
-    .values({ name: 'Lead 1', nameNormalized: 'lead 1', nicheId: niche!.id, regionId: region!.id })
+    .values({
+      name: 'Lead 1',
+      nameNormalized: 'lead 1',
+      nicheId: niche!.id,
+      regionId: region!.id,
+      contactStatus: 'to_contact',
+    })
     .returning();
   const stage = async (key: string) =>
     (await tx.select().from(dealStages).where(eq(dealStages.key, key)))[0]!;
@@ -206,6 +212,53 @@ describe('moveDeal with syncLeadStatus', () => {
       expect(r.leadStatus.proposed).toEqual({ from: 'to_contact', to: 'replied' });
       expect(r.leadStatus.applied).toBeNull();
     });
+  });
+
+  it.each([true, false, undefined])(
+    'moving back to "A diagnosticar" never changes the status (syncLeadStatus: %s)',
+    async (syncLeadStatus) => {
+      await inTx(async (tx) => {
+        const { leadId, stage, lead } = await world(tx);
+        const d = await createDeal(tx, { leadId, source: 'ui', stageKey: 'contacted' });
+
+        expect((await lead()).contactStatus).toBe('contacted');
+
+        const r = await moveDeal(tx, {
+          dealId: d.id,
+          stageId: (await stage('to_diagnose')).id,
+          syncLeadStatus,
+        });
+
+        expect((await lead()).contactStatus).toBe('contacted');
+        expect(r.leadStatus).toEqual({ proposed: null, applied: null });
+      });
+    },
+  );
+
+  it('applyStageLeadStatus does nothing for a deal in "A diagnosticar"', async () => {
+    await inTx(async (tx) => {
+      const { leadId, stage, lead } = await world(tx);
+      const d = await createDeal(tx, { leadId, source: 'ui' });
+
+      expect(
+        await applyStageLeadStatus(tx, { dealId: d.id, stageId: (await stage('to_diagnose')).id }),
+      ).toBeNull();
+      expect((await lead()).contactStatus).toBe('to_contact');
+    });
+  });
+
+  it('reopening a closed deal at "A diagnosticar" forces to_contact', async () => {
+    for (const close of ['won', 'lost'] as const)
+      await inTx(async (tx) => {
+        const { leadId, stage, lead } = await world(tx);
+        const d = await createDeal(tx, { leadId, source: 'ui' });
+
+        if (close === 'won') await winDeal(tx, { dealId: d.id });
+        else await loseDeal(tx, { dealId: d.id, reason: 'Timing' });
+
+        await moveDeal(tx, { dealId: d.id, stageId: (await stage('to_diagnose')).id });
+        expect((await lead()).contactStatus).toBe('to_contact');
+      });
   });
 
   it('without the option it syncs as before', async () => {

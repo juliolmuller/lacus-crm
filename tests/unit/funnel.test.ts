@@ -5,6 +5,7 @@ import {
   interactionTarget,
   noEffects,
   previewInteractionEffects,
+  stageEntryStatus,
   syncedStatus,
 } from '@/lib/funnel/status-sync';
 import { type ContactStatus } from '@/lib/leads/labels';
@@ -169,5 +170,22 @@ describe('interactionTarget', () => {
     expect(interactionTarget('note', 'outbound')).toBeNull();
     expect(interactionTarget('system', 'inbound')).toBeNull();
     expect(interactionTarget('call', 'internal')).toBeNull();
+  });
+});
+
+describe('stageEntryStatus', () => {
+  const diagnose = { key: 'to_diagnose', leadStatus: 'to_contact' } as const;
+
+  it('"A diagnosticar" sets no status, except when reopening', () => {
+    expect(stageEntryStatus(diagnose)).toBeNull();
+    expect(stageEntryStatus(diagnose, true)).toBe('to_contact');
+  });
+
+  it('other stages keep their mapping', () => {
+    const contacted = { key: 'contacted', leadStatus: 'contacted' } as const;
+
+    expect(stageEntryStatus(contacted)).toBe('contacted');
+    expect(stageEntryStatus(contacted, true)).toBe('contacted');
+    expect(stageEntryStatus({ key: 'x', leadStatus: null })).toBeNull();
   });
 });

@@ -51,6 +51,7 @@ The probabilities are my guess and stay editable. Without the "Proposta enviada"
 - This **replaces** the "deal created → `negotiating`" rule from section 11.
 - The 1st outbound interaction moves the open deal from `to_diagnose`/`to_contact` to `contacted`. An inbound interaction moves it to `talking`, if the deal is still before that stage. Both cases write `deal_stage_history.source='rule'`.
 - Changed on 2026-11-30: the effects of interactions and the sync on entering the next stage follow `status_automation` (`ask`/`auto`/`off`); see DECISIONS, "Status automation per effect" and "Confirming interaction effects". MCP and REST do not read `status_automation`: only the explicit flags count (DECISIONS, "Explicit effects contract in MCP and REST").
+- Changed on 2026-12-11 (#128): entering `to_diagnose` never changes the status; only reopening a closed deal there applies its `lead_status` (`to_contact`). See DECISIONS, "Entering "A diagnosticar" keeps the lead status (#128)".
 
 **D4. Top leads**: each one that has no open deal gets a deal at the stage equivalent to its status (`new`/`to_contact` → A diagnosticar, `contacted` → Abordado and so on).
 
