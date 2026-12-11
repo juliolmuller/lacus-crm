@@ -8,6 +8,7 @@ import { LeadReminders } from '@/components/reminders/lead-reminders';
 import { toReminderView } from '@/components/reminders/view';
 import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Tabs } from '@/components/ui/tabs';
 import { templateValues } from '@/lib/followups/templates';
 import { formatMoney, formatWhen } from '@/lib/format';
 import { formatDate, leadToRow, spDate } from '@/lib/leads/csv';
@@ -17,7 +18,6 @@ import { type ScoreBreakdown as Breakdown } from '@/lib/score';
 import { type LeadDetail as Detail } from '@/lib/services/lead-detail';
 
 import { LeadDataForm } from './lead-data-form';
-import { LeadTabs } from './lead-tabs';
 import { QuickActions } from './quick-actions';
 import { ScoreBreakdown } from './score-breakdown';
 
@@ -253,7 +253,8 @@ export function LeadDetail({
         templates={d.templates.map((t) => ({ id: t.id, key: t.key, name: t.name, body: t.body }))}
         values={templateValues(lead, niche, region, d.profile)}
       />
-      <LeadTabs
+      <Tabs
+        label="Seções do lead"
         tabs={[
           { id: 'resumo', label: 'Resumo', panel: resumo },
           { id: 'interacoes', label: `Interações (${d.interactions.length})`, panel: interacoes },
