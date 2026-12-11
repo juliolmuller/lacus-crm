@@ -6,10 +6,10 @@ import { dncEvidence } from '@/lib/leads/dnc';
 import { type ContactStatus, type LeadOrigin, statusLabel } from '@/lib/leads/labels';
 import { normalizeName, parseCityNeighborhood } from '@/lib/normalize';
 
-import { createDeal, stageKeyForStatus } from './deals';
+import { createDeal, hasAnyDeal, stageKeyForStatus } from './deals';
 import { changedFields, createLead, type LeadValues, resolveRegion, updateLead } from './leads';
 
-const { leads, niches, deals, interactions } = schema;
+const { leads, niches, interactions } = schema;
 
 export interface ImportOptions {
   dryRun: boolean;
@@ -138,13 +138,7 @@ export async function ensureImportDeal(
 
   if (!stageKey || lead.doNotContact) return;
 
-  const [has] = await tx
-    .select({ id: deals.id })
-    .from(deals)
-    .where(eq(deals.leadId, lead.id))
-    .limit(1);
-
-  if (has) return;
+  if (await hasAnyDeal(tx, lead.id)) return;
 
   const d = await createDeal(tx, {
     leadId: lead.id,

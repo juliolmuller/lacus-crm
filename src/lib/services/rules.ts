@@ -7,7 +7,13 @@ import { parseSetting, settingDefaults } from '@/lib/validation/settings';
 
 const { followupRules, interactions, leads, reminders, settings } = schema;
 
-type Source = 'import' | 'mcp' | 'rule' | 'ui';
+type Source = (typeof schema.actorSource.enumValues)[number];
+
+/**
+ * Origins whose events never fire stage rules (bulk-loaded data, not an owner
+ * action).
+ */
+const RULELESS_SOURCES: ReadonlySet<Source> = new Set<Source>(['import', 'prospecting']);
 
 export type RuleEvent =
   | {
@@ -111,7 +117,7 @@ export async function applyRules(
       resumeInDays: event.resumeInDays,
     };
   } else {
-    if (event.source === 'import') return [];
+    if (event.source && RULELESS_SOURCES.has(event.source)) return [];
 
     fe = {
       kind: event.type,

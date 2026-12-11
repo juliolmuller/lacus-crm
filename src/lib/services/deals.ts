@@ -22,7 +22,7 @@ import { applyRules } from './rules';
 const { deals, dealStages, dealStageHistory, leads, niches, regions, interactions, reminders } =
   schema;
 
-type Source = 'import' | 'mcp' | 'rule' | 'ui';
+type Source = (typeof schema.actorSource.enumValues)[number];
 export type Deal = typeof deals.$inferSelect;
 export type Stage = typeof dealStages.$inferSelect;
 
@@ -215,6 +215,19 @@ async function positionBetween(
 interface Neighbors {
   nextId?: null | string;
   prevId?: null | string;
+}
+
+/**
+ * Whether the lead ever had a deal, in any status.
+ */
+export async function hasAnyDeal(tx: Db, leadId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: deals.id })
+    .from(deals)
+    .where(eq(deals.leadId, leadId))
+    .limit(1);
+
+  return Boolean(row);
 }
 
 /**

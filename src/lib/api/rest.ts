@@ -78,7 +78,8 @@ export const routes: Route[] = [
   {
     method: 'POST',
     path: '/leads/upsert',
-    summary: 'Creates or updates leads from prospecting (idempotent by runId)',
+    summary:
+      'Creates or updates leads from prospecting (idempotent by runId); opens their "A diagnosticar" deal',
     scopes: ['write', 'prospecting'],
     op: upsertLeadsOp,
     input: ({ body }) => body,

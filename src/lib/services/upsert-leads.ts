@@ -1,10 +1,13 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
+import { DIAGNOSE_STAGE_KEY } from '@/lib/funnel/status-sync';
+import { type ContactStatus } from '@/lib/leads/labels';
 import { normalizeName, normalizePhone, parseCityNeighborhood } from '@/lib/normalize';
 import { type LeadInput, type UpsertInput } from '@/lib/validation/upsert';
 
 import { audit } from './audit';
+import { createDeal, DealError, hasAnyDeal, stageKeyForStatus } from './deals';
 import {
   changedFields,
   deriveFields,
@@ -15,11 +18,11 @@ import {
   resolveRegion,
 } from './leads';
 
-const { leads } = schema;
+const { dealStages, leads } = schema;
 
 export class UpsertError extends Error {
   public constructor(
-    public code: 'UNKNOWN_NICHE',
+    public code: 'STAGE_NOT_FOUND' | 'UNKNOWN_NICHE',
     message: string,
   ) {
     super(message);
@@ -31,6 +34,7 @@ export type SkipReason =
 
 export interface UpsertResult {
   created: Array<{ id: string; ref: string }>;
+  dealsCreated: Array<{ dealId: string; leadId: string; ref: string }>;
   skipped: Array<{ reason: SkipReason; ref: string }>;
   updated: Array<{ changed: string[]; id: string; ref: string }>;
 }
@@ -40,15 +44,17 @@ const rating = (n: number | undefined): string | undefined =>
 
 /**
  * SPEC 9.2: normalizes → suppression → matches (place_id, phone, name + region)
- * → updates only machine fields or inserts. All in one transaction, with
- * `audit_log`. Repeating the call does not change the state.
+ * → updates only machine fields or inserts → opens the "A diagnosticar" deal
+ * (new leads, and existing Novo/A abordar leads that never had a deal). All in
+ * one transaction, with `audit_log`. Repeating the call does not change the
+ * state. A missing or archived "A diagnosticar" stage rolls the batch back.
  */
 export async function upsertLeads(
   db: Db,
   input: UpsertInput,
   actor: string,
 ): Promise<UpsertResult> {
-  const out: UpsertResult = { created: [], updated: [], skipped: [] };
+  const out: UpsertResult = { created: [], updated: [], skipped: [], dealsCreated: [] };
 
   return db.transaction(async (tx) => {
     const scoreSettings = await getScoreSettings(tx);
@@ -61,6 +67,57 @@ export async function upsertLeads(
 
       nicheOf.set(l.nicheName, n);
     }
+    const [diagnose] = await tx
+      .select({ id: dealStages.id })
+      .from(dealStages)
+      .where(and(eq(dealStages.key, DIAGNOSE_STAGE_KEY), isNull(dealStages.archivedAt)));
+
+    if (!diagnose)
+      throw new UpsertError(
+        'STAGE_NOT_FOUND',
+        'Stage "A diagnosticar" (to_diagnose) is missing or archived; no lead was saved.',
+      );
+
+    /**
+     * Opens the deal and records it; null when the lead does not qualify or
+     * already has one.
+     */
+    const openDeal = async (
+      lead: { contactStatus: ContactStatus; doNotContact: boolean; id: string; name: string },
+      ref: string,
+    ): Promise<null | string> => {
+      if (lead.doNotContact || stageKeyForStatus(lead.contactStatus) !== DIAGNOSE_STAGE_KEY)
+        return null;
+
+      if (await hasAnyDeal(tx, lead.id)) return null;
+
+      try {
+        const deal = await createDeal(tx, {
+          leadId: lead.id,
+          title: lead.name,
+          stageKey: DIAGNOSE_STAGE_KEY,
+          source: 'prospecting',
+        });
+
+        await audit(tx, {
+          entity: 'deal',
+          entityId: deal.id,
+          action: 'create',
+          actor,
+          diff: { leadId: lead.id, runId: input.runId, queuePosition: input.queuePosition },
+        });
+        out.dealsCreated.push({ ref, leadId: lead.id, dealId: deal.id });
+
+        return deal.id;
+      } catch (e) {
+        // already has an open deal, or was marked "Não contatar" meanwhile: nothing to open
+        if (e instanceof DealError && (e.code === 'OPEN_EXISTS' || e.code === 'DO_NOT_CONTACT'))
+          return null;
+
+        throw e;
+      }
+    };
+
     for (const l of input.leads) {
       const ref = l.placeId ?? l.name;
       const place = parseCityNeighborhood(l.regionLabel);
@@ -127,14 +184,24 @@ export async function upsertLeads(
             .update(leads)
             .set({ ...patch, ...derived })
             .where(eq(leads.id, cur.id));
+        }
+
+        // the machine patch never touches the status, so `cur` is enough to decide
+        const dealId = await openDeal(cur, ref);
+
+        if (changed.length)
           await audit(tx, {
             entity: 'lead',
             entityId: cur.id,
             action: 'upsert_update',
             actor,
-            diff: { runId: input.runId, queuePosition: input.queuePosition, fields: changed },
+            diff: {
+              runId: input.runId,
+              queuePosition: input.queuePosition,
+              fields: changed,
+              ...(dealId ? { dealId } : {}),
+            },
           });
-        }
 
         out.updated.push({ ref, id: cur.id, changed });
         continue;
@@ -169,14 +236,23 @@ export async function upsertLeads(
           regionId: region.id,
           origin: l.origin ?? 'prospecting_automatic',
         })
-        .returning({ id: leads.id });
+        .returning({
+          id: leads.id,
+          contactStatus: leads.contactStatus,
+          doNotContact: leads.doNotContact,
+        });
+      const dealId = await openDeal({ ...row!, name: l.name }, ref);
 
       await audit(tx, {
         entity: 'lead',
         entityId: row!.id,
         action: 'upsert_create',
         actor,
-        diff: { runId: input.runId, queuePosition: input.queuePosition },
+        diff: {
+          runId: input.runId,
+          queuePosition: input.queuePosition,
+          ...(dealId ? { dealId } : {}),
+        },
       });
       out.created.push({ ref, id: row!.id });
     }

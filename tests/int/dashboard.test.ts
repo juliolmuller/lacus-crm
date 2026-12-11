@@ -13,7 +13,7 @@ import {
 import { upsertLeads } from '@/lib/services/upsert-leads';
 import { SettingError } from '@/lib/validation/settings';
 
-import { inTx, schema } from './db';
+import { inTx, schema, seedStages } from './db';
 
 const {
   leads,
@@ -581,6 +581,8 @@ describe('dashboard: numbers match the hand-written SQL', () => {
 
   it('recent activity: a lead created by crm_upsert_leads shows as automatic prospecting', async () => {
     await inTx(async (tx) => {
+      await seedStages(tx);
+
       const [n] = await tx
         .insert(niches)
         .values({ name: 'Nicho Rotina', ticket: 'high' })
@@ -599,9 +601,13 @@ describe('dashboard: numbers match the hand-written SQL', () => {
 
       const a = (await getDashboard(tx, all)).activity;
 
-      expect(a).toEqual([
-        expect.objectContaining({ kind: 'auto_lead', leadName: 'Lead da Rotina' }),
-      ]);
+      expect(a).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: 'auto_lead', leadName: 'Lead da Rotina' }),
+          expect.objectContaining({ kind: 'move', source: 'prospecting' }),
+        ]),
+      );
+      expect(a).toHaveLength(2);
     });
   });
 

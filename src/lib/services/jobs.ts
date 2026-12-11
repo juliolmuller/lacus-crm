@@ -1,7 +1,8 @@
-import { and, eq, gte, inArray, lt, notExists, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, ne, notExists, sql } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
 import { addBusinessDays, spDateTime, spYmd } from '@/lib/followups/business-days';
+import { DIAGNOSE_STAGE_KEY } from '@/lib/funnel/status-sync';
 
 import { type SyncContext, syncReminders } from './calendar-sync';
 import { dealActiveSql } from './deal-active';
@@ -9,8 +10,16 @@ import { resumeDueDeals } from './deal-snooze';
 import { type CompletionSkips, completionSkips } from './reminders';
 import { applyRules, businessCalendar } from './rules';
 
-const { jobRuns, reminders, deals, dealStageHistory, interactions, prospectingQueue, leads } =
-  schema;
+const {
+  jobRuns,
+  reminders,
+  deals,
+  dealStages,
+  dealStageHistory,
+  interactions,
+  prospectingQueue,
+  leads,
+} = schema;
 
 const STALLED_DAYS = 10;
 const REPLAY_HOURS = 48;
@@ -86,7 +95,8 @@ async function reapplyRules(db: Db, now: Date): Promise<number> {
 
 /**
  * "Negociação parada": open for more than 10 business days in the same stage
- * and without an open reminder.
+ * and without an open reminder. Deals in "A diagnosticar" are excluded: the
+ * backlog of undiagnosed leads is expected (#129).
  */
 async function createStalled(db: Db, now: Date): Promise<number> {
   const cal = await businessCalendar(db);
@@ -96,9 +106,11 @@ async function createStalled(db: Db, now: Date): Promise<number> {
     .select({ d: deals })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
+    .innerJoin(dealStages, eq(dealStages.id, deals.stageId))
     .where(
       and(
         eq(deals.status, 'open'),
+        ne(dealStages.key, DIAGNOSE_STAGE_KEY),
         dealActiveSql(today),
         eq(leads.doNotContact, false),
         lt(deals.stageEnteredAt, new Date(now.getTime() - STALLED_DAYS * 86_400_000)),
@@ -122,7 +134,15 @@ async function createStalled(db: Db, now: Date): Promise<number> {
       const [still] = await tx
         .select({ id: deals.id })
         .from(deals)
-        .where(and(eq(deals.id, d.id), eq(deals.status, 'open'), dealActiveSql(today)))
+        .innerJoin(dealStages, eq(dealStages.id, deals.stageId))
+        .where(
+          and(
+            eq(deals.id, d.id),
+            eq(deals.status, 'open'),
+            ne(dealStages.key, DIAGNOSE_STAGE_KEY),
+            dealActiveSql(today),
+          ),
+        )
         .for('update');
 
       if (!still) return 0;

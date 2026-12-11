@@ -877,7 +877,7 @@ export const snoozeReminderOp = op({
 export const upsertLeadsOp = op({
   name: 'crm_upsert_leads',
   description:
-    'Creates or updates leads coming from prospecting (idempotent by runId; only machine fields on existing leads). Optional `origin` (default prospecting_automatic) only applies on creation: an existing lead keeps its origin.',
+    'Creates or updates leads coming from prospecting (idempotent by runId; only machine fields on existing leads). Optional `origin` (default prospecting_automatic) only applies on creation: an existing lead keeps its origin. Every created lead, and every existing lead that never had a deal and is still Novo/A abordar, gets an open deal at "A diagnosticar" (title = lead name) in the same transaction; listed in `dealsCreated`. If the "A diagnosticar" stage is missing or archived the whole batch fails with `conflict` and nothing is saved.',
   scopes: ['write', 'prospecting'],
   prospecting: true,
   input: upsertInput,
