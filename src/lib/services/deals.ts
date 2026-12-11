@@ -732,7 +732,7 @@ export type TimelineItem =
   | { at: Date; id: string; kind: 'reminder'; row: typeof reminders.$inferSelect };
 
 /**
- * Deal drawer: the deal, the lead and the unified timeline (lead interactions +
+ * Deal page: the deal, the lead and the unified timeline (lead interactions +
  * stages + reminders).
  */
 export async function getDealDetail(db: Db, id: string) {

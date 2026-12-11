@@ -520,7 +520,12 @@ test.describe('deal page', () => {
     await expect(page.getByRole('heading', { level: 1, name: a!.name })).toBeVisible();
   });
 
-  for (const id of ['00000000-0000-4000-8000-000000000000', 'not-a-uuid']) {
+  // the hyphen-only id has the length and the alphabet of a uuid, but Postgres rejects it
+  for (const id of [
+    '00000000-0000-4000-8000-000000000000',
+    'not-a-uuid',
+    '------------------------------------',
+  ]) {
     test(`shows not found for ${id}`, async ({ page }) => {
       await page.goto(`/api/e2e/login?next=/funnel/${id}`);
       await expect(page.getByRole('heading', { level: 1, name: 'Negociação' })).toBeVisible();

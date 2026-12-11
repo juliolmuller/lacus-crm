@@ -1024,7 +1024,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 **Decision.**
 
 1. **Route `/funnel/[id]`**, nested under the funnel so the sidebar and bottom nav keep highlighting "Funil" (`isActive` matches `href/…`). `page.tsx`, `loading.tsx` and `error.tsx` follow `/leads/[id]`. The owner check is the one in `src/app/(app)/layout.tsx`.
-2. **Id validation** uses the same regex as `/leads/[id]`. A malformed or unknown id renders the not-found state inside the page with HTTP 200.
+2. **Id validation** is a strict 8-4-4-4-12 hex pattern (the looser `[0-9a-f-]{36}` used by `/leads/[id]` lets an id such as 36 hyphens reach Postgres, which throws instead of returning no row). A malformed or unknown id renders the not-found state inside the page with HTTP 200.
 3. **Headings.** The page `<h1>` is the deal title ("Negociação" when not found). The section headings in `DealDetailView` became `<h2>` to avoid an h1→h3 jump (axe `heading-order`).
 4. **Width** `max-w-3xl` while the content is one column.
 5. **Metadata** is the static title "Negociação".
@@ -1035,7 +1035,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 **Consequences.**
 
-- The board is not mounted on the deal page, so no refresh on focus there.
+- The board is not mounted on the deal page, so no refresh on focus there, and coming back through the "Funil" link starts the board from its initial scroll position and column.
 - Filters other than the board's are lost on the way back from non-board entry points.
 - `?deal=` survives only as a legacy redirect.
 - The `/design-system` demo is unchanged.

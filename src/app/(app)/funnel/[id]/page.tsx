@@ -10,6 +10,10 @@ import { getDealDetail } from '@/lib/services/deals';
 
 export const metadata: Metadata = { title: 'Negociação' };
 
+// Strict 8-4-4-4-12 shape: a looser pattern lets `-----…` through and Postgres then throws
+// `invalid input syntax for type uuid`, which would hit `error.tsx` instead of the not-found state.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Full deal page. The board params (`?snoozed=`) ride along only to restore the
  * board through the back link.
@@ -23,7 +27,7 @@ export default async function Page({
 }): Promise<React.JSX.Element> {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const today = spYmd(new Date());
-  const d = /^[0-9a-f-]{36}$/i.test(id) ? await getDealDetail(getDb(), id) : null;
+  const d = UUID.test(id) ? await getDealDetail(getDb(), id) : null;
   const { includeSnoozed } = parseBoardFilters(sp);
   const back = includeSnoozed ? '/funnel?snoozed=true' : '/funnel';
 

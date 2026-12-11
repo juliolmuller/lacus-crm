@@ -256,7 +256,7 @@ export async function previewInteractionAction(
 }
 
 /**
- * Quick interaction creation (lead and deal drawer).
+ * Quick interaction creation (lead drawer and deal page).
  */
 export async function logInteractionAction(input: unknown): Promise<Result<{ reminders: number }>> {
   await requireOwner();
