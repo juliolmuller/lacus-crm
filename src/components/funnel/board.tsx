@@ -218,10 +218,8 @@ export function FunnelBoard({
   cards,
   snoozedCount,
   today,
-  drawerOpen = false,
 }: {
   cards: BoardCard[];
-  drawerOpen?: boolean;
   snoozedCount: number;
   stages: Stage[];
   today: string;
@@ -249,7 +247,7 @@ export function FunnelBoard({
   const [current, setCurrent] = useState(0);
 
   useRefreshOnFocus({
-    busy: active !== null || saving > 0 || closing !== null || statusOpen || drawerOpen,
+    busy: active !== null || saving > 0 || closing !== null || statusOpen,
   });
 
   const snapshotRef = useRef<Cols>(cols);
@@ -355,8 +353,8 @@ export function FunnelBoard({
     if (Date.now() - lastDragRef.current > 250) {
       const q = new URLSearchParams(searchParams);
 
-      q.set('deal', id);
-      router.push(`/funnel?${q}`);
+      q.delete('deal'); // a legacy param must never leak into the deal URL
+      router.push(q.size ? `/funnel/${id}?${q}` : `/funnel/${id}`);
     }
   };
 

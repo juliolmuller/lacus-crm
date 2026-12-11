@@ -137,8 +137,8 @@ const MESSAGE_LINK =
   'inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-primary underline-offset-4 hover:underline';
 
 /**
- * Reminder item (list and drawers). On mobile: swipe → complete, ← postpone
- * (equivalent buttons always visible).
+ * Reminder item (list, drawer and deal page). On mobile: swipe → complete, ←
+ * postpone (equivalent buttons always visible).
  */
 export function ReminderItem({
   r,

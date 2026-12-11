@@ -18,8 +18,8 @@ import {
 } from './reminder-message-fields';
 
 /**
- * Reminders of a lead/deal (drawers) with quick creation: title + date
- * shortcuts.
+ * Reminders of a lead/deal (lead drawer and deal page) with quick creation:
+ * title + date shortcuts.
  */
 export function LeadReminders({
   leadId,

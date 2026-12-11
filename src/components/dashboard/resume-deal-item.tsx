@@ -68,7 +68,7 @@ export function ResumeDealItem({
       </div>
       <div className="flex flex-wrap gap-2">
         <Link
-          href={`/funnel?deal=${d.dealId}`}
+          href={`/funnel/${d.dealId}`}
           aria-describedby={describedBy}
           className={buttonVariants({ variant: 'secondary', size: 'lg' })}
         >

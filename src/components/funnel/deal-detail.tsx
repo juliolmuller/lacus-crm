@@ -22,7 +22,7 @@ export const DealNotFound = (): React.JSX.Element => (
 const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
 
 /**
- * Deal drawer content: data, new interaction and timeline unificada.
+ * Deal page content: data, new interaction and timeline unificada.
  */
 export function DealDetailView({
   d,
@@ -67,21 +67,21 @@ export function DealDetailView({
         )}
       </header>
       <section aria-labelledby="deal-data" className="flex flex-col gap-3">
-        <h3 id="deal-data" className="text-section">
+        <h2 id="deal-data" className="text-section">
           Dados
-        </h3>
+        </h2>
         <DealForm key={String(deal.updatedAt)} id={deal.id} deal={deal} />
       </section>
       <section aria-labelledby="deal-new" className="flex flex-col gap-3">
-        <h3 id="deal-new" className="text-section">
+        <h2 id="deal-new" className="text-section">
           Nova interação
-        </h3>
+        </h2>
         <InteractionForm leadId={lead.id} disabled={lead.doNotContact} />
       </section>
       <section aria-labelledby="deal-reminders" className="flex flex-col gap-3">
-        <h3 id="deal-reminders" className="text-section">
+        <h2 id="deal-reminders" className="text-section">
           Lembretes
-        </h3>
+        </h2>
         <LeadReminders
           leadId={lead.id}
           dealId={deal.status === 'open' ? deal.id : null}
@@ -90,9 +90,9 @@ export function DealDetailView({
         />
       </section>
       <section aria-labelledby="deal-timeline" className="flex flex-col gap-3">
-        <h3 id="deal-timeline" className="text-section">
+        <h2 id="deal-timeline" className="text-section">
           Linha do tempo
-        </h3>
+        </h2>
         <DealTimeline items={d.timeline} />
       </section>
     </div>

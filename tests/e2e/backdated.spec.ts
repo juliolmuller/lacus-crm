@@ -83,7 +83,7 @@ test('reminders: only a backdated completion shows the badge, with "Concluído e
   await expect(tip).toHaveAttribute('data-state', 'closed');
 });
 
-test('lead page and deal drawer show the badge only on the backdated interaction', async ({
+test('lead page and deal page show the badge only on the backdated interaction', async ({
   page,
 }) => {
   const tag = stamp();
@@ -116,13 +116,13 @@ test('lead page and deal drawer show the badge only on the backdated interaction
     ),
   ).toHaveCount(0);
 
-  await page.goto(`/api/e2e/login?next=/funnel?deal=${lead.dealId}`);
+  await page.goto(`/api/e2e/login?next=/funnel/${lead.dealId}`);
 
-  const drawer = page.getByRole('dialog', { name: lead.name });
+  const main = page.getByRole('main');
 
-  await expect(drawer).toBeVisible();
-  await expect(badge(drawer)).toHaveCount(1);
-  await badge(drawer).click();
-  await expect(drawer.getByRole('tooltip')).toHaveAttribute('data-state', 'open');
-  await expect(drawer.getByRole('tooltip')).toContainText('Registrado em');
+  await expect(main.getByRole('heading', { level: 1, name: lead.name })).toBeVisible();
+  await expect(badge(main)).toHaveCount(1);
+  await badge(main).click();
+  await expect(main.getByRole('tooltip')).toHaveAttribute('data-state', 'open');
+  await expect(main.getByRole('tooltip')).toContainText('Registrado em');
 });

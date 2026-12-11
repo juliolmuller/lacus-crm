@@ -556,7 +556,7 @@ Decision:
 2. **Signals:** `focus` on the window and `visibilitychange` on the document, only with the page visible. De-duplication comes from the 5 s interval measured from the start of the last refresh; the first signal after mounting is never blocked.
 3. **One refresh at a time:** it runs inside `startTransition` and the lock is released when `isPending` goes back to `false`; a 30 s safety timeout also releases it, so the gate never gets stuck.
 4. **Busy defers, does not lose:** during a drag, a move being saved, Ganho/Perdido or status dialogs and an open drawer, the signal only marks "pending"; on release, a refresh runs (ignoring the interval) if the page is visible and online.
-5. **The drawer counts as a funnel dialog.** `DealForm` uses `key={String(deal.updatedAt)}`; a refresh after the same deal changes from outside would remount the form and lose the typed text. Skipping the refresh with the drawer open is the only deterministic way to keep the text. Consequence: the drawer's content does not update on focus; on close, the page renders again and the pending refresh runs.
+5. _(Superseded by #134: the deal opens as a page and `drawerOpen` was removed.)_ **The drawer counts as a funnel dialog.** `DealForm` uses `key={String(deal.updatedAt)}`; a refresh after the same deal changes from outside would remount the form and lose the typed text. Skipping the refresh with the drawer open is the only deterministic way to keep the text. Consequence: the drawer's content does not update on focus; on close, the page renders again and the pending refresh runs.
 6. **Offline and errors in silence:** no refresh with `navigator.onLine === false`; exceptions are swallowed, with no toast or log.
 7. **There may be two refreshes after a move:** `persist()` already calls `router.refresh()`; a refresh deferred during the move may run right before. They are idempotent and Next merges them, so we accept it without coupling `persist` to the hook.
 
@@ -692,7 +692,7 @@ Context: after #55 the board still showed every open deal, postponed or not. #58
 Decision:
 
 1. **Service option.** `listBoard(db, { includeSnoozed?, today? })`; `includeSnoozed` defaults to `false` and `today` to `spYmd(new Date())` (tests inject it). Without it, `dealActiveSql(today)` is applied to the open-cards query and to the per-stage totals, so counts and sums follow the toggle. `BoardCard` gains `snoozed` (`!isDealActive`), and `listBoard` returns `snoozedCount` (open postponed deals in non-archived stages, whatever the toggle). A deal whose resume date is today is active and never hidden, even if the daily job has not cleared it.
-2. **URL parameter `?snoozed=true`.** English, like the existing `deal` parameter (the issue suggested `?adiadas=1`). Parsed with nuqs `parseAsBoolean.withDefault(false)` on the client and `createLoader` on the server (`src/lib/funnel/board-filters.ts`); invalid values fall back to `false` and turning the switch off removes the parameter. Opening a deal builds the URL from the current search params, so the toggle survives opening and closing the drawer.
+2. **URL parameter `?snoozed=true`.** English, like the existing `deal` parameter (the issue suggested `?adiadas=1`). Parsed with nuqs `parseAsBoolean.withDefault(false)` on the client and `createLoader` on the server (`src/lib/funnel/board-filters.ts`); invalid values fall back to `false` and turning the switch off removes the parameter. Opening a deal builds the URL from the current search params, so the toggle survives opening and closing the drawer. _(Since #134 the board carries its params to `/funnel/<id>` and the back link restores them.)_
 3. **Switch.** A `role="switch"` button with `aria-checked`, the visible label "Mostrar adiadas" and a 44 px target, always rendered next to the page title so the layout does not shift.
 4. **Card marker.** Dashed `--snoozed` border, `CalendarClock` icon and "Adiada até dd/mm" (`dd/mm/aaaa` when the year differs from today's), formatted from the `YYYY-MM-DD` string without `Date`. Two new tokens, `--snoozed` and `--snoozed-text`, in both themes with a unit contrast test.
 5. **Empty state.** The full-board empty state shows only when there are no cards, no counts and `snoozedCount === 0`; if every deal is postponed and the toggle is off, the columns show their own "Nenhuma negociação".
@@ -846,7 +846,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
    | `/termos`         | `/terms`        |
 
 2. **No backward compatibility.** The old paths return 404: no redirects, no proxy rewrites, no alias routes. The owner updates the Google consent-screen links and refreshes the installed PWA (docs/DEPLOY.md, "Route rename (#81): owner steps").
-3. **Query parameters and hashes keep their names.** `?novo=1`, `?tab=`, `?deal=`, `?snoozed=`, `?google=<status>`, `#google`, `#tokens` and `#score` are contracts that the UI and the tests rely on; renaming them is a separate change.
+3. **Query parameters and hashes keep their names** (`?deal=` is a legacy redirect since #134). `?novo=1`, `?tab=`, `?deal=`, `?snoozed=`, `?google=<status>`, `#google`, `#tokens` and `#score` are contracts that the UI and the tests rely on; renaming them is a separate change.
 4. **Not route segments, left untouched:** the import `kind` value `'fila'` (`/api/leads/import`, the import wizard) and the `.data/fila.csv` file name. They are a data contract, not URLs.
 5. **Older entries are updated in place.** Paths inside earlier DECISIONS, SPEC and other docs now name the real routes, and the surrounding text is untouched. This mapping table is the only place the old paths remain.
 6. **E2E specs follow the routes** (`funnel`, `queue`, `reminders`, `settings`, `confirm-effects`). The Playwright config regexes that serialize `settings.spec.ts` and `confirm-effects.spec.ts` were renamed in the same change.
@@ -1016,3 +1016,26 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 5. The "avoid" side is a static drawing plus text; the page never stacks two dialogs.
 
 **Consequence.** New UI follows the rule and reviewers use the checklist in `DESIGN.md`. The legacy cases remain until a separate issue of epic #132 migrates them. The `close` stopPropagation in `Dialog` stays.
+
+## Deal detail as a full page (#134) (11/12/2026)
+
+**Context.** The deal opened in a side drawer (`/funnel?deal=<id>`), so the modals opened from it stacked a second backdrop on the drawer's. Part of epic #132; the two-column layout comes in a later step.
+
+**Decision.**
+
+1. **Route `/funnel/[id]`**, nested under the funnel so the sidebar and bottom nav keep highlighting "Funil" (`isActive` matches `href/…`). `page.tsx`, `loading.tsx` and `error.tsx` follow `/leads/[id]`. The owner check is the one in `src/app/(app)/layout.tsx`.
+2. **Id validation** is a strict 8-4-4-4-12 hex pattern (the looser `[0-9a-f-]{36}` used by `/leads/[id]` lets an id such as 36 hyphens reach Postgres, which throws instead of returning no row). A malformed or unknown id renders the not-found state inside the page with HTTP 200.
+3. **Headings.** The page `<h1>` is the deal title ("Negociação" when not found). The section headings in `DealDetailView` became `<h2>` to avoid an h1→h3 jump (axe `heading-order`).
+4. **Width** `max-w-3xl` while the content is one column.
+5. **Metadata** is the static title "Negociação".
+6. **Board filters carried cheaply.** The board's `open(id)` keeps its search params (`/funnel/<id>?snoozed=true`); the deal page parses them with `parseBoardFilters` and the back link restores them. Other entry points link without filters.
+7. **Legacy redirect.** `/funnel?deal=<id>` redirects on the server to `/funnel/<id>`; other params are dropped and the id is not validated there.
+8. **`drawerOpen` removed.** The board is not mounted while a deal is open, so there is no refresh on focus on the deal page and typed text is safe. `UrlDrawer` stays for `/leads`.
+9. **Back link** "Funil" with an `ArrowLeft` icon and a 44 px touch target.
+
+**Consequences.**
+
+- The board is not mounted on the deal page, so no refresh on focus there, and coming back through the "Funil" link starts the board from its initial scroll position and column.
+- Filters other than the board's are lost on the way back from non-board entry points.
+- `?deal=` survives only as a legacy redirect.
+- The `/design-system` demo is unchanged.

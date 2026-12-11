@@ -9,8 +9,7 @@ import { createDealAction } from '@/app/(app)/funnel/actions';
 import { Button } from '@/components/ui/button';
 
 /**
- * "Criar negociação": opens in A diagnosticar and takes you to the deal drawer
- * in the funnel.
+ * "Criar negociação": opens in A diagnosticar and takes you to the deal page.
  */
 export function CreateDealButton({
   leadId,
@@ -38,7 +37,7 @@ export function CreateDealButton({
           }
 
           toast.success('Negociação criada em A diagnosticar');
-          router.push(`/funnel?deal=${r.id}`);
+          router.push(`/funnel/${r.id}`);
         })
       }
     >

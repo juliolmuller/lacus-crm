@@ -348,6 +348,22 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`axe: deal page in the ${theme} theme`, async ({ page }) => {
+    const [lead] = await seedDeals(
+      [`E2E Axe Negociacao ${Date.now()}${Math.floor(Math.random() * 1000)}`],
+      'to_diagnose',
+    );
+
+    try {
+      await open(page, theme, `/funnel/${lead!.dealId}`, lead!.name);
+      await scan(page);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
   test(`axe: postpone deal (dialog and banner) in the ${theme} theme`, async ({ page }) => {
     const [lead] = await seedDeals(
       [`E2E Axe Adiar ${Date.now()}${Math.floor(Math.random() * 1000)}`],
@@ -355,7 +371,7 @@ for (const theme of ['light', 'dark'] as const) {
     );
 
     try {
-      await open(page, theme, `/funnel?deal=${lead!.dealId}`, 'Funil');
+      await open(page, theme, `/funnel/${lead!.dealId}`, lead!.name);
       await page.getByRole('button', { name: 'Adiar negociação' }).click();
       await expect(page.getByRole('dialog', { name: 'Adiar negociação' })).toBeVisible();
       await scan(page);
