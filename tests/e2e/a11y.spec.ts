@@ -256,6 +256,31 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: overlays demo on /design-system in the ${theme} theme`, async ({ page }) => {
+    await open(page, theme, '/design-system', 'Design System');
+
+    const section = page.locator('section:has(> #sobreposicoes)');
+
+    await section.scrollIntoViewIfNeeded();
+
+    const toggle = section.getByRole('button', { name: 'Registrar interação' });
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(section.getByLabel('Resumo')).toBeVisible();
+    await scan(page);
+
+    await section.getByRole('button', { name: 'Abrir diálogo em etapas' }).click();
+    await expect(page.getByRole('dialog', { name: 'Registrar interação' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByText('Etapa 2 de 2')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await scan(page);
+
+    await page.getByRole('button', { name: 'Concluir' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test(`axe: new lead (with Origem) and import in the ${theme} theme`, async ({ page }) => {
     await open(page, theme, '/leads', 'Leads');
     await page.getByRole('button', { name: 'Novo lead' }).click();

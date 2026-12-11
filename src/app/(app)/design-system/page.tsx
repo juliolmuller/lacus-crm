@@ -8,6 +8,7 @@ import { DashboardDemo } from '@/components/design-system/dashboard-demo';
 import { FunnelDemo } from '@/components/design-system/funnel-demo';
 import { LeadsDemo } from '@/components/design-system/leads-demo';
 import { MenuDemo } from '@/components/design-system/menu-demo';
+import { OverlaysDemo } from '@/components/design-system/overlays-demo';
 import { ToastDemo } from '@/components/design-system/toast-demo';
 import {
   Badge,
@@ -356,6 +357,10 @@ export default function DesignSystemPage(): React.JSX.Element {
 
       <Section id="leads" title="Leads: tabela, drawer, abas e estados">
         <LeadsDemo />
+      </Section>
+
+      <Section id="sobreposicoes" title="Sobreposições">
+        <OverlaysDemo />
       </Section>
 
       <Section id="funil" title="Funil: cartão, coluna e linha do tempo">
