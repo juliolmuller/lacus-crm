@@ -270,15 +270,20 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(section.getByLabel('Resumo')).toBeVisible();
     await scan(page);
 
-    await section.getByRole('button', { name: 'Abrir diálogo em etapas' }).click();
-    await expect(page.getByRole('dialog', { name: 'Registrar interação' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continuar' }).click();
-    await expect(page.getByText('Etapa 2 de 2')).toBeVisible();
+    const opener = section.getByRole('button', { name: 'Abrir diálogo em etapas' });
+    const dialog = page.getByRole('dialog', { name: 'Registrar interação' });
+
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Continuar' }).click();
+    await expect(dialog.getByText('Etapa 2 de 2')).toBeFocused(); // focus follows the replaced content
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await scan(page);
 
-    await page.getByRole('button', { name: 'Concluir' }).click();
+    // scoped to the dialog: /design-system has other "Concluir" buttons (reminder demos)
+    await dialog.getByRole('button', { name: 'Concluir' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opener).toBeFocused(); // native <dialog> returns focus to the trigger
   });
 
   test(`axe: new lead (with Origem) and import in the ${theme} theme`, async ({ page }) => {

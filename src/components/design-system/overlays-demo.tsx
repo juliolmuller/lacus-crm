@@ -8,6 +8,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 
 const card = 'flex flex-col gap-4 rounded-lg border border-border bg-surface-1 p-4';
+const backdrop = 'absolute inset-0 bg-black/50';
+// the labels sit above the backdrops so they stay readable (a dimmed label would lose contrast)
+const chip = 'absolute rounded-sm border border-border bg-surface-1 px-1.5 py-0.5';
 
 /**
  * Do/avoid demo of the single-backdrop rule (DESIGN.md, "Overlays"). The "do"
@@ -17,6 +20,7 @@ const card = 'flex flex-col gap-4 rounded-lg border border-border bg-surface-1 p
 export function OverlaysDemo(): React.JSX.Element {
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const focusStepRef = useRef(false);
   const [expanded, setExpanded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
@@ -29,6 +33,13 @@ export function OverlaysDemo(): React.JSX.Element {
   const closeDialog = (): void => {
     setDialogOpen(false);
     setStep(1);
+  };
+
+  // The step content is remounted (`key`), so focus moves to the new step label (see its `ref`):
+  // it must not fall to <body> nor stay on a button that now means something else.
+  const goTo = (next: 1 | 2): void => {
+    focusStepRef.current = true;
+    setStep(next);
   };
 
   return (
@@ -82,8 +93,19 @@ export function OverlaysDemo(): React.JSX.Element {
             </p>
           </div>
           <Dialog open={dialogOpen} onClose={closeDialog} title="Registrar interação">
-            <div className="flex flex-col gap-4">
-              <p className="text-label text-text-muted">Etapa {step} de 2</p>
+            <div key={step} className="flex flex-col gap-4">
+              <p
+                ref={(el) => {
+                  if (el && focusStepRef.current) {
+                    focusStepRef.current = false;
+                    el.focus();
+                  }
+                }}
+                tabIndex={-1}
+                className="text-label text-text-muted"
+              >
+                Etapa {step} de 2
+              </p>
               {step === 1 ? (
                 <>
                   <Field label="Resumo" placeholder="Ex.: Liguei e pediu retorno na sexta." />
@@ -91,7 +113,7 @@ export function OverlaysDemo(): React.JSX.Element {
                     <Button variant="secondary" size="lg" onClick={closeDialog}>
                       Cancelar
                     </Button>
-                    <Button size="lg" onClick={() => setStep(2)}>
+                    <Button size="lg" onClick={() => goTo(2)}>
                       Continuar
                     </Button>
                   </div>
@@ -102,7 +124,7 @@ export function OverlaysDemo(): React.JSX.Element {
                     Confirmar efeitos: um lembrete de retorno será criado para a sexta.
                   </p>
                   <div className="flex justify-end gap-2">
-                    <Button variant="secondary" size="lg" onClick={() => setStep(1)}>
+                    <Button variant="secondary" size="lg" onClick={() => goTo(1)}>
                       Voltar
                     </Button>
                     <Button size="lg" onClick={closeDialog}>
@@ -121,15 +143,21 @@ export function OverlaysDemo(): React.JSX.Element {
           </h3>
           <div
             aria-hidden
-            className="relative flex h-40 items-center justify-center overflow-hidden rounded-md border border-border bg-surface-2 text-label text-text"
+            className="relative h-44 overflow-hidden rounded-md border border-border bg-surface-3 text-label text-text"
           >
-            <div className="absolute inset-3 flex items-start rounded-md border border-border-strong bg-surface-2 p-2">
-              Drawer
+            <div className="absolute inset-0 flex flex-col gap-2 p-3 pt-10">
+              <div className="h-2 w-1/6 rounded-full bg-text-subtle" />
+              <div className="h-2 w-1/5 rounded-full bg-text-subtle" />
+              <div className="h-2 w-1/6 rounded-full bg-text-subtle" />
             </div>
-            <div className="absolute inset-0 bg-black/50" />
-            <div className="relative flex h-16 w-2/3 items-start rounded-md border border-border-strong bg-surface-2 p-2">
+            <div className={backdrop} />
+            <div className="absolute inset-y-3 right-3 left-1/4 rounded-md border border-border-strong bg-surface-1" />
+            <div className={backdrop} />
+            <div className="absolute top-1/2 left-1/2 flex h-16 w-1/2 -translate-x-1/2 -translate-y-1/2 items-start rounded-md border border-border-strong bg-surface-1 p-2 shadow-e3">
               Diálogo
             </div>
+            <span className={`${chip} top-2 left-2`}>Página</span>
+            <span className={`${chip} top-5 left-[calc(25%+0.5rem)]`}>Drawer</span>
           </div>
           <p className="text-body text-text-muted">
             Diálogo aberto sobre um drawer ou sobre outro diálogo: dois fundos escurecidos

@@ -57,14 +57,14 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 - Do multi-step flows replace content instead of stacking?
 - Does focus return to the trigger on close?
 
-**Legacy exceptions (do not copy).** Dialogs that open from the deal or lead drawer (`src/components/ui/url-drawer.tsx`):
+**Legacy exceptions (do not copy).** Dialogs that open on top of the deal or lead drawer (`src/components/ui/url-drawer.tsx`) or of another dialog:
 
-- `src/components/reminders/reminder-item.tsx` (Concluir, Adiar, Editar)
-- `src/components/funnel/snooze-dialog.tsx` (`SnoozeDealDialog`)
-- `src/components/funnel/close-dialogs.tsx` (Ganho/Perdido)
-- `src/components/funnel/interaction-effects-dialog.tsx`
-- `src/components/funnel/stage-status-dialog.tsx`
-- `src/components/leads/quick-actions.tsx`
+- `src/components/reminders/reminder-item.tsx` (Concluir, Adiar, Editar), shown in the drawer through `lead-reminders.tsx`; Concluir also opens the effects confirmation over its own dialog
+- `src/components/funnel/snooze-dialog.tsx` (`SnoozeDealDialog`), through `deal-snooze-controls.tsx`
+- `src/components/funnel/interaction-effects-dialog.tsx`, from `interaction-form.tsx` (deal drawer), `quick-actions.tsx` and `reminder-item.tsx`
+- `src/components/leads/quick-actions.tsx` (Excluir, Não contatar, link da sessão)
+
+Not exceptions: the Ganho/Perdido (`close-dialogs.tsx`) and stage-status (`stage-status-dialog.tsx`) dialogs open from the funnel board, which is inert while the drawer (a modal `<dialog>`) is open, so they are never stacked on it.
 
 `Dialog` stops the `close` event from bubbling only so that these cases keep working; new code must not rely on it. See the do/avoid demo in `/design-system`, section "Sobreposições".
 
