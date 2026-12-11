@@ -143,7 +143,7 @@ async function createStalled(db: Db, now: Date): Promise<number> {
             dealActiveSql(today),
           ),
         )
-        .for('update');
+        .for('update', { of: deals });
 
       if (!still) return 0;
 

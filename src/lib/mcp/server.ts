@@ -37,7 +37,9 @@ const summary = (r: unknown): string => {
     return `${o.items.length} item(s)${o.nextCursor ? ', more available (nextCursor)' : ''}`;
 
   if (o && Array.isArray(o.created))
-    return `criados ${o.created.length}, atualizados ${(o.updated as unknown[]).length}, ignorados ${(o.skipped as unknown[]).length}`;
+    return `criados ${o.created.length}, atualizados ${(o.updated as unknown[]).length}, ignorados ${(o.skipped as unknown[]).length}${
+      Array.isArray(o.dealsCreated) ? `, negociações abertas ${o.dealsCreated.length}` : ''
+    }`;
 
   return 'ok';
 };
