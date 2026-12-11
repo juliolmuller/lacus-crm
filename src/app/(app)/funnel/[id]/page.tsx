@@ -32,7 +32,7 @@ export default async function Page({
   const back = includeSnoozed ? '/funnel?snoozed=true' : '/funnel';
 
   return (
-    <section className="flex max-w-3xl flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <Link
         href={back}
         className="inline-flex min-h-11 items-center gap-1 self-start text-body text-text-muted hover:text-text"
@@ -45,10 +45,10 @@ export default async function Page({
           <DealDetailView d={d} today={today} />
         </>
       ) : (
-        <>
+        <div className="flex max-w-3xl flex-col gap-4">
           <h1 className="text-page">Negociação</h1>
           <DealNotFound />
-        </>
+        </div>
       )}
     </section>
   );
