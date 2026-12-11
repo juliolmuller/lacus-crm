@@ -35,6 +35,39 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 
 `Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`; disabled shows `not-allowed`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
 
+## Overlays
+
+**Rule.** A view shows at most one layer with a backdrop (`Dialog`, `center` or `side`; both use `backdrop:bg-black/50`). A drawer or a dialog must not open another dialog on top of it: two stacked backdrops darken the page twice and make focus, Escape and closing ambiguous.
+
+**Alternatives, in order of preference.**
+
+1. Inline expansion or disclosure (`<button aria-expanded aria-controls>`).
+2. A popover or menu with no backdrop (`MenuButton`).
+3. An in-place confirmation or an undo toast (`Toaster` with an action, 8 s).
+4. A dedicated route or page (on mobile the lead drawer is already the full route `/leads/[id]`).
+5. Only when unavoidable, a single modal.
+
+**Chained steps.** Keep them in the same layer: replace the dialog content (step 1, then step 2) or show the next step inline. "Log interaction, then confirm effects" must not open a second modal.
+
+**Reviewer checklist.**
+
+- Does this open a `Dialog` from inside a `Dialog` or a drawer?
+- Could it be inline, a menu or a toast?
+- If it is a modal, is it the only backdrop on screen?
+- Do multi-step flows replace content instead of stacking?
+- Does focus return to the trigger on close?
+
+**Legacy exceptions (do not copy).** Dialogs that open on top of the deal or lead drawer (`src/components/ui/url-drawer.tsx`) or of another dialog:
+
+- `src/components/reminders/reminder-item.tsx` (Concluir, Adiar, Editar), shown in the drawer through `lead-reminders.tsx`; Concluir also opens the effects confirmation over its own dialog
+- `src/components/funnel/snooze-dialog.tsx` (`SnoozeDealDialog`), through `deal-snooze-controls.tsx`
+- `src/components/funnel/interaction-effects-dialog.tsx`, from `interaction-form.tsx` (deal drawer), `quick-actions.tsx` and `reminder-item.tsx`
+- `src/components/leads/quick-actions.tsx` (Excluir, Não contatar, link da sessão)
+
+Not exceptions: the Ganho/Perdido (`close-dialogs.tsx`) and stage-status (`stage-status-dialog.tsx`) dialogs open from the funnel board, which is inert while the drawer (a modal `<dialog>`) is open, so they are never stacked on it.
+
+`Dialog` stops the `close` event from bubbling only so that these cases keep working; new code must not rely on it. See the do/avoid demo in `/design-system`, section "Sobreposições".
+
 ## Brand
 
 - **Name**: Lacus CRM (never "LACUS"). **Owner**: Lacus Solutions.

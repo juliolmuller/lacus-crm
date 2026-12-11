@@ -79,6 +79,7 @@ test('/design-system opens behind the login and shows the brand', async ({ page 
   await page.goto('/api/e2e/login?next=/design-system');
   await expect(page.getByRole('heading', { name: 'Marca' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Botões' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sobreposições' })).toBeVisible();
 });
 
 test('Configurações > Aparência leads to the Design System', async ({ page, isMobile }) => {

@@ -66,6 +66,7 @@ Run the relevant gates before saying something works; never claim an unrun check
 - Every user-facing string is Brazilian Portuguese, natural and direct (until the i18n work in #9 adds English).
 - Tokens from `src/app/globals.css` (Tailwind v4 `@theme`), primitives from `src/components/ui`. Dark is the default; light comes from `data-theme="light"`.
 - WCAG 2.2 AA: 44 px touch targets, visible focus ring, information never conveyed by color alone, `prefers-reduced-motion` honored. Verify with `@axe-core/playwright` (zero violations).
+- At most one backdrop per view: a drawer or dialog never opens another dialog on top of it; prefer inline, menu, toast or a route. See [DESIGN.md](DESIGN.md#overlays).
 
 **Security and privacy**
 

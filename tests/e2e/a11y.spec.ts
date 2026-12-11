@@ -256,6 +256,36 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
+  test(`axe: overlays demo on /design-system in the ${theme} theme`, async ({ page }) => {
+    await open(page, theme, '/design-system', 'Design System');
+
+    const section = page.locator('section:has(> #sobreposicoes)');
+
+    await section.scrollIntoViewIfNeeded();
+
+    const toggle = section.getByRole('button', { name: 'Registrar interação' });
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(section.getByLabel('Resumo')).toBeVisible();
+    await scan(page);
+
+    const opener = section.getByRole('button', { name: 'Abrir diálogo em etapas' });
+    const dialog = page.getByRole('dialog', { name: 'Registrar interação' });
+
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Continuar' }).click();
+    await expect(dialog.getByText('Etapa 2 de 2')).toBeFocused(); // focus follows the replaced content
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await scan(page);
+
+    // scoped to the dialog: /design-system has other "Concluir" buttons (reminder demos)
+    await dialog.getByRole('button', { name: 'Concluir' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opener).toBeFocused(); // native <dialog> returns focus to the trigger
+  });
+
   test(`axe: new lead (with Origem) and import in the ${theme} theme`, async ({ page }) => {
     await open(page, theme, '/leads', 'Leads');
     await page.getByRole('button', { name: 'Novo lead' }).click();

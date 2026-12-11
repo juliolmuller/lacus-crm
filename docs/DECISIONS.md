@@ -1002,3 +1002,17 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 8. **Metrics.** Dashboard and funnel counts of open deals now include undiagnosed prospecting leads. This is intended; no filter was added.
 
 **Consequence.** The routine prompt in `docs/ROUTINE.md` mentions `dealsCreated`, so the owner must re-paste it into claude.ai. Two parallel upserts may give two deals in the stage the same `position`; the existing rebalance handles ties.
+
+## Single backdrop per view (#133) (11/12/2026)
+
+**Context.** `Dialog` backdrops stack. The owner saw a muddy double backdrop on the deal drawer, and several dialogs open from drawers.
+
+**Decision.**
+
+1. The rule only guides new work. Existing nested dialogs stay as they are and are listed as legacy exceptions in `DESIGN.md`. No runtime warning and no lint rule.
+2. Order of preference: inline expansion or disclosure, a popover or menu (no backdrop), an in-place confirmation or an undo toast, a dedicated route or page, and only as a last resort a single modal.
+3. A flow with chained steps stays in one layer: the dialog replaces its content, or the next step shows inline.
+4. The `/design-system` demo follows the active theme, like `LeadsDemo`, and is not wrapped in `BothThemes` (that would render two dialogs with the same name and duplicate ids). The `axe: full /design-system` scans and the new e2e test cover both themes.
+5. The "avoid" side is a static drawing plus text; the page never stacks two dialogs.
+
+**Consequence.** New UI follows the rule and reviewers use the checklist in `DESIGN.md`. The legacy cases remain until a separate issue of epic #132 migrates them. The `close` stopPropagation in `Dialog` stays.
