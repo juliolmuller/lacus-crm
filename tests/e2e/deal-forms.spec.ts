@@ -132,3 +132,102 @@ test('a do-not-contact lead cannot open the forms', async ({ page }) => {
   await expect(interactionTrigger(page)).toBeDisabled();
   await expect(reminderTrigger(page)).toHaveCount(0);
 });
+
+interface Box {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
+const box = async (locator: ReturnType<Page['getByRole']>): Promise<Box> => {
+  const b = await locator.boundingBox();
+
+  expect(b).not.toBeNull();
+
+  return b!;
+};
+
+const overlaps = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test('the interaction trigger sits in the header next to the postpone button', async ({
+  page,
+}, testInfo) => {
+  const { dealId } = await seed();
+
+  await open(page, dealId);
+
+  const header = page.locator('header').filter({ hasText: 'Abrir ficha completa' });
+  const trigger = header.getByRole('button', { name: 'Registrar interação', exact: true });
+  const postpone = header.getByRole('button', { name: /Adiar negociação/ });
+
+  await expect(trigger).toBeVisible();
+  await expect(postpone).toBeVisible();
+  expect(overlaps(await box(trigger), await box(postpone))).toBe(false);
+
+  if (testInfo.project.name === 'desktop') {
+    expect(Math.abs((await box(trigger)).y - (await box(postpone)).y)).toBeLessThan(8);
+  }
+});
+
+test('the trigger works from every mobile tab', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'tabs exist below md');
+
+  const { dealId } = await seed();
+
+  await open(page, dealId);
+
+  for (const tab of ['Lead', 'Linha do tempo']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(interactionTrigger(page)).toBeVisible();
+    await interactionTrigger(page).click();
+    await expect(page.getByLabel('Resumo', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(interactionTrigger(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(interactionTrigger(page)).toBeFocused();
+  }
+});
+
+test('won and lost deals still show the trigger', async ({ page }) => {
+  for (const status of ['won', 'lost']) {
+    const { dealId } = await seed();
+
+    await query('update deals set status = $2 where id = $1', [dealId, status]);
+    await open(page, dealId);
+    await expect(interactionTrigger(page)).toBeEnabled();
+    await expect(page.getByRole('button', { name: /Adiar negociação/ })).toHaveCount(0);
+  }
+});
+
+test('Escape on the postpone button does not collapse the form', async ({ page }) => {
+  const { dealId } = await seed();
+
+  await open(page, dealId);
+  await interactionTrigger(page).click();
+  await page.getByRole('button', { name: /Adiar negociação/ }).focus();
+  await page.keyboard.press('Escape');
+  await expect(interactionTrigger(page)).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('a snoozed deal shows the banner and the trigger without overlap', async ({ page }) => {
+  const { dealId } = await seed();
+
+  await query(
+    'update deals set snoozed_until = current_date + 10, snoozed_at = now() where id = $1',
+    [dealId],
+  );
+  await open(page, dealId);
+
+  const banner = page.getByText(/Adiada até/).first();
+
+  await expect(banner).toBeVisible();
+  await expect(interactionTrigger(page)).toBeVisible();
+  expect(overlaps(await box(interactionTrigger(page)), await box(banner))).toBe(false);
+  await interactionTrigger(page).click();
+
+  const field = page.getByLabel('Resumo', { exact: true });
+
+  await expect(field).toBeVisible();
+  expect((await box(field)).y).toBeGreaterThan((await box(interactionTrigger(page))).y);
+});
