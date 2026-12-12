@@ -43,7 +43,8 @@ export function Tabs({
 }): React.JSX.Element {
   const baseId = useId();
   const [active, setActive] = useState(tabs[0]!.id);
-  const wide = useMediaQuery('(min-width: 768px)');
+  // `48rem` is Tailwind's `md`; keep it in rem so JS and the `md:` classes flip together
+  const wide = useMediaQuery('(min-width: 48rem)');
   const split = columnsFrom !== undefined;
   const plain = split && wide;
   const onKey = (e: KeyboardEvent): void => {
