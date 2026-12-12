@@ -30,11 +30,11 @@ const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
 /**
  * Deal page content: the header on top, then the data, new interaction and
  * reminders in the main column, followed by the embedded lead (Resumo, Dados,
- * Negociações), and the unified timeline in a sticky side column that spans
- * both rows and scrolls on its own (from `md`). Below `md` they become three
- * tabs ("Negociação", "Lead" and "Linha do tempo"); the timeline is rendered
- * once. Lead interactions and reminders are not repeated: the timeline and the
- * reminders section already cover them.
+ * Negociações), and the unified timeline in a fixed side column that fills the
+ * viewport height and scrolls on its own (from `md`). Below `md` they become
+ * three tabs ("Negociação", "Lead" and "Linha do tempo"); the timeline is
+ * rendered once. Lead interactions and reminders are not repeated: the timeline
+ * and the reminders section already cover them.
  */
 export function DealDetailView({
   d,
@@ -88,12 +88,12 @@ export function DealDetailView({
       <Tabs
         label="Seções da negociação"
         columnsFrom="md"
-        className="md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[auto_1fr] md:items-start md:gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]"
+        className="md:gap-6"
         tabs={[
           {
             id: 'deal',
             label: 'Negociação',
-            className: 'flex max-w-3xl min-w-0 flex-col gap-5 md:col-start-1 md:row-start-1',
+            className: 'flex max-w-3xl min-w-0 flex-col gap-5',
             panel: (
               <>
                 <section aria-labelledby="deal-data" className="flex flex-col gap-3">
@@ -132,7 +132,7 @@ export function DealDetailView({
           {
             id: 'lead',
             label: 'Lead',
-            className: 'flex max-w-3xl min-w-0 flex-col gap-3 md:col-start-1 md:row-start-2',
+            className: 'flex max-w-3xl min-w-0 flex-col gap-3',
             panel: (
               <section aria-labelledby="deal-lead" className="flex flex-col gap-3">
                 <h2 id="deal-lead" className="text-section">
@@ -183,8 +183,13 @@ export function DealDetailView({
           {
             id: 'timeline',
             label: 'Linha do tempo',
+            // Fixed from `md`, anchored to the content area of the shell in
+            // src/app/(app)/layout.tsx: top 4.5rem = mobile header (h-14) + main p-4,
+            // bottom 5rem + safe area = main bottom padding that clears the bottom nav,
+            // right 1rem = main p-4; from `lg` there is no header or nav and p-8 gives 2rem.
+            // `main` reserves the width through `data-side-panel`; keep both in sync.
             className:
-              'flex min-w-0 flex-col gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:sticky md:top-4 md:max-h-[calc(100dvh-7rem-var(--safe-bottom))] md:rounded-lg md:border md:border-border md:bg-surface-1 md:p-4 lg:top-8 lg:max-h-[calc(100dvh-4rem)]',
+              'flex min-w-0 flex-col gap-3 md:fixed md:top-[4.5rem] md:right-4 md:bottom-[calc(5rem+var(--safe-bottom))] md:z-10 md:w-80 md:rounded-lg md:border md:border-border md:bg-surface-1 md:p-4 lg:top-8 lg:right-8 lg:bottom-8 xl:w-[26rem]',
             panel: (
               <>
                 <h2 id="deal-timeline" className="text-section">
@@ -195,6 +200,7 @@ export function DealDetailView({
                   aria-labelledby="deal-timeline"
                   // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- scrollable region: keyboard users need focus to scroll it; the global :focus-visible ring applies
                   tabIndex={0}
+                  data-side-panel
                   className="min-h-0 flex-1 rounded-md md:overflow-y-auto"
                 >
                   <DealTimeline items={d.timeline} />

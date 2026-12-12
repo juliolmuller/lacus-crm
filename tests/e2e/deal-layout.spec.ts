@@ -50,9 +50,29 @@ test('desktop: the timeline sits next to the data and scrolls on its own', async
   expect(regionBox.x).toBeGreaterThanOrEqual(leadBox.x + leadBox.width);
   expect(await region.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 
-  // sticky: the region stays in view while the page scrolls
+  // fixed: the box spans the content area from the first load
+  const box = region.locator('..');
+  const back = (await page.getByRole('link', { name: 'Funil' }).first().boundingBox())!;
+  const viewport = page.viewportSize()!;
+  const boxTop = (await box.boundingBox())!;
+
+  expect(Math.abs(boxTop.y - back.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxTop.y + boxTop.height - (viewport.height - 32))).toBeLessThanOrEqual(1);
+
+  const link = (await page.getByRole('link', { name: 'Abrir ficha completa' }).boundingBox())!;
+  const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+
+  expect(link.x + link.width).toBeLessThanOrEqual(boxTop.x);
+  expect(h1.x + h1.width).toBeLessThanOrEqual(boxTop.x);
+
+  // scrolling the page does not move the box
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(region).toBeInViewport();
+
+  const boxAfter = (await box.boundingBox())!;
+
+  expect(Math.abs(boxAfter.y - boxTop.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxAfter.height - boxTop.height)).toBeLessThanOrEqual(1);
 
   await region.focus();
   await expect(region).toBeFocused();
@@ -61,6 +81,39 @@ test('desktop: the timeline sits next to the data and scrolls on its own', async
 
   await page.keyboard.press('PageDown');
   await expect.poll(() => region.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+});
+
+test('tablet: the timeline fills the space between the shell header and the bottom nav', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'desktop project resized to a tablet');
+
+  const deal = await seedLongDeal();
+
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.goto(`/api/e2e/login?next=/funnel/${deal.dealId}`);
+
+  const region = page.getByRole('region', { name: 'Linha do tempo' });
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+
+  await expect(region).toBeVisible();
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Seções da negociação' })).toHaveCount(0);
+
+  const box = region.locator('..');
+  const back = (await page.getByRole('link', { name: 'Funil' }).first().boundingBox())!;
+  const before = (await box.boundingBox())!;
+  const navBox = (await nav.boundingBox())!;
+
+  expect(Math.abs(before.y - back.y)).toBeLessThanOrEqual(1);
+  expect(before.y + before.height).toBeLessThanOrEqual(navBox.y);
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+  const after = (await box.boundingBox())!;
+
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
 });
 
 test('mobile: the timeline lives in its own tab', async ({ page }, testInfo) => {
