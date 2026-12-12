@@ -67,6 +67,16 @@ Not exceptions: the Ganho/Perdido (`close-dialogs.tsx`) and stage-status (`stage
 
 `Dialog` stops the `close` event from bubbling only so that these cases keep working; new code must not rely on it. See the do/avoid demo in `/design-system`, section "Sobreposições".
 
+## Disclosure forms
+
+Use `Disclosure` (`src/components/ui/disclosure.tsx`) for creation forms that sit next to read-only data, so the form is out of the way until requested (deal page: "Registrar interação", "Novo lembrete").
+
+- **API.** `<Disclosure label disabled?>{children}</Disclosure>`; children are plain nodes (it works from Server Components). A child calls `useDisclosure()` to get `{ close }`, or `null` outside a disclosure, so shared forms render "Fechar" and collapse after saving only inside one.
+- **Trigger.** Primary, `lg` (44 px), `aria-expanded`/`aria-controls`, stays visible and toggles. Focus stays on it when opening and returns to it on save, "Fechar" and Escape.
+- **Drafts.** The panel is always mounted and hidden with `hidden`, so typed text survives collapsing and `router.refresh()`; only a successful save clears it. Do not add classes that try to show a `hidden` panel (preflight forces `display: none !important`).
+- **Escape** collapses the open panel but ignores events from a `dialog` inside it (for example the effects confirmation), so the dialog closes alone.
+- **Demo.** `/design-system`, section "Sobreposições", uses the primitive.
+
 ## Page layout
 
 **Main column plus side column.** The deal page (`/funnel/[id]`) puts a shared header on top, then from `md` a main column (`max-w-3xl`) and a side column of 20 rem (26 rem from `xl`) holding the timeline. On mobile the same two panels are tabs ("Negociação", "Linha do tempo") through `Tabs` with `columnsFrom="md"`.
