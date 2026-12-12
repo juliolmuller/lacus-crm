@@ -67,7 +67,7 @@ test('reordering by keyboard persists; move to the top; skip and reactivate; mar
       [saved.map((r) => r.position), saved.map((r) => r.sort_order)],
     );
   await page.goto('/api/e2e/login?next=/automation');
-  await expect(page.getByRole('heading', { name: 'Fila', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Automação', level: 1 })).toBeVisible();
   await expect(row(page, 1)).toBeVisible();
   expect(await mine(page)).toEqual([pos(1), pos(2), pos(3)]);
 

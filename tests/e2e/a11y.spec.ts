@@ -222,7 +222,7 @@ for (const theme of ['light', 'dark'] as const) {
         "update deals set snoozed_until = (now() at time zone 'America/Sao_Paulo')::date + 2, snoozed_at = now() where id = $1",
         [lead!.dealId],
       );
-      await open(page, theme, '/?period=all', 'Início');
+      await open(page, theme, '/?period=all', 'Resumo');
       await expect(page.getByTestId('resume-deal').first()).toBeVisible();
       await scan(page);
     } finally {
@@ -333,7 +333,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.skip(isMobile, 'the sidebar is desktop only');
 
     await page.addInitScript(() => localStorage.setItem('sidebar', 'collapsed'));
-    await open(page, theme, '/', 'Início');
+    await open(page, theme, '/', 'Resumo');
     await expect(page.getByRole('button', { name: 'Expandir menu' })).toBeVisible();
     await scan(page, 'aside');
   });
