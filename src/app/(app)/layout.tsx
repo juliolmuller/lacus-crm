@@ -26,7 +26,10 @@ export default async function AppLayout({
             <Logo variant="mark" size={24} />
           </Link>
         </header>
-        <main className="flex-1 p-4 pb-[calc(5rem+var(--safe-bottom))] lg:p-8 lg:pb-8">
+        {/* Pages with a fixed side panel (deal page timeline) reserve its width here, so shell
+            notices and the page never run under it; keep these numbers in sync with the offsets
+            in deal-detail.tsx. */}
+        <main className="flex-1 p-4 pb-[calc(5rem+var(--safe-bottom))] md:has-[[data-side-panel]]:pr-[22.5rem] lg:p-8 lg:pb-8 lg:has-[[data-side-panel]]:pr-[23.5rem] xl:has-[[data-side-panel]]:pr-[29.5rem]">
           <GoogleBanner />
           {children}
         </main>
