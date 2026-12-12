@@ -6,8 +6,6 @@ import { type LeadDetail } from '@/lib/services/lead-detail';
 
 import { ScoreBreakdown } from './score-breakdown';
 
-const money = formatMoney;
-
 function Fact({
   label,
   children,
@@ -72,7 +70,7 @@ export function LeadSummaryPanel({
         </Fact>
         <Fact label="Prioridade">{lead.priority}</Fact>
         <Fact label="Valor da proposta">
-          {lead.proposalValue ? money(lead.proposalValue) : null}
+          {lead.proposalValue ? formatMoney(lead.proposalValue) : null}
         </Fact>
       </dl>
       <Block title="Argumento de abordagem" text={lead.pitch} />

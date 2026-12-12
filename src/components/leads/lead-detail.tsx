@@ -15,8 +15,6 @@ import { LeadRemindersPanel } from './lead-reminders-panel';
 import { LeadSummaryPanel } from './lead-summary-panel';
 import { QuickActions } from './quick-actions';
 
-const when = formatWhen;
-
 export function LeadNotFound(): React.JSX.Element {
   return (
     <EmptyState icon={SearchX} title="Lead não encontrado">
@@ -64,7 +62,7 @@ export function LeadDetail({
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
           <span>
             <strong>Não contatar.</strong> {lead.doNotContactReason}
-            {lead.doNotContactAt ? ` (${when(lead.doNotContactAt)})` : ''}
+            {lead.doNotContactAt ? ` (${formatWhen(lead.doNotContactAt)})` : ''}
           </span>
         </div>
       )}

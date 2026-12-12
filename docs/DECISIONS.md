@@ -1089,9 +1089,9 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 1. **One Server Component per panel** in `src/components/leads/`: `LeadSummaryPanel`, `LeadInteractionsPanel`, `LeadDealsPanel`, `LeadRemindersPanel`, `LeadDataPanel`. Each takes only the fields it renders (types by indexed access on `LeadDetail`), with no page heading, no dialog/drawer assumption and no container width. The header, do-not-contact banner, `QuickActions` and the `Tabs` wrapper stay in `LeadDetail`. The lead screen markup is unchanged.
 2. **`currentDealId` on `LeadDealsPanel`.** The current deal renders as plain text (no self-link), its `<li>` gets `aria-current="true"` and `border-primary`, and its meta line ends with " · esta negociação" so the marker is not conveyed by color alone. The lead screen never passes it.
 3. **`Tabs` is not changed.** It already supports the deal page layout (`columnsFrom`, per-panel `className`); #138 adds the lead panels as extra `TabItem`s.
-4. **`getDealWithLead(db, dealId)`** (`src/lib/services/deal-with-lead.ts`) returns `{ deal, lead }` with one deal+lead+niche+region read and one interactions query. `getLeadDetail` and `getDealDetail` were split into shared helpers (`loadLeadExtras`; `findDealRow`, `loadDealExtras`, `buildDealDetail`) and keep their signatures and output.
+4. **`getDealWithLead(db, dealId)`** (`src/lib/services/deal-with-lead.ts`) returns `{ deal, lead }` with one deal+lead+niche+region read and one interactions query. `getLeadDetail` and `getDealDetail` were split into shared helpers (`loadLeadExtras`; `loadDealExtras`, `buildDealDetail`) and keep their signatures and output.
 
 **Consequences.**
 
-- #138 renders the panels inside `DealDetailView` from `getDealWithLead`; the Interações and Lembretes panels stay available, and #138 decides whether to use them.
-- `tests/int/deal-with-lead.test.ts` proves both halves equal the standalone service outputs.
+- The deal page (#138) renders the panels inside `DealDetailView` from `getDealWithLead`; the Interações and Lembretes panels stay available, and #138 decides whether to use them.
+- `tests/int/deal-with-lead.test.ts` proves both halves equal the standalone service outputs, and `tests/unit/lead-deals-panel.test.ts` covers the `currentDealId` marker until #138 exercises it.

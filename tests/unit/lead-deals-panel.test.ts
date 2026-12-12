@@ -1,0 +1,51 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+import { LeadDealsPanel } from '@/components/leads/lead-deals-panel';
+import { type LeadDetail } from '@/lib/services/lead-detail';
+
+// The button pulls in Server Actions (`server-only`), which cannot load outside Next; it is not under test.
+vi.mock('@/components/funnel/create-deal-button', () => ({ CreateDealButton: () => null }));
+
+function entry(id: string, title: string): LeadDetail['deals'][number] {
+  return {
+    deal: { id, title, status: 'open', value: '1500.00', lostReason: null },
+    stage: { name: 'Abordado' },
+  } as LeadDetail['deals'][number];
+}
+
+const deals = [entry('deal-a', 'Site novo'), entry('deal-b', 'Manutenção')];
+const lead = { id: 'lead-1', doNotContact: true };
+
+function render(currentDealId?: string): string {
+  return renderToStaticMarkup(createElement(LeadDealsPanel, { lead, deals, currentDealId }));
+}
+
+describe('LeadDealsPanel', () => {
+  it('links every deal and marks none as current by default', () => {
+    const html = render();
+
+    expect(html).toContain('href="/funnel/deal-a"');
+    expect(html).toContain('href="/funnel/deal-b"');
+    expect(html).not.toContain('aria-current');
+    expect(html).not.toContain('esta negociação');
+  });
+
+  it('renders the current deal without a self-link and with a textual marker', () => {
+    const html = render('deal-a');
+
+    expect(html).not.toContain('href="/funnel/deal-a"');
+    expect(html).toContain('href="/funnel/deal-b"');
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(html.match(/esta negociação/g)).toHaveLength(1);
+    expect(html).toContain('border-primary');
+    expect(html).toContain('Site novo');
+  });
+
+  it('keeps the empty state when there are no deals', () => {
+    const html = renderToStaticMarkup(createElement(LeadDealsPanel, { lead, deals: [] }));
+
+    expect(html).toContain('Sem negociação para este lead.');
+  });
+});

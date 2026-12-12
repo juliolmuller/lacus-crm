@@ -739,10 +739,9 @@ interface DealRow {
 }
 
 /**
- * The deal with its stage, lead and niche name, or null. Services-internal:
- * shared with `getDealWithLead`.
+ * The deal with its stage, lead and niche name, or null.
  */
-export async function findDealRow(db: Db, id: string): Promise<DealRow | null> {
+async function findDealRow(db: Db, id: string): Promise<DealRow | null> {
   const [row] = await db
     .select({ deal: deals, stage: dealStages, lead: leads, niche: niches.name })
     .from(deals)
