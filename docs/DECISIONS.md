@@ -1100,3 +1100,19 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 - A `<dialog>` inside a `display: none` panel is invisible yet still modal (the page goes inert), so the panel must never collapse while the effects dialog can still open. The preview request is asynchronous, so a form that is saving calls `useDisclosure().setBusy(true)`: Escape and the trigger then ignore the collapse, "Fechar" is disabled, and only the post-save `close()` collapses the panel, once the dialog has settled. Covered by the "in flight" cases in `tests/e2e/confirm-effects.spec.ts`.
 - The `/design-system` "Sobreposições" demo uses the primitive; its trigger is now primary.
+
+## Lead panels shared between the lead and deal screens (#137) (12/12/2026)
+
+**Context.** `LeadDetail` built the five tab panels inline, so the deal page (#138, epic #132) could not reuse them. Loading a deal plus its lead with `getDealDetail` and `getLeadDetail` would also run the interactions query and the lead read twice.
+
+**Decision.**
+
+1. **One Server Component per panel** in `src/components/leads/`: `LeadSummaryPanel`, `LeadInteractionsPanel`, `LeadDealsPanel`, `LeadRemindersPanel`, `LeadDataPanel`. Each takes only the fields it renders (types by indexed access on `LeadDetail`), with no page heading, no dialog/drawer assumption and no container width. The header, do-not-contact banner, `QuickActions` and the `Tabs` wrapper stay in `LeadDetail`. The lead screen markup is unchanged.
+2. **`currentDealId` on `LeadDealsPanel`.** The current deal renders as plain text (no self-link), its `<li>` gets `aria-current="true"` and `border-primary`, and its meta line ends with " · esta negociação" so the marker is not conveyed by color alone. The lead screen never passes it.
+3. **`Tabs` is not changed.** It already supports the deal page layout (`columnsFrom`, per-panel `className`); #138 adds the lead panels as extra `TabItem`s.
+4. **`getDealWithLead(db, dealId)`** (`src/lib/services/deal-with-lead.ts`) returns `{ deal, lead }` with one deal+lead+niche+region read and one interactions query. `getLeadDetail` and `getDealDetail` were split into shared helpers (`loadLeadExtras`; `loadDealExtras`, `buildDealDetail`) and keep their signatures and output.
+
+**Consequences.**
+
+- The deal page (#138) renders the panels inside `DealDetailView` from `getDealWithLead`; the Interações and Lembretes panels stay available, and #138 decides whether to use them.
+- `tests/int/deal-with-lead.test.ts` proves both halves equal the standalone service outputs, and `tests/unit/lead-deals-panel.test.ts` covers the `currentDealId` marker until #138 exercises it.
