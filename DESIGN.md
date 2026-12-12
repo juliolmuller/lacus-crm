@@ -33,7 +33,7 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 
 ## Components (phase 1)
 
-`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`; disabled shows `not-allowed`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
+`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`; disabled shows `not-allowed`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Tabs` (WAI-ARIA: arrows with wrap, Home/End, roving tabindex, 44 px tabs, required `label`; optional split mode `columnsFrom="md"`, see Page layout), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
 
 ## Overlays
 
@@ -66,6 +66,15 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 Not exceptions: the Ganho/Perdido (`close-dialogs.tsx`) and stage-status (`stage-status-dialog.tsx`) dialogs open from the funnel board page, which has no drawer. The postpone dialog (`snooze-dialog.tsx`) opens from the deal page as a single modal.
 
 `Dialog` stops the `close` event from bubbling only so that these cases keep working; new code must not rely on it. See the do/avoid demo in `/design-system`, section "Sobreposições".
+
+## Page layout
+
+**Main column plus side column.** The deal page (`/funnel/[id]`) puts a shared header on top, then from `md` a main column (`max-w-3xl`) and a side column of 20 rem (26 rem from `xl`) holding the timeline. On mobile the same two panels are tabs ("Negociação", "Linha do tempo") through `Tabs` with `columnsFrom="md"`.
+
+- The side column is `sticky` (`top-4`, `lg:top-8`, with `md:items-start` on the grid) and its max height discounts the fixed bottom nav until `lg`; it scrolls on its own.
+- A scrollable region must be labelled (`role="region"` plus `aria-labelledby`) and focusable (`tabIndex={0}`) with a visible focus ring.
+- Render each panel once: in split mode the tablist and the tab/tabpanel roles exist only below `md` (`useMediaQuery`), so the accessibility tree never has a tabpanel without a tablist or duplicated content.
+- Never use the `hidden` attribute for panels that must show again at a breakpoint: Tailwind's preflight forces `[hidden]` to `display: none !important`. Use `max-md:hidden`.
 
 ## Brand
 

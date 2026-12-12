@@ -3,13 +3,13 @@
 import { SearchX } from 'lucide-react';
 import { useState } from 'react';
 
-import { LeadTabs } from '@/components/leads/lead-tabs';
 import { LeadsTable } from '@/components/leads/leads-table';
 import { ScoreBreakdown } from '@/components/leads/score-breakdown';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
+import { Tabs } from '@/components/ui/tabs';
 import { type LeadListRow } from '@/lib/services/lead-list';
 
 const sample: LeadListRow[] = [
@@ -120,7 +120,8 @@ export function LeadsDemo(): React.JSX.Element {
         </div>
         <div className="flex flex-col gap-2">
           <p className="text-label text-text-muted">Abas</p>
-          <LeadTabs
+          <Tabs
+            label="Seções do lead"
             tabs={[
               { id: 'a', label: 'Resumo', panel: <p className="text-body">Painel Resumo.</p> },
               {

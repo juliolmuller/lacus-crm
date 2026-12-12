@@ -121,6 +121,12 @@ test('lead page and deal page show the badge only on the backdated interaction',
   const main = page.getByRole('main');
 
   await expect(main.getByRole('heading', { level: 1, name: lead.name })).toBeVisible();
+
+  // below md the timeline lives in its own tab
+  if (page.viewportSize()!.width < 768) {
+    await page.getByRole('tab', { name: 'Linha do tempo' }).click();
+  }
+
   await expect(badge(main)).toHaveCount(1);
   await badge(main).click();
   await expect(main.getByRole('tooltip')).toHaveAttribute('data-state', 'open');

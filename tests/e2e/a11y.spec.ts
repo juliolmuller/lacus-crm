@@ -355,8 +355,20 @@ for (const theme of ['light', 'dark'] as const) {
     );
 
     try {
+      await query(
+        `insert into interactions (lead_id, deal_id, type, direction, summary, occurred_at, created_by)
+         values ($1, $2, 'call', 'outbound', 'Ligação de teste', now() - interval '1 day', 'mcp')`,
+        [lead!.id, lead!.dealId],
+      );
       await open(page, theme, `/funnel/${lead!.dealId}`, lead!.name);
       await scan(page);
+
+      // below md the timeline is on its own tab
+      if (page.viewportSize()!.width < 768) {
+        await page.getByRole('tab', { name: 'Linha do tempo' }).click();
+        await expect(page.getByRole('region', { name: 'Linha do tempo' })).toBeVisible();
+        await scan(page);
+      }
     } finally {
       await removeLeads([lead!.id]);
     }
