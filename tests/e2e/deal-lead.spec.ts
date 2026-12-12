@@ -27,10 +27,12 @@ async function seed(): Promise<{ id: string; lostId: string; name: string; openI
   return { id: row!.id, name: row!.name, openId: row!.dealId!, lostId: lost!.id };
 }
 
+const leadTab = (page: Page): Locator => page.getByRole('tab', { name: 'Lead', exact: true });
+
 async function openLeadSection(page: Page, dealId: string): Promise<Locator> {
   await page.goto(`/api/e2e/login?next=/funnel/${dealId}`);
 
-  if (page.viewportSize()!.width < 768) await page.getByRole('tab', { name: 'Lead' }).click();
+  if (page.viewportSize()!.width < 768) await leadTab(page).click();
 
   const section = page.locator('section[aria-labelledby="deal-lead"]');
 
@@ -62,7 +64,7 @@ test('reads and edits the lead in place from the deal page', async ({ page }) =>
 
   await page.reload();
 
-  if (page.viewportSize()!.width < 768) await page.getByRole('tab', { name: 'Lead' }).click();
+  if (page.viewportSize()!.width < 768) await leadTab(page).click();
 
   await expect(section.locator('dd').filter({ hasText: phone })).toBeVisible();
 });

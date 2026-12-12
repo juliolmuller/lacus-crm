@@ -127,7 +127,7 @@ test('create a deal from the lead → move → win', async ({ page }) => {
   const main = page.getByRole('main');
 
   await expect(main.getByRole('heading', { level: 1, name: lead!.name })).toBeVisible();
-  await expect(main.getByText('A diagnosticar · Aberta')).toBeVisible();
+  await expect(main.getByText('A diagnosticar · Aberta', { exact: true })).toBeVisible();
   await main.getByRole('link', { name: 'Funil' }).click();
   await expect(page).toHaveURL(/\/funnel$/);
 

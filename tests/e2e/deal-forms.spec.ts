@@ -29,7 +29,7 @@ test('the forms are collapsed by default', async ({ page }) => {
   await open(page, dealId);
   await expect(interactionTrigger(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(reminderTrigger(page)).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByLabel('Resumo')).toBeHidden();
+  await expect(page.getByLabel('Resumo', { exact: true })).toBeHidden();
   await expect(page.getByLabel('Novo lembrete')).toBeHidden();
 });
 
@@ -41,7 +41,7 @@ test('saving an interaction records it, collapses the form and focuses the trigg
   await open(page, dealId);
   await interactionTrigger(page).click();
   await page.getByLabel('Tipo', { exact: true }).selectOption('note');
-  await page.getByLabel('Resumo').fill('Nota do formulário sob demanda');
+  await page.getByLabel('Resumo', { exact: true }).fill('Nota do formulário sob demanda');
   await page.getByRole('button', { name: 'Salvar interação' }).click();
   await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
   await expect(interactionTrigger(page)).toHaveAttribute('aria-expanded', 'false');
@@ -82,12 +82,12 @@ test('Escape and "Fechar" collapse the forms and keep the draft', async ({ page 
   await open(page, dealId);
 
   await interactionTrigger(page).click();
-  await page.getByLabel('Resumo').fill('Rascunho');
+  await page.getByLabel('Resumo', { exact: true }).fill('Rascunho');
   await page.keyboard.press('Escape');
   await expect(interactionTrigger(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(interactionTrigger(page)).toBeFocused();
   await interactionTrigger(page).click();
-  await expect(page.getByLabel('Resumo')).toHaveValue('Rascunho');
+  await expect(page.getByLabel('Resumo', { exact: true })).toHaveValue('Rascunho');
 
   await reminderTrigger(page).click();
   await page.getByLabel('Novo lembrete').fill('Rascunho de lembrete');
@@ -103,12 +103,12 @@ test('an interaction draft survives a refresh caused by another action', async (
 
   await open(page, dealId);
   await interactionTrigger(page).click();
-  await page.getByLabel('Resumo').fill('Rascunho que sobrevive');
+  await page.getByLabel('Resumo', { exact: true }).fill('Rascunho que sobrevive');
   await reminderTrigger(page).click();
   await page.getByRole('button', { name: 'Amanhã, 9h30' }).click();
   await expect(page.getByText('Lembrete criado').last()).toBeVisible();
   await expect(reminderTrigger(page)).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByLabel('Resumo')).toHaveValue('Rascunho que sobrevive');
+  await expect(page.getByLabel('Resumo', { exact: true })).toHaveValue('Rascunho que sobrevive');
 });
 
 test('desktop: the timeline stays in view while both forms are open', async ({

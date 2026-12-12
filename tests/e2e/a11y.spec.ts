@@ -377,6 +377,7 @@ for (const theme of ['light', 'dark'] as const) {
       // the embedded lead: below md it is on its own tab; its nested tabs open one by one
       if (page.viewportSize()!.width < 768) {
         await page.getByRole('tab', { name: 'Lead', exact: true }).click();
+        await scan(page); // the default "Resumo" tab is only visible here on mobile
       }
 
       for (const name of ['Dados', 'Negociações']) {
