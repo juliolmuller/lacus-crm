@@ -1084,6 +1084,8 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 ## Deal page forms on demand (#136) (12/12/2026)
 
+_(Placement of the interaction trigger superseded by #148.)_
+
 **Context.** The deal page showed the "Nova interação" form and the "Novo lembrete" form permanently, next to read-only data. Logging an interaction can open `InteractionEffectsDialog`, so turning the form into a modal would stack two backdrops (DESIGN.md, "Overlays"). Part of epic #132.
 
 **Decision.**
@@ -1136,3 +1138,21 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 - The deal page loads `getCatalog` (niches and regions for the lead form), one extra cheap query.
 - Both `DealForm` and `LeadDataForm` are on the page on desktop, so e2e locators for shared labels are scoped to their section.
 - Supersedes item 7 of the #135 entry (two tabs), as noted there.
+
+## Interaction trigger in the deal page header (#148) (12/12/2026)
+
+**Context.** The "Registrar interação" trigger lived in its own "Nova interação" section of the main column, spending a block on one button and sitting far from the other deal actions in the header. Logging an interaction is the most frequent action, so it should be reachable without scrolling and from every mobile tab. Partly supersedes #136, for the placement of the interaction trigger only.
+
+**Decision.**
+
+1. **Still an inline `Disclosure`, no modal** (#136, DESIGN.md "Overlays"): `InteractionEffectsDialog` stays the only backdrop.
+2. **New optional `actions` slot on `Disclosure`.** The trigger and the panel must share the wrapper (context, Escape listener, busy state), so sibling controls render inside it: a `flex flex-wrap` row with the trigger and the slot (`min-w-0 grow`), and the panel below at full width. Without `actions` the markup is unchanged, so the lead screen, the reminders disclosure and the `/design-system` demo are untouched.
+3. **Escape from the actions slot is ignored**, so Escape on "Adiar negociação", "Alterar data" or "Reativar agora" does not collapse the interaction form.
+4. **Order and visibility.** "Registrar interação" comes first, then the postpone controls (open deals only). The trigger is shown for open, won and lost deals and disabled only for "Não contatar" leads.
+5. **Width.** The header disclosure is `max-w-3xl`, no wider than the main column.
+6. **Copy unchanged.** The "Nova interação" heading and its `deal-new` id are removed; no other string changes.
+
+**Consequences.**
+
+- The form lives inside `<header>`, above the tabs, so it is reachable from all three mobile tabs; e2e locators are page-wide.
+- The "Nova interação" mention in the #136 entry is historical (placement of the interaction trigger superseded by #148).

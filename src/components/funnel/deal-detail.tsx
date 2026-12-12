@@ -28,13 +28,13 @@ export const DealNotFound = (): React.JSX.Element => (
 const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
 
 /**
- * Deal page content: the header on top, then the data, new interaction and
- * reminders in the main column, followed by the embedded lead (Resumo, Dados,
- * Negociações), and the unified timeline in a sticky side column that spans
- * both rows and scrolls on its own (from `md`). Below `md` they become three
- * tabs ("Negociação", "Lead" and "Linha do tempo"); the timeline is rendered
- * once. Lead interactions and reminders are not repeated: the timeline and the
- * reminders section already cover them.
+ * Deal page content: the header on top (with the interaction trigger and its
+ * inline form), then the data and reminders in the main column, followed by the
+ * embedded lead (Resumo, Dados, Negociações), and the unified timeline in a
+ * sticky side column that spans both rows and scrolls on its own (from `md`).
+ * Below `md` they become three tabs ("Negociação", "Lead" and "Linha do
+ * tempo"); the timeline is rendered once. Lead interactions and reminders are
+ * not repeated: the timeline and the reminders section already cover them.
  */
 export function DealDetailView({
   d,
@@ -76,14 +76,27 @@ export function DealDetailView({
           Abrir ficha completa
         </Link>
         <SessionLink leadId={lead.id} url={lead.sessionUrl} />
-        {deal.status === 'open' && (
-          <DealSnoozeControls
-            dealId={deal.id}
-            title={deal.title}
-            snoozedUntil={deal.snoozedUntil}
-            today={today}
+        <Disclosure
+          label="Registrar interação"
+          disabled={lead.doNotContact}
+          className="max-w-3xl"
+          actions={
+            deal.status === 'open' ? (
+              <DealSnoozeControls
+                dealId={deal.id}
+                title={deal.title}
+                snoozedUntil={deal.snoozedUntil}
+                today={today}
+              />
+            ) : undefined
+          }
+        >
+          <InteractionForm
+            leadId={lead.id}
+            disabled={lead.doNotContact}
+            submitLabel="Salvar interação"
           />
-        )}
+        </Disclosure>
       </header>
       <Tabs
         label="Seções da negociação"
@@ -101,18 +114,6 @@ export function DealDetailView({
                     Dados
                   </h2>
                   <DealForm key={String(deal.updatedAt)} id={deal.id} deal={deal} />
-                </section>
-                <section aria-labelledby="deal-new" className="flex flex-col gap-3">
-                  <h2 id="deal-new" className="text-section">
-                    Nova interação
-                  </h2>
-                  <Disclosure label="Registrar interação" disabled={lead.doNotContact}>
-                    <InteractionForm
-                      leadId={lead.id}
-                      disabled={lead.doNotContact}
-                      submitLabel="Salvar interação"
-                    />
-                  </Disclosure>
                 </section>
                 <section aria-labelledby="deal-reminders" className="flex flex-col gap-3">
                   <h2 id="deal-reminders" className="text-section">
