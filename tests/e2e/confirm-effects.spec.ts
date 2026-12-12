@@ -90,6 +90,36 @@ test('inbound in ask lists the changes, focuses "Aplicar" and applies', async ({
   expect(await state(id)).toEqual({ interactions: '1', stage: 'talking', status: 'replied' });
 });
 
+test('deal page: the effects dialog opens over the inline form with a single backdrop', async ({
+  page,
+}) => {
+  const [row] = await seedDeals([`E2E Inline ${stamp()}`], 'contacted');
+
+  created.push(row!.id);
+  await page.goto(`/api/e2e/login?next=/funnel/${row!.dealId}`);
+
+  const trigger = page.getByRole('button', { name: 'Registrar interação', exact: true });
+
+  await trigger.click();
+  await page.getByLabel('Direção').selectOption('inbound');
+  await page.getByRole('textbox', { name: 'Resumo', exact: true }).fill('Respondeu inline');
+  await page.getByRole('button', { name: 'Salvar interação' }).click();
+  await expect(confirmDialog(page)).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+
+  // Escape closes the dialog only: the inline panel stays open
+  await page.keyboard.press('Escape');
+  await expect(confirmDialog(page)).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  expect((await state(row!.id)).interactions).toBe('0');
+
+  await page.getByRole('button', { name: 'Salvar interação' }).click();
+  await confirmDialog(page).getByRole('button', { name: 'Aplicar mudanças' }).click();
+  await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect((await state(row!.id)).interactions).toBe('1');
+});
+
 test('"Só registrar" records the interaction without touching the stage or the status', async ({
   page,
 }) => {
