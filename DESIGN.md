@@ -69,7 +69,7 @@ Not exceptions: the Ganho/Perdido (`close-dialogs.tsx`) and stage-status (`stage
 
 ## Disclosure forms
 
-Use `Disclosure` (`src/components/ui/disclosure.tsx`) for creation forms that sit next to read-only data, so the form is out of the way until requested (deal page: "Registrar interação", "Novo lembrete").
+Use `Disclosure` (`src/components/ui/disclosure.tsx`) for creation forms that sit next to read-only data, so the form is out of the way until requested (deal page: "Registrar interação" in the header, "Novo lembrete" in Lembretes). `Disclosure` takes an optional `actions` slot rendered on the trigger row; Escape from it does not collapse the panel.
 
 - **API.** `<Disclosure label disabled?>{children}</Disclosure>`; children are plain nodes (it works from Server Components). A child calls `useDisclosure()` to get `{ close }`, or `null` outside a disclosure, so shared forms render "Fechar" and collapse after saving only inside one.
 - **Trigger.** Primary, `lg` (44 px), `aria-expanded`/`aria-controls`, stays visible and toggles. Focus stays on it when opening and returns to it on save, "Fechar" and Escape.
