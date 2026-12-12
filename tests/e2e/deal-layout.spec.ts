@@ -52,7 +52,7 @@ test('desktop: the timeline sits next to the data and scrolls on its own', async
 
   // fixed: the box spans the content area from the first load
   const box = region.locator('..');
-  const back = (await page.getByRole('link', { name: 'Funil' }).first().boundingBox())!;
+  const back = (await page.getByRole('main').getByRole('link', { name: 'Funil' }).boundingBox())!;
   const viewport = page.viewportSize()!;
   const boxTop = (await box.boundingBox())!;
 
@@ -67,6 +67,7 @@ test('desktop: the timeline sits next to the data and scrolls on its own', async
 
   // scrolling the page does not move the box
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(region).toBeInViewport();
 
   const boxAfter = (await box.boundingBox())!;
@@ -101,7 +102,7 @@ test('tablet: the timeline fills the space between the shell header and the bott
   await expect(page.getByRole('tablist', { name: 'Seções da negociação' })).toHaveCount(0);
 
   const box = region.locator('..');
-  const back = (await page.getByRole('link', { name: 'Funil' }).first().boundingBox())!;
+  const back = (await page.getByRole('main').getByRole('link', { name: 'Funil' }).boundingBox())!;
   const before = (await box.boundingBox())!;
   const navBox = (await nav.boundingBox())!;
 
@@ -109,6 +110,7 @@ test('tablet: the timeline fills the space between the shell header and the bott
   expect(before.y + before.height).toBeLessThanOrEqual(navBox.y);
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
   const after = (await box.boundingBox())!;
 

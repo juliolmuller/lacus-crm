@@ -1151,6 +1151,6 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 **Consequences.**
 
-- Changes to the shell padding or to the header or bottom nav heights must update the offsets in `deal-detail.tsx` and the padding in `layout.tsx`.
+- Changes to the shell padding or to the header or bottom nav heights must update the offsets in `deal-detail.tsx`, the padding in `layout.tsx` and the skeleton in `src/app/(app)/funnel/[id]/loading.tsx`, which mirrors the box (same offsets, width and `data-side-panel` marker) so the page does not shift when it arrives.
 - Below `lg`, a 3.5 rem gap appears above the box once the mobile header scrolls away.
 - Sonner toasts (`z-60`) may sit over the box's bottom-right corner while they show.
