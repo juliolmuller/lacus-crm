@@ -71,7 +71,7 @@ Not exceptions: the Ganho/Perdido (`close-dialogs.tsx`) and stage-status (`stage
 
 Use `Disclosure` (`src/components/ui/disclosure.tsx`) for creation forms that sit next to read-only data, so the form is out of the way until requested (deal page: "Registrar interação" in the header, "Novo lembrete" in Lembretes). `Disclosure` takes an optional `actions` slot rendered on the trigger row; Escape from it does not collapse the panel.
 
-- **API.** `<Disclosure label disabled?>{children}</Disclosure>`; children are plain nodes (it works from Server Components). A child calls `useDisclosure()` to get `{ close }`, or `null` outside a disclosure, so shared forms render "Fechar" and collapse after saving only inside one.
+- **API.** `<Disclosure label disabled? actions?>{children}</Disclosure>` (`actions` is an optional node rendered on the trigger row, beside the trigger); children are plain nodes (it works from Server Components). A child calls `useDisclosure()` to get `{ close }`, or `null` outside a disclosure, so shared forms render "Fechar" and collapse after saving only inside one.
 - **Trigger.** Primary, `lg` (44 px), `aria-expanded`/`aria-controls`, stays visible and toggles. Focus stays on it when opening and returns to it on save, "Fechar" and Escape.
 - **Drafts.** The panel is always mounted and hidden with `hidden`, so typed text survives collapsing and `router.refresh()`; only a successful save clears it. Do not add classes that try to show a `hidden` panel (preflight forces `display: none !important`).
 - **Escape** collapses the open panel but ignores events from a `dialog` inside it (for example the effects confirmation), so the dialog closes alone.
