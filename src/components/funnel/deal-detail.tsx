@@ -1,6 +1,9 @@
 import { SearchX } from 'lucide-react';
 import Link from 'next/link';
 
+import { LeadDataPanel } from '@/components/leads/lead-data-panel';
+import { LeadDealsPanel } from '@/components/leads/lead-deals-panel';
+import { LeadSummaryPanel } from '@/components/leads/lead-summary-panel';
 import { LeadReminders } from '@/components/reminders/lead-reminders';
 import { toReminderView } from '@/components/reminders/view';
 import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
@@ -8,6 +11,7 @@ import { Disclosure } from '@/components/ui/disclosure';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
 import { type DealDetail } from '@/lib/services/deals';
+import { type LeadDetail } from '@/lib/services/lead-detail';
 
 import { DealForm } from './deal-form';
 import { DealSnoozeControls } from './deal-snooze-controls';
@@ -25,21 +29,31 @@ const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
 
 /**
  * Deal page content: the header on top, then the data, new interaction and
- * reminders in the main column and the unified timeline in a sticky side column
- * that scrolls on its own (from `md`). Below `md` they become two tabs
- * ("Negociação" and "Linha do tempo"); the timeline is rendered once.
+ * reminders in the main column, followed by the embedded lead (Resumo, Dados,
+ * Negociações), and the unified timeline in a sticky side column that spans
+ * both rows and scrolls on its own (from `md`). Below `md` they become three
+ * tabs ("Negociação", "Lead" and "Linha do tempo"); the timeline is rendered
+ * once. Lead interactions and reminders are not repeated: the timeline and the
+ * reminders section already cover them.
  */
 export function DealDetailView({
   d,
+  lead: leadDetail,
+  niches,
+  regions,
   today,
 }: {
   d: DealDetail;
+  lead: LeadDetail;
+  niches: string[];
+  regions: string[];
   /**
    * São Paulo date ("YYYY-MM-DD") the postpone controls are relative to.
    */
   today: string;
 }): React.JSX.Element {
   const { deal, stage, lead, niche } = d;
+  const { region } = leadDetail;
 
   return (
     <div className="flex flex-col gap-5">
@@ -53,14 +67,14 @@ export function DealDetailView({
           </span>
         </div>
         <p className="text-body text-text-muted">
-          {niche} ·{' '}
-          <Link
-            href={`/leads/${lead.id}`}
-            className="text-primary underline-offset-4 hover:underline"
-          >
-            Abrir o lead {lead.name}
-          </Link>
+          {niche} · {lead.name}
         </p>
+        <Link
+          href={`/leads/${lead.id}`}
+          className="inline-flex min-h-11 items-center self-start text-label text-primary underline-offset-4 hover:underline"
+        >
+          Abrir ficha completa
+        </Link>
         <SessionLink leadId={lead.id} url={lead.sessionUrl} />
         {deal.status === 'open' && (
           <DealSnoozeControls
@@ -74,12 +88,12 @@ export function DealDetailView({
       <Tabs
         label="Seções da negociação"
         columnsFrom="md"
-        className="md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]"
+        className="md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[auto_1fr] md:items-start md:gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]"
         tabs={[
           {
             id: 'deal',
             label: 'Negociação',
-            className: 'flex max-w-3xl min-w-0 flex-col gap-5',
+            className: 'flex max-w-3xl min-w-0 flex-col gap-5 md:col-start-1 md:row-start-1',
             panel: (
               <>
                 <section aria-labelledby="deal-data" className="flex flex-col gap-3">
@@ -116,10 +130,61 @@ export function DealDetailView({
             ),
           },
           {
+            id: 'lead',
+            label: 'Lead',
+            className: 'flex max-w-3xl min-w-0 flex-col gap-3 md:col-start-1 md:row-start-2',
+            panel: (
+              <section aria-labelledby="deal-lead" className="flex flex-col gap-3">
+                <h2 id="deal-lead" className="text-section">
+                  Lead
+                </h2>
+                <Tabs
+                  label="Seções do lead"
+                  tabs={[
+                    {
+                      id: 'resumo',
+                      label: 'Resumo',
+                      panel: (
+                        <LeadSummaryPanel
+                          lead={leadDetail.lead}
+                          weights={leadDetail.settings.weights}
+                        />
+                      ),
+                    },
+                    {
+                      id: 'dados',
+                      label: 'Dados',
+                      panel: (
+                        <LeadDataPanel
+                          lead={leadDetail.lead}
+                          niche={leadDetail.niche}
+                          region={region}
+                          niches={niches}
+                          regions={regions}
+                        />
+                      ),
+                    },
+                    {
+                      id: 'negociacoes',
+                      label: 'Negociações',
+                      panel: (
+                        <LeadDealsPanel
+                          lead={leadDetail.lead}
+                          deals={leadDetail.deals}
+                          currentDealId={deal.id}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </section>
+            ),
+          },
+          {
             id: 'timeline',
             label: 'Linha do tempo',
             className:
-              'flex min-w-0 flex-col gap-3 md:sticky md:top-4 md:max-h-[calc(100dvh-7rem-var(--safe-bottom))] md:rounded-lg md:border md:border-border md:bg-surface-1 md:p-4 lg:top-8 lg:max-h-[calc(100dvh-4rem)]',
+              'flex min-w-0 flex-col gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:sticky md:top-4 md:max-h-[calc(100dvh-7rem-var(--safe-bottom))] md:rounded-lg md:border md:border-border md:bg-surface-1 md:p-4 lg:top-8 lg:max-h-[calc(100dvh-4rem)]',
             panel: (
               <>
                 <h2 id="deal-timeline" className="text-section">
