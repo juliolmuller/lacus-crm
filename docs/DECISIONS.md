@@ -1081,3 +1081,22 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 - The owner refreshes the installed PWA to get the new shortcut; bookmarks to `/reminders` and `/queue` return 404 (docs/DEPLOY.md, "Navigation rename (#140): owner steps").
 - Partly supersedes the route table of "English route segments (#81)" for these two pages, and the palette action names of the entry that introduced the palette.
+
+## Deal page forms on demand (#136) (12/12/2026)
+
+**Context.** The deal page showed the "Nova interação" form and the "Novo lembrete" form permanently, next to read-only data. Logging an interaction can open `InteractionEffectsDialog`, so turning the form into a modal would stack two backdrops (DESIGN.md, "Overlays"). Part of epic #132.
+
+**Decision.**
+
+1. **Inline disclosure, not a modal** (Overlays alternative 1). `InteractionEffectsDialog` stays the only backdrop.
+2. **New primitive `Disclosure`** (`src/components/ui/disclosure.tsx`) takes `children`, not a render prop, because `DealDetailView` is a Server Component. Children collapse it through `useDisclosure()`, which returns `null` outside a `Disclosure`; that is how the shared forms show "Fechar" and collapse after saving only on the deal page, and stay unchanged on the lead screen (`LeadReminders` opts in with `collapsible`).
+3. **The trigger stays visible and toggles the panel.** A primary `lg` (44 px) button with `aria-expanded`/`aria-controls`. Focus stays on it when opening and returns to it on save, "Fechar" and Escape.
+4. **Drafts survive collapsing.** The panel is always mounted and hidden with `hidden` (safe here: no breakpoint ever shows it, unlike the tab panels of #135). Only a successful save clears the form. `router.refresh()` does not remount these client components, so refreshes keep the draft. If a refresh-on-focus is added to the deal page, it must wait while a disclosure is open.
+5. **Copy.** Triggers "Registrar interação" and "Novo lembrete"; the deal page submit is "Salvar interação" (new `submitLabel` prop) so the two buttons have different names; "Fechar" rather than "Cancelar" because it keeps the draft.
+6. **Do-not-contact lead.** The interaction trigger is disabled; the reminder disclosure is not rendered (as the form was hidden before).
+7. **Escape** collapses only while open and ignores events that were default-prevented or come from inside a `dialog`, so Escape on the effects dialog (a DOM descendant of the panel) does not also collapse the form.
+
+**Consequences.**
+
+- A `<dialog>` inside a `display: none` panel is invisible yet still modal (the page goes inert), so the panel must never collapse while the effects dialog can still open. The preview request is asynchronous, so a form that is saving calls `useDisclosure().setBusy(true)`: Escape and the trigger then ignore the collapse, "Fechar" is disabled, and only the post-save `close()` collapses the panel, once the dialog has settled. Covered by the "in flight" cases in `tests/e2e/confirm-effects.spec.ts`.
+- The `/design-system` "Sobreposições" demo uses the primitive; its trigger is now primary.

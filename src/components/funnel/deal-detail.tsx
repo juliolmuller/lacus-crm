@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LeadReminders } from '@/components/reminders/lead-reminders';
 import { toReminderView } from '@/components/reminders/view';
 import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
+import { Disclosure } from '@/components/ui/disclosure';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
 import { type DealDetail } from '@/lib/services/deals';
@@ -91,13 +92,20 @@ export function DealDetailView({
                   <h2 id="deal-new" className="text-section">
                     Nova interação
                   </h2>
-                  <InteractionForm leadId={lead.id} disabled={lead.doNotContact} />
+                  <Disclosure label="Registrar interação" disabled={lead.doNotContact}>
+                    <InteractionForm
+                      leadId={lead.id}
+                      disabled={lead.doNotContact}
+                      submitLabel="Salvar interação"
+                    />
+                  </Disclosure>
                 </section>
                 <section aria-labelledby="deal-reminders" className="flex flex-col gap-3">
                   <h2 id="deal-reminders" className="text-section">
                     Lembretes
                   </h2>
                   <LeadReminders
+                    collapsible
                     leadId={lead.id}
                     dealId={deal.status === 'open' ? deal.id : null}
                     reminders={d.openReminders.map((r) => toReminderView(r, lead))}
