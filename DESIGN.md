@@ -80,7 +80,7 @@ Use `Disclosure` (`src/components/ui/disclosure.tsx`) for creation forms that si
 
 ## Page layout
 
-**Main column plus side column.** The deal page (`/funnel/[id]`) puts a shared header on top, then from `md` a main column (`max-w-3xl`) and a side column of 20 rem (26 rem from `xl`) holding the timeline. On mobile the same two panels are tabs ("Negociação", "Linha do tempo") through `Tabs` with `columnsFrom="md"`.
+**Main column plus side column.** The deal page (`/funnel/[id]`) puts a shared header on top, then from `md` a main column (`max-w-3xl`) that stacks the deal panel and the lead panel (grid `md:grid-rows-[auto_1fr]`) and a side column of 20 rem (26 rem from `xl`) holding the timeline, which spans both rows (`row-span-2`). On mobile the three panels are tabs ("Negociação", "Lead", "Linha do tempo") through `Tabs` with `columnsFrom="md"`. A plain `Tabs` may nest inside a split-mode panel (the lead sections), with its own distinct `label`.
 
 - The side column is `sticky` (`top-4`, `lg:top-8`, with `md:items-start` on the grid) and its max height discounts the fixed bottom nav until `lg`; it scrolls on its own.
 - A scrollable region must be labelled (`role="region"` plus `aria-labelledby`) and focusable (`tabIndex={0}`) with a visible focus ring.

@@ -1054,7 +1054,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 4. **Columns.** Grid `minmax(0,1fr)` plus a 20 rem side column (26 rem from `xl`); the left content is capped at `max-w-3xl`, so the page section no longer is. The side column is `sticky` (`top-4`, `lg:top-8`) with a max height that discounts the fixed bottom nav until `lg`, and uses `md:items-start` on the grid so sticky works.
 5. **Scroll region.** The timeline list is `role="region"`, `tabIndex={0}`, labelled by the "Linha do tempo" heading, and scrolls internally from `md`. The focus ring is the global `:focus-visible` rule.
 6. **Header** (badges, stage/status, lead link, Claude session, postpone controls) stays above both columns and above the mobile tab bar. The tab state is local (`useState`, no URL parameter), defaults to "Negociação" and survives `router.refresh()`.
-7. **Copy.** Tabs "Negociação" and "Linha do tempo"; tablist label "Seções da negociação"; the timeline heading stays visible inside the panel on mobile too.
+7. **Copy.** Tabs "Negociação" and "Linha do tempo"; tablist label "Seções da negociação"; the timeline heading stays visible inside the panel on mobile too. _(Since #138 a third tab, "Lead", sits between them.)_
 
 **Consequences.**
 
@@ -1116,3 +1116,23 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 - The deal page (#138) renders the panels inside `DealDetailView` from `getDealWithLead`; the Interações and Lembretes panels stay available, and #138 decides whether to use them.
 - `tests/int/deal-with-lead.test.ts` proves both halves equal the standalone service outputs, and `tests/unit/lead-deals-panel.test.ts` covers the `currentDealId` marker until #138 exercises it.
+
+## Lead embedded in the deal page (#138) (12/12/2026)
+
+**Context.** The deal page only linked out to the lead ("Abrir o lead…"), so reading or editing the lead meant leaving the deal. After #137 the lead panels are reusable and `getDealWithLead` loads both halves. The deal page already has "Nova interação", "Lembretes" and the unified timeline, which cover what the lead's Interações and Lembretes tabs show.
+
+**Decision.**
+
+1. **What is shared.** A "Lead" section with nested plain `Tabs` (label "Seções do lead"): "Resumo" (default, `LeadSummaryPanel`), "Dados" (`LeadDataPanel`, edited in place with `updateLeadAction`) and "Negociações" (`LeadDealsPanel` with `currentDealId`; it also offers "Criar negociação" when there is no open deal and the lead is not "Não contatar"). The tab is "Negociações" so its name differs from the page-level "Negociação" tab.
+2. **What is intentionally not shared.** `LeadInteractionsPanel` (the timeline and "Registrar interação" already cover it), `LeadRemindersPanel` (the deal's "Lembretes" already lists the lead's open reminders), `QuickActions` and the "Não contatar" banner (they stay on the full lead page). One control per action, no duplicated data, and no legacy dialog exceptions on the deal page.
+3. **Layout.** Page tabs become "Negociação" | "Lead" | "Linha do tempo". From `md` the grid has `grid-rows-[auto_1fr]`: the deal panel in row 1 and the lead panel in row 2 of the main column, the timeline in column 2 with `row-span-2`, still sticky. The lead panel is `max-w-3xl min-w-0` like the deal panel.
+4. **Header.** The lead name is plain text next to the niche; a smaller "Abrir ficha completa" link (still 44 px tall) goes to `/leads/<id>` and stays visible from every mobile tab.
+5. **Consistency on the lead screen.** `LeadDealsPanel` sorts the open deal first (stable sort; at most one open deal per lead). It is done in the component, so `loadLeadExtras` and the API output are unchanged.
+6. **Revalidation.** `LeadDataForm` calls `router.refresh()` after `updateLeadAction`, which re-renders the current route, so the header, summary and timeline pick up the change. Next 16 dynamic pages are not cached, so no `revalidatePath` is needed. `LeadDataPanel` is keyed on `lead.updatedAt`, so a save remounts the form.
+7. **Overlays.** Nothing opens a dialog: the section is inline tabs and the form sits behind a tab click, in line with #136.
+
+**Consequences.**
+
+- The deal page loads `getCatalog` (niches and regions for the lead form), one extra cheap query.
+- Both `DealForm` and `LeadDataForm` are on the page on desktop, so e2e locators for shared labels are scoped to their section.
+- Supersedes item 7 of the #135 entry (two tabs), as noted there.

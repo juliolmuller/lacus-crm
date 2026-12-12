@@ -9,7 +9,9 @@ const titleClass = 'truncate text-body font-medium';
 
 /**
  * Lead "Negociação" panel. When `currentDealId` is given (deal page), that deal
- * renders as plain text with a textual marker instead of linking to itself.
+ * renders as plain text with a textual marker instead of linking to itself. The
+ * open deal (at most one per lead) is listed first; the others keep their
+ * order.
  */
 export function LeadDealsPanel({
   lead,
@@ -21,12 +23,15 @@ export function LeadDealsPanel({
   lead: Pick<LeadDetail['lead'], 'doNotContact' | 'id'>;
 }): React.JSX.Element {
   const hasOpenDeal = deals.some(({ deal }) => deal.status === 'open');
+  const sorted = [...deals].sort(
+    (a, b) => Number(b.deal.status === 'open') - Number(a.deal.status === 'open'),
+  );
 
   return (
     <div className="flex flex-col gap-3">
-      {deals.length ? (
+      {sorted.length ? (
         <ul className="flex flex-col gap-3">
-          {deals.map(({ deal, stage }) => {
+          {sorted.map(({ deal, stage }) => {
             const current = deal.id === currentDealId;
 
             return (

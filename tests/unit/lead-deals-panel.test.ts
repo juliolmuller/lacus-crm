@@ -43,6 +43,27 @@ describe('LeadDealsPanel', () => {
     expect(html).toContain('Site novo');
   });
 
+  it('lists the open deal first and keeps the order of the rest', () => {
+    const lost = (id: string, title: string): LeadDetail['deals'][number] => {
+      const e = entry(id, title);
+
+      return { ...e, deal: { ...e.deal, status: 'lost' } } as LeadDetail['deals'][number];
+    };
+    const html = renderToStaticMarkup(
+      createElement(LeadDealsPanel, {
+        lead,
+        deals: [
+          lost('deal-x', 'Perdida X'),
+          lost('deal-y', 'Perdida Y'),
+          entry('deal-o', 'Aberta'),
+        ],
+      }),
+    );
+
+    expect(html.indexOf('Aberta')).toBeLessThan(html.indexOf('Perdida X'));
+    expect(html.indexOf('Perdida X')).toBeLessThan(html.indexOf('Perdida Y'));
+  });
+
   it('keeps the empty state when there are no deals', () => {
     const html = renderToStaticMarkup(createElement(LeadDealsPanel, { lead, deals: [] }));
 

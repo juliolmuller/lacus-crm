@@ -42,8 +42,12 @@ test('desktop: the timeline sits next to the data and scrolls on its own', async
 
   const dataBox = (await data.boundingBox())!;
   const regionBox = (await region.boundingBox())!;
+  const leadBox = (await page.locator('section[aria-labelledby="deal-lead"]').boundingBox())!;
 
   expect(regionBox.x).toBeGreaterThanOrEqual(dataBox.x + dataBox.width);
+  // the lead section sits below the deal data and left of the timeline
+  expect(leadBox.y).toBeGreaterThanOrEqual(dataBox.y + dataBox.height);
+  expect(regionBox.x).toBeGreaterThanOrEqual(leadBox.x + leadBox.width);
   expect(await region.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 
   // sticky: the region stays in view while the page scrolls
@@ -67,11 +71,12 @@ test('mobile: the timeline lives in its own tab', async ({ page }, testInfo) => 
   await page.goto(`/api/e2e/login?next=/funnel/${deal.dealId}`);
 
   const tablist = page.getByRole('tablist', { name: 'Seções da negociação' });
-  const deals = page.getByRole('tab', { name: 'Negociação' });
+  const deals = page.getByRole('tab', { name: 'Negociação', exact: true });
+  const lead = page.getByRole('tab', { name: 'Lead', exact: true });
   const timeline = page.getByRole('tab', { name: 'Linha do tempo' });
   const region = page.getByRole('region', { name: 'Linha do tempo' });
   const header = [
-    page.getByRole('link', { name: `Abrir o lead ${deal.name}` }),
+    page.getByRole('link', { name: 'Abrir ficha completa' }),
     page.getByRole('button', { name: 'Adiar negociação' }),
   ];
 
@@ -96,6 +101,9 @@ test('mobile: the timeline lives in its own tab', async ({ page }, testInfo) => 
   // keyboard: arrows wrap, Home/End jump
   await deals.click();
   await expect(deals).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(lead).toBeFocused();
+  await expect(lead).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowRight');
   await expect(timeline).toBeFocused();
   await expect(timeline).toHaveAttribute('aria-selected', 'true');
