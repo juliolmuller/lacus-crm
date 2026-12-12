@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { logInteractionAction } from '@/app/(app)/funnel/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { Button } from '@/components/ui/button';
+import { useDisclosure } from '@/components/ui/disclosure';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
 import {
   directionLabel,
@@ -110,10 +111,13 @@ export function readInteraction(f: FormData): InteractionFields {
 export function InteractionForm({
   leadId,
   disabled,
+  submitLabel = 'Registrar interação',
 }: {
   disabled?: boolean;
   leadId: string;
+  submitLabel?: string;
 }): React.JSX.Element {
+  const disclosure = useDisclosure();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [key, setKey] = useState(0); // resets the form after saving
@@ -157,13 +161,19 @@ export function InteractionForm({
             );
             setKey((k) => k + 1);
             router.refresh();
+            disclosure?.close();
           });
         }}
       >
         <InteractionFields />
-        <div className="flex justify-end sm:col-span-2">
+        <div className="flex justify-end gap-2 sm:col-span-2">
+          {disclosure && (
+            <Button type="button" variant="secondary" onClick={disclosure.close}>
+              Fechar
+            </Button>
+          )}
           <Button type="submit" loading={pending} disabled={disabled}>
-            Registrar interação
+            {submitLabel}
           </Button>
         </div>
       </form>
