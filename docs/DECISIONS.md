@@ -1051,7 +1051,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 1. **One generalized tabs primitive.** `LeadTabs` moved to `src/components/ui/tabs.tsx` as `Tabs`; the tablist label is a required `label` prop (the lead page and the leads demo pass "Seções do lead"). The tab buttons got `min-h-11` (44 px touch target).
 2. **Split mode** (`columnsFrom="md"`) instead of a second component. Panels are always in the DOM, once. Below `md` the tablist is visible and inactive panels use `max-md:hidden` (the `hidden` attribute cannot be used: Tailwind v4 preflight forces `[hidden]` to `display: none !important`, which no `md:` class overrides). From `md` the tablist is `md:hidden` and every panel shows, so SSR already has the right layout. ARIA follows the viewport through `useMediaQuery('(min-width: 48rem)')` (`useSyncExternalStore`, server snapshot `false`; the query is in `rem` like Tailwind's `md`, so it flips with the `md:` classes even when the user enlarges the browser's default font size): when wide, the tablist is not rendered and the panels lose `role`, `id` and `aria-labelledby`.
 3. **Breakpoint `md`**, consistent with the `max-width: 767px` already used in `leads-view.tsx`.
-4. **Columns.** Grid `minmax(0,1fr)` plus a 20 rem side column (26 rem from `xl`); the left content is capped at `max-w-3xl`, so the page section no longer is. The side column is `sticky` (`top-4`, `lg:top-8`) with a max height that discounts the fixed bottom nav until `lg`, and uses `md:items-start` on the grid so sticky works.
+4. **Columns.** Grid `minmax(0,1fr)` plus a 20 rem side column (26 rem from `xl`); the left content is capped at `max-w-3xl`, so the page section no longer is. The side column is `sticky` (`top-4`, `lg:top-8`) with a max height that discounts the fixed bottom nav until `lg`, and uses `md:items-start` on the grid so sticky works. _(Superseded on 12/12/2026 by "Deal page timeline fixed to the viewport (#149)": the side column is fixed, no longer sticky.)_
 5. **Scroll region.** The timeline list is `role="region"`, `tabIndex={0}`, labelled by the "Linha do tempo" heading, and scrolls internally from `md`. The focus ring is the global `:focus-visible` rule.
 6. **Header** (badges, stage/status, lead link, Claude session, postpone controls) stays above both columns and above the mobile tab bar. The tab state is local (`useState`, no URL parameter), defaults to "Negociação" and survives `router.refresh()`.
 7. **Copy.** Tabs "Negociação" and "Linha do tempo"; tablist label "Seções da negociação"; the timeline heading stays visible inside the panel on mobile too. _(Since #138 a third tab, "Lead", sits between them.)_
@@ -1125,7 +1125,7 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 1. **What is shared.** A "Lead" section with nested plain `Tabs` (label "Seções do lead"): "Resumo" (default, `LeadSummaryPanel`), "Dados" (`LeadDataPanel`, edited in place with `updateLeadAction`) and "Negociações" (`LeadDealsPanel` with `currentDealId`; it also offers "Criar negociação" when there is no open deal and the lead is not "Não contatar"). The tab is "Negociações" so its name differs from the page-level "Negociação" tab.
 2. **What is intentionally not shared.** `LeadInteractionsPanel` (the timeline and "Registrar interação" already cover it), `LeadRemindersPanel` (the deal's "Lembretes" already lists the lead's open reminders), `QuickActions` and the "Não contatar" banner (they stay on the full lead page). One control per action, no duplicated data, and no legacy dialog exceptions on the deal page.
-3. **Layout.** Page tabs become "Negociação" | "Lead" | "Linha do tempo". From `md` the grid has `grid-rows-[auto_1fr]`: the deal panel in row 1 and the lead panel in row 2 of the main column, the timeline in column 2 with `row-span-2`, still sticky. The lead panel is `max-w-3xl min-w-0` like the deal panel.
+3. **Layout.** Page tabs become "Negociação" | "Lead" | "Linha do tempo". From `md` the grid has `grid-rows-[auto_1fr]`: the deal panel in row 1 and the lead panel in row 2 of the main column, the timeline in column 2 with `row-span-2`, still sticky. The lead panel is `max-w-3xl min-w-0` like the deal panel. _(Superseded on 12/12/2026 by "Deal page timeline fixed to the viewport (#149)": the side column is fixed, no longer sticky.)_
 4. **Header.** The lead name is plain text next to the niche; a smaller "Abrir ficha completa" link (still 44 px tall) goes to `/leads/<id>` and stays visible from every mobile tab.
 5. **Consistency on the lead screen.** `LeadDealsPanel` sorts the open deal first (stable sort; at most one open deal per lead). It is done in the component, so `loadLeadExtras` and the API output are unchanged.
 6. **Revalidation.** `LeadDataForm` calls `router.refresh()` after `updateLeadAction`, which re-renders the current route, so the header, summary and timeline pick up the change. Next 16 dynamic pages are not cached, so no `revalidatePath` is needed. `LeadDataPanel` is keyed on `lead.updatedAt`, so a save remounts the form.
@@ -1136,3 +1136,21 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 - The deal page loads `getCatalog` (niches and regions for the lead form), one extra cheap query.
 - Both `DealForm` and `LeadDataForm` are on the page on desktop, so e2e locators for shared labels are scoped to their section.
 - Supersedes item 7 of the #135 entry (two tabs), as noted there.
+
+## Deal page timeline fixed to the viewport (#149) (12/12/2026)
+
+**Context.** The timeline box was the side column of a grid that started below the deal header, so the top-right of the screen was empty on load and the box only reached the top after scrolling.
+
+**Decisions.**
+
+1. **`position: fixed` instead of a sticky grid cell.** A sticky cell cannot meet the criteria below `lg`: the mobile header (`h-14`) scrolls away, so the box would either move by 3.5 rem when it sticks or overlap the bottom nav on first load. It also could not reach the top of the content area, because the back link, the `<h1>` and the header live outside the `Tabs` grid.
+2. **Offsets, derived from the shell in `src/app/(app)/layout.tsx`.** Below `lg`: `top` 4.5 rem (mobile header plus `p-4`), `bottom` `5rem + --safe-bottom` (the `main` bottom padding that clears the bottom nav), `right` 1 rem. From `lg` (no header, no nav): 2 rem on all three (`lg:p-8`). Width stays `w-80`, `xl:w-[26rem]`. `z-10`, the sticky level: nav, menu, drawer, dialog and toast stay above it. After scrolling below `lg`, the mobile header leaves a 3.5 rem gap above the box, which is accepted.
+3. **The width is reserved on `main` with a `:has()` marker.** The scroll region carries `data-side-panel`; `main` adds right padding (shell padding + box width + 1.5 rem gap): `22.5rem` at `md`, `23.5rem` at `lg`, `29.5rem` at `xl`. This also narrows the Google banner, so the box never covers its link. Pages without the marker are unaffected.
+4. **The `Tabs` grid goes away.** The deal and lead panels stack. The panel is still rendered once and still takes part in split-mode `Tabs` (`columnsFrom="md"`); `Tabs` is unchanged.
+5. **Supersedes** item 4 of #135 (columns) and item 3 of #138 (layout note), both marked above.
+
+**Consequences.**
+
+- Changes to the shell padding or to the header or bottom nav heights must update the offsets in `deal-detail.tsx` and the padding in `layout.tsx`.
+- Below `lg`, a 3.5 rem gap appears above the box once the mobile header scrolls away.
+- Sonner toasts (`z-60`) may sit over the box's bottom-right corner while they show.
