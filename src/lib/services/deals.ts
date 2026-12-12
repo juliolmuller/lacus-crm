@@ -731,11 +731,18 @@ export type TimelineItem =
   | { at: Date; id: string; kind: 'interaction'; row: typeof interactions.$inferSelect }
   | { at: Date; id: string; kind: 'reminder'; row: typeof reminders.$inferSelect };
 
+interface DealRow {
+  deal: Deal;
+  lead: typeof leads.$inferSelect;
+  niche: string;
+  stage: Stage;
+}
+
 /**
- * Deal page: the deal, the lead and the unified timeline (lead interactions +
- * stages + reminders).
+ * The deal with its stage, lead and niche name, or null. Services-internal:
+ * shared with `getDealWithLead`.
  */
-export async function getDealDetail(db: Db, id: string) {
+export async function findDealRow(db: Db, id: string): Promise<DealRow | null> {
   const [row] = await db
     .select({ deal: deals, stage: dealStages, lead: leads, niche: niches.name })
     .from(deals)
@@ -744,28 +751,42 @@ export async function getDealDetail(db: Db, id: string) {
     .innerJoin(niches, eq(niches.id, leads.nicheId))
     .where(eq(deals.id, id));
 
-  if (!row) return null;
+  return row ?? null;
+}
 
-  const [ints, hist, rems, stages, openRems] = await Promise.all([
-    db
-      .select()
-      .from(interactions)
-      .where(eq(interactions.leadId, row.deal.leadId))
-      .orderBy(desc(interactions.occurredAt))
-      .limit(100),
+/**
+ * Deal-specific queries behind the deal page (no interactions: the caller owns
+ * that query). Services-internal: shared with `getDealWithLead`.
+ */
+export async function loadDealExtras(db: Db, dealId: string, leadId: string) {
+  const [hist, rems, stages, openRems] = await Promise.all([
     db
       .select()
       .from(dealStageHistory)
-      .where(eq(dealStageHistory.dealId, id))
+      .where(eq(dealStageHistory.dealId, dealId))
       .orderBy(desc(dealStageHistory.movedAt)),
-    db.select().from(reminders).where(eq(reminders.dealId, id)).orderBy(desc(reminders.dueAt)),
+    db.select().from(reminders).where(eq(reminders.dealId, dealId)).orderBy(desc(reminders.dueAt)),
     db.select().from(dealStages).orderBy(asc(dealStages.sort)),
     db
       .select()
       .from(reminders)
-      .where(and(eq(reminders.leadId, row.deal.leadId), eq(reminders.status, 'open')))
+      .where(and(eq(reminders.leadId, leadId), eq(reminders.status, 'open')))
       .orderBy(asc(reminders.dueAt)),
   ]);
+
+  return { hist, rems, stages, openRems };
+}
+
+/**
+ * Builds the deal page payload (including the unified timeline) from
+ * already-loaded parts. Services-internal: shared with `getDealWithLead`.
+ */
+export function buildDealDetail(
+  row: DealRow,
+  ints: Array<typeof interactions.$inferSelect>,
+  extras: Awaited<ReturnType<typeof loadDealExtras>>,
+) {
+  const { hist, rems, stages, openRems } = extras;
   const name = new Map(stages.map((s) => [s.id, s.name]));
   const timeline: TimelineItem[] = [
     ...ints.map((r): TimelineItem => ({ kind: 'interaction', at: r.occurredAt, id: r.id, row: r })),
@@ -781,5 +802,27 @@ export async function getDealDetail(db: Db, id: string) {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
   return { ...row, timeline, openReminders: openRems };
+}
+
+/**
+ * Deal page: the deal, the lead and the unified timeline (lead interactions +
+ * stages + reminders).
+ */
+export async function getDealDetail(db: Db, id: string) {
+  const row = await findDealRow(db, id);
+
+  if (!row) return null;
+
+  const [ints, extras] = await Promise.all([
+    db
+      .select()
+      .from(interactions)
+      .where(eq(interactions.leadId, row.deal.leadId))
+      .orderBy(desc(interactions.occurredAt))
+      .limit(100),
+    loadDealExtras(db, id, row.deal.leadId),
+  ]);
+
+  return buildDealDetail(row, ints, extras);
 }
 export type DealDetail = NonNullable<Awaited<ReturnType<typeof getDealDetail>>>;

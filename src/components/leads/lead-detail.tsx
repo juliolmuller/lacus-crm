@@ -1,57 +1,21 @@
 import { AlertTriangle, SearchX } from 'lucide-react';
-import Link from 'next/link';
 
-import { CreateDealButton } from '@/components/funnel/create-deal-button';
-import { InteractionForm } from '@/components/funnel/interaction-form';
-import { InteractionItem } from '@/components/funnel/timeline';
-import { LeadReminders } from '@/components/reminders/lead-reminders';
-import { toReminderView } from '@/components/reminders/view';
 import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
 import { templateValues } from '@/lib/followups/templates';
-import { formatMoney, formatWhen } from '@/lib/format';
-import { formatDate, leadToRow, spDate } from '@/lib/leads/csv';
-import { originLabel, siteLabel } from '@/lib/leads/labels';
+import { formatWhen } from '@/lib/format';
 import { formatCityNeighborhood } from '@/lib/normalize';
-import { type ScoreBreakdown as Breakdown } from '@/lib/score';
 import { type LeadDetail as Detail } from '@/lib/services/lead-detail';
 
-import { LeadDataForm } from './lead-data-form';
+import { LeadDataPanel } from './lead-data-panel';
+import { LeadDealsPanel } from './lead-deals-panel';
+import { LeadInteractionsPanel } from './lead-interactions-panel';
+import { LeadRemindersPanel } from './lead-reminders-panel';
+import { LeadSummaryPanel } from './lead-summary-panel';
 import { QuickActions } from './quick-actions';
-import { ScoreBreakdown } from './score-breakdown';
 
 const when = formatWhen;
-const money = formatMoney;
-
-function Fact({
-  label,
-  children,
-}: {
-  children: React.ReactNode;
-  label: string;
-}): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-label text-text-muted">{label}</dt>
-      <dd className="text-body break-words">{children || '—'}</dd>
-    </div>
-  );
-}
-
-const Block = ({
-  title,
-  text,
-}: {
-  text: null | string;
-  title: string;
-}): null | React.JSX.Element =>
-  text ? (
-    <section className="flex flex-col gap-1">
-      <h3 className="text-label text-text-muted">{title}</h3>
-      <p className="text-body whitespace-pre-line">{text}</p>
-    </section>
-  ) : null;
 
 export function LeadNotFound(): React.JSX.Element {
   return (
@@ -63,6 +27,8 @@ export function LeadNotFound(): React.JSX.Element {
 
 /**
  * Lead content (drawer and full page): header, quick actions and the 5 abas.
+ * The panels live in their own files (`lead-*-panel.tsx`) and are shared with
+ * the deal page.
  */
 export function LeadDetail({
   d,
@@ -75,143 +41,8 @@ export function LeadDetail({
 }): React.JSX.Element {
   const { lead, niche, region } = d;
   const place = formatCityNeighborhood(region);
-  const row = leadToRow(lead, niche, place);
-  const empty = (t: string): React.JSX.Element => <p className="text-body text-text-muted">{t}</p>;
-
-  const resumo = (
-    <div className="flex flex-col gap-5">
-      <ScoreBreakdown
-        score={lead.score}
-        breakdown={lead.scoreBreakdown as Breakdown | null}
-        weights={d.settings.weights}
-      />
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Fact label="Telefone">{lead.phone}</Fact>
-        <Fact label="WhatsApp">{lead.hasWhatsapp ? 'Sim' : 'Não'}</Fact>
-        <Fact label="Site">{siteLabel[lead.websiteStatus ?? 'unknown']}</Fact>
-        <Fact label="Origem">{originLabel[lead.origin]}</Fact>
-        <Fact label="Instagram">{lead.instagram}</Fact>
-        <Fact label="Nota no Maps">
-          {lead.mapsRating
-            ? `${Number(lead.mapsRating).toFixed(1)} (${lead.mapsReviews ?? 0} avaliações)`
-            : null}
-        </Fact>
-        <Fact label="Próxima ação">{lead.nextAction}</Fact>
-        <Fact label="Último contato">
-          {lead.lastContactAt ? formatDate(spDate(lead.lastContactAt)) : null}
-        </Fact>
-        <Fact label="Prioridade">{lead.priority}</Fact>
-        <Fact label="Valor da proposta">
-          {lead.proposalValue ? money(lead.proposalValue) : null}
-        </Fact>
-      </dl>
-      <Block title="Argumento de abordagem" text={lead.pitch} />
-      <Block title="Resumo do negócio" text={lead.businessSummary} />
-      <Block title="Sinais de interesse digital" text={lead.digitalSignals} />
-      <Block title="Observações" text={lead.notes} />
-    </div>
-  );
-
-  const interacoes = (
-    <div className="flex flex-col gap-4">
-      <InteractionForm leadId={lead.id} />
-      {d.interactions.length ? (
-        <ol className="flex flex-col gap-3">
-          {d.interactions.map((i) => (
-            <InteractionItem key={i.id} i={i} />
-          ))}
-        </ol>
-      ) : (
-        empty('Nenhuma interação registrada ainda.')
-      )}
-    </div>
-  );
-
-  const hasOpenDeal = d.deals.some(({ deal }) => deal.status === 'open');
-  const negociacao = (
-    <div className="flex flex-col gap-3">
-      {d.deals.length ? (
-        <ul className="flex flex-col gap-3">
-          {d.deals.map(({ deal, stage }) => (
-            <li
-              key={deal.id}
-              className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-2 p-3"
-            >
-              <div className="min-w-0">
-                <Link
-                  href={`/funnel/${deal.id}`}
-                  className="truncate text-body font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {deal.title}
-                </Link>
-                <p className="text-label text-text-muted">
-                  {stage.name} ·{' '}
-                  {deal.status === 'open' ? 'aberta' : deal.status === 'won' ? 'ganha' : 'perdida'}
-                  {deal.lostReason ? ` (${deal.lostReason})` : ''}
-                </p>
-              </div>
-              <span className="tabular text-body">{money(deal.value)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        empty('Sem negociação para este lead.')
-      )}
-      {!hasOpenDeal && !lead.doNotContact && (
-        <div>
-          <CreateDealButton leadId={lead.id} />
-        </div>
-      )}
-    </div>
-  );
-
-  const closed = d.reminders.filter((r) => r.status !== 'open').slice(0, 10);
-  const lembretes = (
-    <div className="flex flex-col gap-4">
-      <LeadReminders
-        leadId={lead.id}
-        dealId={d.deals.find(({ deal }) => deal.status === 'open')?.deal.id ?? null}
-        reminders={d.reminders
-          .filter((r) => r.status === 'open')
-          .map((r) => toReminderView(r, lead))}
-        disabled={lead.doNotContact}
-      />
-      {closed.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-label text-text-muted">Encerrados</h3>
-          <ul className="flex flex-col gap-1">
-            {closed.map((r) => (
-              <li key={r.id} className="flex justify-between gap-3 text-body text-text-muted">
-                <span>{r.title}</span>
-                <span>
-                  {when(r.dueAt)} · {r.status === 'done' ? 'feito' : 'cancelado'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
-  );
-
-  const dados = (
-    <LeadDataForm
-      key={String(lead.updatedAt)}
-      row={row}
-      niches={niches}
-      regions={regions}
-      meta={[
-        { label: 'Planilha de origem', value: lead.sourceSheet ?? '' },
-        { label: 'Criado em', value: when(lead.createdAt) },
-        { label: 'Atualizado em', value: when(lead.updatedAt) },
-        {
-          label: 'Score calculado em',
-          value: lead.scoreComputedAt ? when(lead.scoreComputedAt) : '',
-        },
-        { label: 'Prioridade', value: lead.priority?.toString() ?? '' },
-      ]}
-    />
-  );
+  const openDealId = d.deals.find(({ deal }) => deal.status === 'open')?.deal.id ?? null;
+  const hasOpenDeal = openDealId !== null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -256,11 +87,39 @@ export function LeadDetail({
       <Tabs
         label="Seções do lead"
         tabs={[
-          { id: 'resumo', label: 'Resumo', panel: resumo },
-          { id: 'interacoes', label: `Interações (${d.interactions.length})`, panel: interacoes },
-          { id: 'negociacao', label: 'Negociação', panel: negociacao },
-          { id: 'lembretes', label: 'Lembretes', panel: lembretes },
-          { id: 'dados', label: 'Dados', panel: dados },
+          {
+            id: 'resumo',
+            label: 'Resumo',
+            panel: <LeadSummaryPanel lead={lead} weights={d.settings.weights} />,
+          },
+          {
+            id: 'interacoes',
+            label: `Interações (${d.interactions.length})`,
+            panel: <LeadInteractionsPanel leadId={lead.id} interactions={d.interactions} />,
+          },
+          {
+            id: 'negociacao',
+            label: 'Negociação',
+            panel: <LeadDealsPanel lead={lead} deals={d.deals} />,
+          },
+          {
+            id: 'lembretes',
+            label: 'Lembretes',
+            panel: <LeadRemindersPanel lead={lead} reminders={d.reminders} dealId={openDealId} />,
+          },
+          {
+            id: 'dados',
+            label: 'Dados',
+            panel: (
+              <LeadDataPanel
+                lead={lead}
+                niche={niche}
+                region={region}
+                niches={niches}
+                regions={regions}
+              />
+            ),
+          },
         ]}
       />
     </div>
