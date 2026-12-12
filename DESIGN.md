@@ -75,6 +75,7 @@ Use `Disclosure` (`src/components/ui/disclosure.tsx`) for creation forms that si
 - **Trigger.** Primary, `lg` (44 px), `aria-expanded`/`aria-controls`, stays visible and toggles. Focus stays on it when opening and returns to it on save, "Fechar" and Escape.
 - **Drafts.** The panel is always mounted and hidden with `hidden`, so typed text survives collapsing and `router.refresh()`; only a successful save clears it. Do not add classes that try to show a `hidden` panel (preflight forces `display: none !important`).
 - **Escape** collapses the open panel but ignores events from a `dialog` inside it (for example the effects confirmation), so the dialog closes alone.
+- **Busy.** A form that is saving calls `setBusy(true)` from `useDisclosure()`; while busy, Escape and the trigger do not collapse the panel and the form's "Fechar" is disabled. A `dialog` inside a collapsed panel is invisible but still modal, so the panel must stay open until the save (and any confirmation dialog) settles.
 - **Demo.** `/design-system`, section "Sobreposições", uses the primitive.
 
 ## Page layout

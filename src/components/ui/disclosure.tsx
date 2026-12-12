@@ -16,7 +16,17 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface DisclosureApi {
+  /**
+   * Collapses the panel and returns focus to the trigger (always, even while
+   * busy).
+   */
   close: () => void;
+  /**
+   * A form that is saving marks the disclosure busy: Escape and the trigger
+   * stop collapsing it, so a confirmation dialog that opens meanwhile is never
+   * left inside a `display: none` panel (it would be invisible yet modal).
+   */
+  setBusy: (busy: boolean) => void;
 }
 
 const DisclosureContext = createContext<DisclosureApi | null>(null);
@@ -35,7 +45,8 @@ export function useDisclosure(): DisclosureApi | null {
  * (DESIGN.md, "Disclosure forms"). The trigger stays visible and toggles the
  * panel; the panel is always mounted and hidden with `hidden`, so drafts
  * survive collapsing. Escape collapses it, except for events coming from a
- * dialog inside the panel.
+ * dialog inside the panel, and neither Escape nor the trigger collapses it
+ * while a child reports it is busy (`setBusy`).
  */
 export function Disclosure({
   label,
@@ -52,13 +63,18 @@ export function Disclosure({
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(false);
 
   const close = useCallback((): void => {
     setOpen(false);
     triggerRef.current?.focus();
   }, []);
 
-  const api = useMemo(() => ({ close }), [close]);
+  const setBusy = useCallback((busy: boolean): void => {
+    busyRef.current = busy;
+  }, []);
+
+  const api = useMemo(() => ({ close, setBusy }), [close, setBusy]);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -66,7 +82,7 @@ export function Disclosure({
     if (!el || !open) return;
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || busyRef.current) return;
 
       if (e.target instanceof Element && e.target.closest('dialog')) return;
 
@@ -90,7 +106,10 @@ export function Disclosure({
           aria-expanded={open}
           aria-controls={panelId}
           disabled={disabled}
-          onClick={() => (open ? close() : setOpen(true))}
+          onClick={() => {
+            if (!open) setOpen(true);
+            else if (!busyRef.current) close();
+          }}
         >
           {label}
         </Button>

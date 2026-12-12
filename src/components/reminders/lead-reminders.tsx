@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createReminderAction } from '@/app/(app)/reminders/actions';
@@ -36,6 +36,8 @@ function NewReminderForm({
   const [custom, setCustom] = useState('');
   const [withMessage, setWithMessage] = useState(false);
   const [draft, setDraft] = useState<MessageDraft>(emptyDraft);
+
+  useEffect(() => disclosure?.setBusy(pending), [disclosure, pending]);
 
   const create = (when: { at: string } | SnoozePreset): void =>
     start(async () => {
@@ -115,7 +117,13 @@ function NewReminderForm({
           Criar
         </Button>
         {disclosure && (
-          <Button type="button" size="sm" variant="secondary" onClick={disclosure.close}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={pending}
+            onClick={disclosure.close}
+          >
             Fechar
           </Button>
         )}

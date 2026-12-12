@@ -120,6 +120,48 @@ test('deal page: the effects dialog opens over the inline form with a single bac
   expect((await state(row!.id)).interactions).toBe('1');
 });
 
+// A dialog inside a collapsed (`display: none`) panel is invisible yet modal: the panel must stay
+// open while the interaction is being saved, whichever way the owner tries to collapse it.
+for (const way of ['Escape', 'the trigger'] as const) {
+  test(`deal page: ${way} does not collapse the form while the effects preview is in flight`, async ({
+    page,
+  }) => {
+    const [row] = await seedDeals([`E2E Busy ${stamp()}`], 'contacted');
+
+    created.push(row!.id);
+    await page.goto(`/api/e2e/login?next=/funnel/${row!.dealId}`);
+
+    const trigger = page.getByRole('button', { name: 'Registrar interação', exact: true });
+    const summary = page.getByRole('textbox', { name: 'Resumo', exact: true });
+
+    await trigger.click();
+    await page.getByLabel('Direção').selectOption('inbound');
+    await summary.fill('Respondeu devagar');
+
+    // slow Server Actions: the dialog only opens once the preview answers
+    await page.route(/\/funnel\//, async (route) => {
+      if (route.request().headers()['next-action']) await new Promise((r) => setTimeout(r, 1500));
+
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Salvar interação' }).click();
+
+    if (way === 'Escape') {
+      await summary.focus();
+      await page.keyboard.press('Escape');
+    } else {
+      await trigger.click();
+    }
+
+    await expect(confirmDialog(page)).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await confirmDialog(page).getByRole('button', { name: 'Cancelar' }).click();
+    await expect(confirmDialog(page)).toHaveCount(0);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect((await state(row!.id)).interactions).toBe('0');
+  });
+}
+
 test('"Só registrar" records the interaction without touching the stage or the status', async ({
   page,
 }) => {

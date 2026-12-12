@@ -1077,5 +1077,5 @@ Consequences: the MCP tool count goes from 22 to 24. Moved reminders reach Googl
 
 **Consequences.**
 
-- A `<dialog>` inside a `display: none` panel would not render; the panel only collapses after a save, when the dialog is already settled.
+- A `<dialog>` inside a `display: none` panel is invisible yet still modal (the page goes inert), so the panel must never collapse while the effects dialog can still open. The preview request is asynchronous, so a form that is saving calls `useDisclosure().setBusy(true)`: Escape and the trigger then ignore the collapse, "Fechar" is disabled, and only the post-save `close()` collapses the panel, once the dialog has settled. Covered by the "in flight" cases in `tests/e2e/confirm-effects.spec.ts`.
 - The `/design-system` "Sobreposições" demo uses the primitive; its trigger is now primary.

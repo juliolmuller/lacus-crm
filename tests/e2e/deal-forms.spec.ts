@@ -40,7 +40,7 @@ test('saving an interaction records it, collapses the form and focuses the trigg
 
   await open(page, dealId);
   await interactionTrigger(page).click();
-  await page.getByLabel('Tipo').selectOption('note');
+  await page.getByLabel('Tipo', { exact: true }).selectOption('note');
   await page.getByLabel('Resumo').fill('Nota do formulário sob demanda');
   await page.getByRole('button', { name: 'Salvar interação' }).click();
   await expect(page.getByText(/^Interação registrada/).last()).toBeVisible();
@@ -71,7 +71,7 @@ test('creating a reminder adds it to the list, collapses the form and focuses th
   await page.getByLabel('Novo lembrete').fill('Lembrete sob demanda');
   await page.getByRole('button', { name: 'Amanhã, 9h30' }).click();
   await expect(page.getByText('Lembrete criado').last()).toBeVisible();
-  await expect(page.getByText('Lembrete sob demanda')).toBeVisible();
+  await expect(page.getByTestId('reminder').getByText('Lembrete sob demanda')).toBeVisible();
   await expect(reminderTrigger(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(reminderTrigger(page)).toBeFocused();
 });
