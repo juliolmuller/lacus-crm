@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createReminderAction } from '@/app/(app)/reminders/actions';
 import { Button } from '@/components/ui/button';
+import { Disclosure, useDisclosure } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
 import { snoozeLabel, type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
 
@@ -18,26 +19,25 @@ import {
 } from './reminder-message-fields';
 
 /**
- * Reminders of a lead/deal (lead drawer and deal page) with quick creation:
- * title + date shortcuts.
+ * Quick creation form: title + date shortcuts (+ optional ready message).
+ * Inside a `Disclosure` it also offers "Fechar" and collapses after saving.
  */
-export function LeadReminders({
+function NewReminderForm({
   leadId,
   dealId,
-  reminders,
-  disabled,
 }: {
   dealId?: null | string;
-  disabled?: boolean;
   leadId: string;
-  reminders: ReminderView[];
 }): React.JSX.Element {
+  const disclosure = useDisclosure();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [title, setTitle] = useState('Follow-up');
   const [custom, setCustom] = useState('');
   const [withMessage, setWithMessage] = useState(false);
   const [draft, setDraft] = useState<MessageDraft>(emptyDraft);
+
+  useEffect(() => disclosure?.setBusy(pending), [disclosure, pending]);
 
   const create = (when: { at: string } | SnoozePreset): void =>
     start(async () => {
@@ -60,8 +60,96 @@ export function LeadReminders({
       setDraft(emptyDraft);
       setWithMessage(false);
       router.refresh();
+      disclosure?.close();
     });
 
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-border bg-surface-1 p-3">
+      <Field
+        label="Novo lembrete"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        maxLength={200}
+      />
+      <div>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-expanded={withMessage}
+          aria-controls="new-reminder-message"
+          onClick={() => setWithMessage((v) => !v)}
+        >
+          {withMessage ? 'Sem mensagem pronta' : 'Adicionar mensagem pronta'}
+        </Button>
+      </div>
+      {withMessage && (
+        <div id="new-reminder-message">
+          <ReminderMessageFields value={draft} onChange={setDraft} disabled={pending} />
+        </div>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        {snoozePresets.map((p) => (
+          <Button
+            key={p}
+            type="button"
+            size="sm"
+            variant="secondary"
+            loading={pending}
+            onClick={() => create(p)}
+          >
+            {snoozeLabel[p]}
+          </Button>
+        ))}
+        <Field
+          label="Outra data"
+          type="datetime-local"
+          value={custom}
+          onChange={(e) => setCustom(e.target.value)}
+        />
+        <Button
+          type="button"
+          size="sm"
+          disabled={!custom}
+          loading={pending}
+          onClick={() => create({ at: custom })}
+        >
+          Criar
+        </Button>
+        {disclosure && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={pending}
+            onClick={disclosure.close}
+          >
+            Fechar
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Reminders of a lead/deal (lead drawer and deal page) with quick creation:
+ * title + date shortcuts. `collapsible` (deal page) puts the creation form
+ * behind a "Novo lembrete" disclosure; otherwise it is always visible.
+ */
+export function LeadReminders({
+  leadId,
+  dealId,
+  reminders,
+  disabled,
+  collapsible,
+}: {
+  collapsible?: boolean;
+  dealId?: null | string;
+  disabled?: boolean;
+  leadId: string;
+  reminders: ReminderView[];
+}): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       {reminders.length ? (
@@ -73,62 +161,14 @@ export function LeadReminders({
       ) : (
         <p className="text-body text-text-muted">Sem lembretes abertos.</p>
       )}
-      {!disabled && (
-        <div className="flex flex-col gap-2 rounded-md border border-border bg-surface-1 p-3">
-          <Field
-            label="Novo lembrete"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={200}
-          />
-          <div>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-expanded={withMessage}
-              aria-controls="new-reminder-message"
-              onClick={() => setWithMessage((v) => !v)}
-            >
-              {withMessage ? 'Sem mensagem pronta' : 'Adicionar mensagem pronta'}
-            </Button>
-          </div>
-          {withMessage && (
-            <div id="new-reminder-message">
-              <ReminderMessageFields value={draft} onChange={setDraft} disabled={pending} />
-            </div>
-          )}
-          <div className="flex flex-wrap items-end gap-2">
-            {snoozePresets.map((p) => (
-              <Button
-                key={p}
-                type="button"
-                size="sm"
-                variant="secondary"
-                loading={pending}
-                onClick={() => create(p)}
-              >
-                {snoozeLabel[p]}
-              </Button>
-            ))}
-            <Field
-              label="Outra data"
-              type="datetime-local"
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-            />
-            <Button
-              type="button"
-              size="sm"
-              disabled={!custom}
-              loading={pending}
-              onClick={() => create({ at: custom })}
-            >
-              Criar
-            </Button>
-          </div>
-        </div>
-      )}
+      {!disabled
+        && (collapsible ? (
+          <Disclosure label="Novo lembrete">
+            <NewReminderForm leadId={leadId} dealId={dealId} />
+          </Disclosure>
+        ) : (
+          <NewReminderForm leadId={leadId} dealId={dealId} />
+        ))}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 'use client';
 
 import { Ban, Check } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Disclosure, useDisclosure } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
 
 const card = 'flex flex-col gap-4 rounded-lg border border-border bg-surface-1 p-4';
@@ -12,23 +13,33 @@ const backdrop = 'absolute inset-0 bg-black/50';
 // the labels sit above the backdrops so they stay readable (a dimmed label would lose contrast)
 const chip = 'absolute rounded-sm border border-border bg-surface-1 px-1.5 py-0.5';
 
+function DemoForm(): React.JSX.Element {
+  const disclosure = useDisclosure();
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label="Resumo" placeholder="Ex.: Liguei e pediu retorno na sexta." />
+      <div className="flex gap-2">
+        <Button size="lg" onClick={disclosure?.close}>
+          Salvar
+        </Button>
+        <Button variant="secondary" size="lg" onClick={disclosure?.close}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Do/avoid demo of the single-backdrop rule (DESIGN.md, "Overlays"). The "do"
  * side is interactive; the "avoid" side is a static drawing, the page never
  * stacks two dialogs.
  */
 export function OverlaysDemo(): React.JSX.Element {
-  const panelId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
   const focusStepRef = useRef(false);
-  const [expanded, setExpanded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
-
-  const collapse = (): void => {
-    setExpanded(false);
-    toggleRef.current?.focus();
-  };
 
   const closeDialog = (): void => {
     setDialogOpen(false);
@@ -55,30 +66,9 @@ export function OverlaysDemo(): React.JSX.Element {
             <Check className="size-5" aria-hidden />
             Faça
           </h3>
-          <div className="flex flex-col gap-3">
-            <Button
-              ref={toggleRef}
-              variant="secondary"
-              size="lg"
-              aria-expanded={expanded}
-              aria-controls={panelId}
-              onClick={() => setExpanded((v) => !v)}
-              className="self-start"
-            >
-              Registrar interação
-            </Button>
-            <div id={panelId} hidden={!expanded} className="flex flex-col gap-3">
-              <Field label="Resumo" placeholder="Ex.: Liguei e pediu retorno na sexta." />
-              <div className="flex gap-2">
-                <Button size="lg" onClick={collapse}>
-                  Salvar
-                </Button>
-                <Button variant="secondary" size="lg" onClick={collapse}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          </div>
+          <Disclosure label="Registrar interação">
+            <DemoForm />
+          </Disclosure>
           <div className="flex flex-col gap-2">
             <Button
               variant="secondary"

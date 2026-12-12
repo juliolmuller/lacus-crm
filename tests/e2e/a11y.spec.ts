@@ -363,6 +363,17 @@ for (const theme of ['light', 'dark'] as const) {
       await open(page, theme, `/funnel/${lead!.dealId}`, lead!.name);
       await scan(page);
 
+      // expanded: both creation forms open, 44 px triggers
+      for (const name of ['Registrar interação', 'Novo lembrete']) {
+        const trigger = page.getByRole('button', { name, exact: true });
+
+        expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await trigger.click();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      }
+
+      await scan(page);
+
       // below md the timeline is on its own tab
       if (page.viewportSize()!.width < 768) {
         await page.getByRole('tab', { name: 'Linha do tempo' }).click();
