@@ -7,7 +7,7 @@ export default function Loading(): React.JSX.Element {
       aria-busy="true"
       aria-label="Carregando os lembretes"
     >
-      <h1 className="text-page">Lembretes</h1>
+      <h1 className="text-page">Calendário</h1>
       {Array.from({ length: 4 }, (_, i) => (
         <Skeleton key={i} className="h-24 w-full" />
       ))}

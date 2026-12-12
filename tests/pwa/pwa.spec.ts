@@ -50,7 +50,7 @@ test('public and valid manifest, with a use-credentials link', async ({ page, re
   ).toEqual(['any 192x192', 'any 512x512', 'maskable 192x192', 'maskable 512x512']);
   expect(m.shortcuts.map((s: { name: string }) => s.name)).toEqual([
     'Novo lead',
-    'Lembretes de hoje',
+    'Calendário',
     'Funil',
   ]);
   for (const src of [...m.icons, ...m.shortcuts.flatMap((s: { icons: unknown[] }) => s.icons)].map(
@@ -203,7 +203,7 @@ test('iOS: instructions show once when not standalone', async ({ browser }) => {
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Adicionar à Tela de Início')).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resumo', level: 1 })).toBeVisible();
   await expect(dialog).toBeHidden();
   await ctx.close();
 });

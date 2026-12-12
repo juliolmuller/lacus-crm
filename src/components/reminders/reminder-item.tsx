@@ -24,7 +24,7 @@ import {
   snoozeReminderAction,
   syncNowAction,
   updateReminderAction,
-} from '@/app/(app)/reminders/actions';
+} from '@/app/(app)/calendar/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
 import { BackdatedBadge } from '@/components/ui/backdated-badge';

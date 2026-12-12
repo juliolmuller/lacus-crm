@@ -6,7 +6,7 @@ import { getDb } from '@/lib/db';
 import { recentUsage, usageToday } from '@/lib/services/api-usage';
 import { LEASE_MS, listQueue } from '@/lib/services/queue';
 
-export const metadata: Metadata = { title: 'Fila' };
+export const metadata: Metadata = { title: 'Automação' };
 export const dynamic = 'force-dynamic';
 
 export default async function Page(): Promise<React.JSX.Element> {
@@ -33,7 +33,7 @@ export default async function Page(): Promise<React.JSX.Element> {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-page">Fila</h1>
+      <h1 className="text-page">Automação</h1>
       <p className="text-body text-text-muted">
         Ordem em que a rotina prospecta região e nicho. Arraste para reordenar; a rotina sempre pega
         o primeiro pendente que não foi pulado.

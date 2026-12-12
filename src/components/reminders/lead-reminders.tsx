@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { createReminderAction } from '@/app/(app)/reminders/actions';
+import { createReminderAction } from '@/app/(app)/calendar/actions';
 import { Button } from '@/components/ui/button';
 import { Disclosure, useDisclosure } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';

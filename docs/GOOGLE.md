@@ -65,8 +65,8 @@ Editing the message resets `sync_status` to `pending` like any other edit, so th
 
 1. `bun run dev`, open `/settings#google` and click **Conectar Google Calendar** (Connect Google Calendar). Authorize (accept the unverified app screen, if it appears). It returns to `/settings?google=connected`, with the status "Conectado (seu e-mail)" (Connected, with your email).
 2. In Google Calendar, check that the **Lacus CRM – Follow-ups** calendar exists (time zone America/Sao_Paulo).
-3. **Create**: in `/leads/<id>` → **Lembretes** (Reminders) tab, create "Teste" with "Amanhã, 9h30" (tomorrow, 9:30). Within a few seconds the event "Follow-up: <lead> – Teste" appears in the calendar, with a description (next action, phone, WhatsApp link, lead link) and 10-minute and at-time alerts. The reminder's icon in `/reminders` turns green (synced).
-4. **Edit**: in `/reminders` → **Editar** (Edit), change the title and the time. The event changes name and time in Calendar (no duplicate).
+3. **Create**: in `/leads/<id>` → **Lembretes** (Reminders) tab, create "Teste" with "Amanhã, 9h30" (tomorrow, 9:30). Within a few seconds the event "Follow-up: <lead> – Teste" appears in the calendar, with a description (next action, phone, WhatsApp link, lead link) and 10-minute and at-time alerts. The reminder's icon in `/calendar` turns green (synced).
+4. **Edit**: in `/calendar` → **Editar** (Edit), change the title and the time. The event changes name and time in Calendar (no duplicate).
 5. **Complete**: **Concluir** (Complete). The event disappears from Calendar and the reminder goes to **Concluídos** (Completed).
 6. **Cancel** (Editar → Cancelar lembrete) and **deleting the lead** also remove the event.
 7. **Deleted in Google**: create a reminder, delete the event directly in Calendar and edit the reminder in the CRM: the event is recreated (404/410 → recreate).

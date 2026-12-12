@@ -5,12 +5,12 @@ import { usePathname } from 'next/navigation';
 
 import { cn } from '@/lib/utils';
 
-import { isActive, mobileNav } from './nav';
+import { isActive, mobileNav, moreNav } from './nav';
 
 /**
  * "Mais" is also active on the routes that live inside it.
  */
-const moreRoutes = ['/queue', '/settings'];
+const moreRoutes = moreNav.map(({ href }) => href);
 
 /**
  * Bar with the 5 items, targets ≥ 44px. No position of its own: whoever uses it

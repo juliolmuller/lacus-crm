@@ -21,7 +21,8 @@ export default async function warmup(): Promise<void> {
     '/funnel',
     `/funnel/${nil}`,
     '/settings',
-    '/reminders',
+    '/calendar',
+    '/automation',
   ]) {
     await fetch(base + path, { headers: { cookie } });
   }

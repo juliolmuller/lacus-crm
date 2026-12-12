@@ -13,7 +13,7 @@ test('dashboard: KPIs, blocks and the period, niche and region filters in the UR
   page,
 }) => {
   await page.goto('/api/e2e/login?next=/');
-  await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resumo', level: 1 })).toBeVisible();
 
   const kpis = page.getByTestId('kpis');
   for (const label of [

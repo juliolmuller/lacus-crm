@@ -25,7 +25,7 @@ import { getCatalog } from '@/lib/services/catalog';
 import { getDashboard, resumingDeals } from '@/lib/services/dashboard';
 import { whatsappLinks } from '@/lib/services/reminders';
 
-export const metadata: Metadata = { title: 'Início' };
+export const metadata: Metadata = { title: 'Resumo' };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -52,7 +52,7 @@ export default async function Page({
   if (!anyLead.length)
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-page">Início</h1>
+        <h1 className="text-page">Resumo</h1>
         <EmptyState
           icon={Inbox}
           title="Ainda não há leads"
@@ -87,7 +87,7 @@ export default async function Page({
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <h1 className="text-page">Início</h1>
+      <h1 className="text-page">Resumo</h1>
       <DashboardFilters niches={cat.niches} regions={cat.regions} />
       <DashboardAlerts alerts={d.alerts} />
 

@@ -44,7 +44,7 @@ test('reminders: only a backdated completion shows the badge, with "Concluído e
        ($1, $3, now() - interval '5 days', 'done', now() - interval '1 hour', null)`,
     [lead.id, `Antigo ${tag}`, `Normal ${tag}`],
   );
-  await page.goto('/api/e2e/login?next=/reminders?tab=done');
+  await page.goto('/api/e2e/login?next=/calendar?tab=done');
 
   const old = page.getByTestId('reminder').filter({ hasText: `Antigo ${tag}` });
   const normal = page.getByTestId('reminder').filter({ hasText: `Normal ${tag}` });

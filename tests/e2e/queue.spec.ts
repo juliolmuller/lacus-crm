@@ -66,8 +66,8 @@ test('reordering by keyboard persists; move to the top; skip and reactivate; mar
       `update prospecting_queue p set sort_order = v.s from unnest($1::int[], $2::int[]) v(pos, s) where p.position = v.pos`,
       [saved.map((r) => r.position), saved.map((r) => r.sort_order)],
     );
-  await page.goto('/api/e2e/login?next=/queue');
-  await expect(page.getByRole('heading', { name: 'Fila', level: 1 })).toBeVisible();
+  await page.goto('/api/e2e/login?next=/automation');
+  await expect(page.getByRole('heading', { name: 'Automação', level: 1 })).toBeVisible();
   await expect(row(page, 1)).toBeVisible();
   expect(await mine(page)).toEqual([pos(1), pos(2), pos(3)]);
 
@@ -115,7 +115,7 @@ test('reordering by keyboard persists; move to the top; skip and reactivate; mar
 });
 
 test('filters by status and niche; API usage panel', async ({ page }) => {
-  await page.goto('/api/e2e/login?next=/queue');
+  await page.goto('/api/e2e/login?next=/automation');
   await expect(row(page, 1)).toBeVisible();
   await query(`update prospecting_queue set skipped_at = now() where position = $1`, [pos(2)]);
   await page.reload();

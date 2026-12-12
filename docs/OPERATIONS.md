@@ -15,7 +15,7 @@ The app is installable and opens offline at `/~offline`, with the latest snapsho
 
 1. Open the production address in Chrome and sign in with Vercel.
 2. **Mais** (More) menu > "Instalar app" (Install app), or Chrome menu > Instalar app. Confirm.
-3. Open it from the home screen icon: it should open full screen, with no browser bar. Press and hold the icon: the shortcuts "Novo lead" (New lead), "Lembretes de hoje" (Today's reminders) and "Funil" (Funnel) appear.
+3. Open it from the home screen icon: it should open full screen, with no browser bar. Press and hold the icon: the shortcuts "Novo lead" (New lead), "Calendário" (Calendar) and "Funil" (Funnel) appear.
 4. Turn on airplane mode and open the app: `/~offline` should appear with the data. Turn airplane mode off and the app goes back to normal.
 5. Sign in again inside the installed app: the Vercel screen opens full screen (no popup).
 

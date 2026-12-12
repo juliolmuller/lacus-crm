@@ -40,8 +40,8 @@ test('reminders: postponing goes to Próximos; completing goes to Concluídos', 
   await addReminder(lead.id, `Ligar ${tag}`, "now() - interval '2 hours'");
   await addReminder(lead.id, `Enviar ${tag}`, "now() - interval '1 hour'");
 
-  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
-  await expect(page.getByRole('heading', { name: 'Lembretes', level: 1 })).toBeVisible();
+  await page.goto('/api/e2e/login?next=/calendar?tab=overdue');
+  await expect(page.getByRole('heading', { name: 'Calendário', level: 1 })).toBeVisible();
   await expect(item(page, `Ligar ${tag}`)).toContainText('Atrasado');
 
   // postpone: tomorrow, 9:30
@@ -86,7 +86,7 @@ test('reminders: the Claude session shortcut only with a lead link', async ({ pa
   await addReminder(withSession.id, `Com ${tag}`, "now() - interval '2 hours'");
   await addReminder(without.id, `Sem ${tag}`, "now() - interval '2 hours'");
 
-  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+  await page.goto('/api/e2e/login?next=/calendar?tab=overdue');
 
   const link = (title: string, name: string): Locator =>
     item(page, title).getByRole('link', { name: `Sessão do Claude de ${name}` });
@@ -104,7 +104,7 @@ test('completing while recording an interaction', async ({ page }) => {
   const lead = await seedLead(`E2E Concluir ${tag}`);
 
   await addReminder(lead.id, `Retorno ${tag}`, "now() - interval '1 hour'");
-  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+  await page.goto('/api/e2e/login?next=/calendar?tab=overdue');
   await item(page, `Retorno ${tag}`).getByRole('button', { name: 'Concluir' }).click();
 
   const dialog = page.getByRole('dialog');
@@ -204,7 +204,7 @@ test.describe('somente desktop', () => {
     );
 
     try {
-      await page.goto('/api/e2e/login?next=/reminders');
+      await page.goto('/api/e2e/login?next=/calendar');
 
       const banner = page.getByTestId('google-banner');
 
@@ -364,7 +364,7 @@ test('a message needs a text and the reminder card says what the lead lacks', as
     "update reminders set message_channel = 'email', message_body = 'Oi', message_subject = 'S' where title = $1",
     [`Mail ${tag}`],
   );
-  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+  await page.goto('/api/e2e/login?next=/calendar?tab=overdue');
   await expect(
     item(page, `Zap ${tag}`).getByText('Sem telefone no lead para abrir o WhatsApp.'),
   ).toBeVisible();
@@ -413,7 +413,7 @@ test('the message actions sit on the message line, above the action row', async 
     [`Linha ${tag}`],
   );
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+  await page.goto('/api/e2e/login?next=/calendar?tab=overdue');
 
   const card = item(page, `Linha ${tag}`);
   const toggle = await card.getByRole('button', { name: 'Mensagem pronta' }).boundingBox();
@@ -430,7 +430,7 @@ test('the message actions sit on the message line, above the action row', async 
   await query("update reminders set status = 'done', completed_at = now() where title = $1", [
     `Linha ${tag}`,
   ]);
-  await page.goto('/reminders?tab=done');
+  await page.goto('/calendar?tab=done');
   await expect(card).toBeVisible();
   await expect(card.getByRole('button', { name: 'Copiar mensagem' })).toHaveCount(0);
   await expect(card.getByRole('link', { name: /Enviar por/ })).toHaveCount(0);

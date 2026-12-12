@@ -1,21 +1,15 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { Bell, Columns3, ListChecks, Plus, Search, Users } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { searchLeadsForPalette } from '@/app/(app)/palette-actions';
-import { normalizeName } from '@/lib/normalize';
+
+import { matchActions } from './palette-actions-list';
 
 type Hit = Awaited<ReturnType<typeof searchLeadsForPalette>>[number];
-const ACTIONS: Array<{ href: string; icon: ReactNode; label: string }> = [
-  { label: 'Novo lead', href: '/leads?novo=1', icon: <Plus className="size-4" aria-hidden /> },
-  { label: 'Lembretes de hoje', href: '/reminders', icon: <Bell className="size-4" aria-hidden /> },
-  { label: 'Funil', href: '/funnel', icon: <Columns3 className="size-4" aria-hidden /> },
-  { label: 'Fila', href: '/queue', icon: <ListChecks className="size-4" aria-hidden /> },
-  { label: 'Leads', href: '/leads', icon: <Users className="size-4" aria-hidden /> },
-];
 
 // Desktop only and without a native drawer/dialog open: it leaves the rest of the page inert (the palette field would not receive typing).
 const canOpen = (): boolean =>
@@ -68,12 +62,7 @@ export function CommandPalette(): React.JSX.Element {
     setSel('');
     router.push(href);
   };
-  const matching = (text: string): Array<{ href: string; icon: ReactNode; label: string }> => {
-    const needle = normalizeName(text);
-
-    return ACTIONS.filter((a) => !needle || normalizeName(a.label).includes(needle));
-  };
-  const actions = matching(q);
+  const actions = matchActions(q);
 
   return (
     <Command.Dialog
@@ -102,7 +91,7 @@ export function CommandPalette(): React.JSX.Element {
           onValueChange={(v) => {
             setQ(v);
 
-            const first = matching(v)[0];
+            const first = matchActions(v)[0];
 
             setSel(first ? `action-${first.href}` : '');
           }}
@@ -149,7 +138,7 @@ export function CommandPalette(): React.JSX.Element {
                 onSelect={() => go(a.href)}
                 className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-body text-text data-[selected=true]:bg-surface-3"
               >
-                {a.icon}
+                <a.Icon className="size-4" aria-hidden />
                 {a.label}
               </Command.Item>
             ))}

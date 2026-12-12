@@ -266,7 +266,7 @@ test('completing a reminder with an interaction confirms; canceling keeps the re
     "insert into reminders (lead_id, title, due_at) values ($1, $2, now() - interval '1 hour')",
     [id, `Retorno ${tag}`],
   );
-  await page.goto('/api/e2e/login?next=/reminders?tab=overdue');
+  await page.goto('/api/e2e/login?next=/calendar?tab=overdue');
   await page
     .getByTestId('reminder')
     .filter({ hasText: `Retorno ${tag}` })

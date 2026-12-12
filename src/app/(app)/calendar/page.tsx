@@ -9,7 +9,7 @@ import { getDb } from '@/lib/db';
 import { listReminders, type ReminderTab, whatsappLinks } from '@/lib/services/reminders';
 import { cn } from '@/lib/utils';
 
-export const metadata: Metadata = { title: 'Lembretes' };
+export const metadata: Metadata = { title: 'Calendário' };
 
 const tabs: Array<{ empty: string; id: ReminderTab; label: string }> = [
   { id: 'overdue', label: 'Atrasados', empty: 'Nada atrasado. Bom trabalho!' },
@@ -33,7 +33,7 @@ export default async function Page({
 
   return (
     <section className="flex max-w-4xl flex-col gap-4">
-      <h1 className="text-page">Lembretes</h1>
+      <h1 className="text-page">Calendário</h1>
       <nav
         aria-label="Filtro de lembretes"
         className="flex gap-1 overflow-x-auto border-b border-border pb-px"
@@ -41,7 +41,7 @@ export default async function Page({
         {tabs.map((t) => (
           <Link
             key={t.id}
-            href={`/reminders?tab=${t.id}`}
+            href={`/calendar?tab=${t.id}`}
             aria-current={t.id === tab ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 px-3 py-2 text-body whitespace-nowrap',

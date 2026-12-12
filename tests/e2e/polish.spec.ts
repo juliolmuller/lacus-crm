@@ -41,9 +41,16 @@ test('⌘K palette: opens with Ctrl+K, finds a lead by name, runs an action and 
     await expect(page).toHaveURL(/\/leads$/);
     await page.keyboard.press('Control+k');
     await expect(palette).toBeVisible();
+    // the old names still find the renamed entries (search keywords)
     await palette.getByRole('combobox').fill('fila');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/queue$/);
+    await expect(page).toHaveURL(/\/automation$/);
+
+    await page.keyboard.press('Control+k');
+    await expect(palette).toBeVisible();
+    await palette.getByRole('combobox').fill('lembretes de hoje');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/calendar$/);
 
     await page.keyboard.press('Control+k');
     await expect(palette).toBeVisible();
