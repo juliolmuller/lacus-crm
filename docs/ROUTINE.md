@@ -156,13 +156,13 @@ Curto: cidade/bairro e nicho, funil, requisições usadas nesta execução e sal
 Flow notes:
 
 - **Places API key:** replace `<CHAVE_PLACES_API>` with the key only in the task prompt in claude.ai; it never goes into the repository or the CRM. In Google Cloud, restrict the key to the "Places API (New)" API.
-- **Places failure (HTTP error or quota):** the task logs the usage and does **not** complete the item; the 30-minute lease returns it to the queue on its own. Only a definitive failure uses `status: "error"`, and in that case the item comes back through the **Fila** screen (**Marcar como pendente**).
+- **Places failure (HTTP error or quota):** the task logs the usage and does **not** complete the item; the 30-minute lease returns it to the queue on its own. Only a definitive failure uses `status: "error"`, and in that case the item comes back through the **Automação** screen (`/automation`, **Marcar como pendente**).
 - **Duplicates:** the routine does not read leads, so candidates that already exist are analyzed again and the CRM discards them on upsert (`updated` with an empty `changed`, or `skipped`). Nothing is duplicated; it only costs analysis.
 - **Fields the CRM does not receive:** email, other social networks, complaints, company size and the CNPJ date from the old spreadsheet go as text inside `digitalSignals`.
 
 - The base `runId` is the UTC full hour: two runs in the same hour reuse the same item and change nothing (`queue_complete` only changes a pending item). To repeat a test, wait for the next hour or use another base `runId`.
 - The `runId` makes everything idempotent: repeating `queue_claim_next` returns the same item; repeating `crm_upsert_leads` neither duplicates nor changes anything (it opens no second deal, and a missing or archived "A diagnosticar" stage fails the whole batch with `conflict`, so retry with the same `runId`); `api_usage_log` is unique per `runId`; `queue_complete` only changes an item that is still pending.
-- If a run dies midway, the 30-minute lease releases the item; a new run (another base `runId`) takes the next pending one. To redo an item completed with an error, use **Marcar como pendente** on the **Fila** screen.
+- If a run dies midway, the 30-minute lease releases the item; a new run (another base `runId`) takes the next pending one. To redo an item completed with an error, use **Marcar como pendente** on the **Automação** screen (`/automation`).
 - Suppressed items or items marked "Não contatar" come back in `skipped` and are never recreated; fields you wrote yourself (status, notes, next action, etc.) are never overwritten.
 
 ### Contract change (#35)
@@ -187,5 +187,5 @@ To install it, upload the file as a skill in claude.ai (the file's front matter 
 ## 5. What only you can test (⏳)
 
 1. Add both connectors (step 1 of section 1) and watch the OAuth flow complete: Vercel login, **Autorizar acesso**, connector active. It requires the public HTTPS URL.
-2. Run the task once manually and check on the **Fila** screen the `Concluído` item, "Leads adicionados" and the API usage panel.
+2. Run the task once manually and check on the **Automação** screen (`/automation`) the `Concluído` item, "Leads adicionados" and the API usage panel.
 3. Run the same task again with the same `runId` (ask in the prompt: "use o runId 2026-11-20T14-pos12", that is, "use the runId …") and check that nothing changed.

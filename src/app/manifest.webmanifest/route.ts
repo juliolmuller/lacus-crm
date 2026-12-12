@@ -24,7 +24,7 @@ const manifest: MetadataRoute.Manifest = {
   icons: [icon(192, 'any'), icon(512, 'any'), icon(192, 'maskable'), icon(512, 'maskable')],
   shortcuts: [
     { name: 'Novo lead', url: '/leads?novo=1' },
-    { name: 'Lembretes de hoje', url: '/reminders' },
+    { name: 'Calendário', url: '/calendar' },
     { name: 'Funil', url: '/funnel' },
   ].map((s) => ({ ...s, icons: [{ src: '/brand/icon-192.png', sizes: '192x192' }] })),
 };

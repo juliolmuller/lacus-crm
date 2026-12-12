@@ -82,11 +82,12 @@ Recurring product terms, so every doc translates them the same way. The UI term 
 | funnel                    | "Funil"             | the deal board; its columns are **stages** ("Etapas")                                                    |
 | reminder                  | "Lembrete"          | synced to Google Calendar                                                                                |
 | follow-up                 | "Follow-up"         | rule-generated suggestion; never sends anything on its own                                               |
-| prospecting queue         | "Fila"              | candidates waiting to become leads                                                                       |
+| prospecting queue         | "Fila"              | candidates waiting to become leads; its screen is "Automação" (`/automation`)                            |
 | prospecting routine       | —                   | the scheduled claude.ai routine (`docs/ROUTINE.md`); the UI only calls it "Rotina" in the token settings |
 | niche                     | "Nicho"             | business segment, with ticket and openness                                                               |
 | region / city             | "Cidade / bairro"   | as in the CSV header and the create-lead form                                                            |
-| dashboard                 | "Início"            | the home screen (bottom navigation label)                                                                |
+| dashboard                 | "Resumo"            | the home screen (navigation label)                                                                       |
+| reminders screen          | "Calendário"        | `/calendar`; the entity stays "Lembrete" (tab, "Novo lembrete")                                          |
 | settings                  | "Configurações"     |                                                                                                          |
 | "More" tab                | "Mais"              | mobile overflow screen                                                                                   |
 | postpone / postponed deal | "Adiar" / "Adiada"  | `snooze` in code                                                                                         |

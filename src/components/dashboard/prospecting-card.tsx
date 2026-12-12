@@ -20,7 +20,10 @@ export function ProspectingCard({ p }: { p: Prospecting }): React.JSX.Element {
     <Panel
       title="Prospecção"
       action={
-        <Link href="/queue" className="text-body text-primary underline-offset-4 hover:underline">
+        <Link
+          href="/automation"
+          className="text-body text-primary underline-offset-4 hover:underline"
+        >
           Abrir fila
         </Link>
       }

@@ -28,7 +28,7 @@ import {
   moveToTopAction,
   reorderQueueAction,
   skipQueueAction,
-} from '@/app/(app)/queue/actions';
+} from '@/app/(app)/automation/actions';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';

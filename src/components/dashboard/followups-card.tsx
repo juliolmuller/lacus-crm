@@ -15,7 +15,7 @@ export interface Band {
   id: string;
   items: FollowupItem[];
   /**
-   * Reminders in the band; `/reminders` lists only these.
+   * Reminders in the band; `/calendar` lists only these.
    */
   reminderCount: number;
   tab: string;
@@ -24,8 +24,8 @@ export interface Band {
 
 /**
  * Overdue (red, with icon), today and next 7 days. Reminders keep the
- * `/reminders` actions; postponed deals about to resume show as computed items.
- * The "Ver os N" link counts reminders only, as `/reminders` does not list
+ * `/calendar` actions; postponed deals about to resume show as computed items.
+ * The "Ver os N" link counts reminders only, as `/calendar` does not list
  * resume items; resume items cut by the preview limit get their own link to the
  * funnel board with the postponed deals shown.
  */
@@ -43,7 +43,7 @@ export function FollowupsCard({
       title="Follow-ups"
       action={
         <Link
-          href="/reminders"
+          href="/calendar"
           className="text-body text-primary underline-offset-4 hover:underline"
         >
           Ver todos
@@ -86,7 +86,7 @@ export function FollowupsCard({
               )}
               {b.reminderCount > shownReminders && (
                 <Link
-                  href={`/reminders?tab=${b.tab}`}
+                  href={`/calendar?tab=${b.tab}`}
                   className="text-label text-primary underline-offset-4 hover:underline"
                 >
                   Ver os {b.reminderCount} desta faixa

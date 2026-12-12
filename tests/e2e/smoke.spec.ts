@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 const copyright = /© \d{4} Lacus Solutions\. Todos os direitos reservados\./;
 
@@ -19,7 +19,14 @@ test('without a session, protected routes redirect to /login', async ({ page }) 
 });
 
 test('the English protected routes redirect to /login without a session', async ({ page }) => {
-  for (const path of ['/funnel', '/reminders', '/queue', '/settings', '/more', '/leads/import']) {
+  for (const path of [
+    '/funnel',
+    '/calendar',
+    '/automation',
+    '/settings',
+    '/more',
+    '/leads/import',
+  ]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login$/);
   }
@@ -41,11 +48,13 @@ test('with the bypass, the shell renders and the footer shows', async ({ page, i
   const nav = page.getByRole('navigation', { name: 'Principal' });
 
   await expect(nav).toBeVisible();
-  for (const label of isMobile
-    ? ['Início', 'Leads', 'Funil', 'Lembretes', 'Mais']
-    : ['Início', 'Leads', 'Funil', 'Lembretes', 'Fila']) {
-    await expect(nav.getByRole('link', { name: label })).toBeVisible();
-  }
+
+  // the visible links, in order (the bottom bar on mobile, the sidebar on desktop)
+  await expect(nav.getByRole('link')).toHaveText(
+    isMobile
+      ? ['Resumo', 'Funil', 'Leads', 'Calendário', 'Mais']
+      : ['Resumo', 'Funil', 'Leads', 'Calendário', 'Automação'],
+  );
 
   await expect(nav.getByRole('link', { name: 'Design System' })).toHaveCount(0);
 
@@ -67,12 +76,49 @@ test('with the bypass, the shell renders and the footer shows', async ({ page, i
 
     const main = page.getByRole('main');
 
-    await expect(main.getByRole('link', { name: 'Fila' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Automação' })).toBeVisible();
     await expect(main.getByRole('link', { name: 'Configurações' })).toBeVisible();
     await expect(main.getByRole('link', { name: 'Design System' })).toHaveCount(0);
   }
 
   await expect(page.getByText(copyright).locator('visible=true')).toBeVisible();
+});
+
+test('the nav marks the current page, and "Mais" covers the pages inside it', async ({
+  page,
+  isMobile,
+}) => {
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  const current = (name: string): Locator => nav.getByRole('link', { name, exact: true });
+
+  if (!isMobile) {
+    for (const [path, name] of [
+      ['/calendar', 'Calendário'],
+      ['/automation', 'Automação'],
+    ] as const) {
+      await page.goto(`/api/e2e/login?next=${path}`);
+      await expect(current(name), path).toHaveAttribute('aria-current', 'page');
+    }
+  } else {
+    await page.goto('/api/e2e/login?next=/calendar');
+    await expect(current('Calendário')).toHaveAttribute('aria-current', 'page');
+    await expect(current('Mais')).not.toHaveAttribute('aria-current', 'page');
+
+    for (const path of ['/automation', '/settings']) {
+      await page.goto(path);
+      await expect(current('Mais'), path).toHaveAttribute('aria-current', 'page');
+    }
+  }
+});
+
+test('the retired /reminders and /queue pages are gone', async ({ page }) => {
+  await page.goto('/api/e2e/login');
+
+  for (const path of ['/reminders', '/queue']) {
+    const response = await page.goto(path);
+
+    expect(response?.status(), path).toBe(404);
+  }
 });
 
 test('/design-system opens behind the login and shows the brand', async ({ page }) => {

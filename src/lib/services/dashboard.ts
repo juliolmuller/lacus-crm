@@ -619,14 +619,14 @@ export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
     out.push({
       kind: 'queue_errors',
       message: `${p.queue.error} ${p.queue.error === 1 ? 'item da fila de prospecção está' : 'itens da fila de prospecção estão'} com erro.`,
-      href: '/queue',
+      href: '/automation',
     });
 
   if (p.overBudget)
     out.push({
       kind: 'over_budget',
       message: `O uso da API de Places hoje (${p.requestsToday}) passou do orçamento diário (${p.budget}).`,
-      href: '/queue',
+      href: '/automation',
     });
 
   return out;

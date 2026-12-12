@@ -35,15 +35,15 @@ async function open(
 }
 
 const routes = [
-  ['/', 'Início', (p: Page): Locator => p.getByTestId('kpis')],
+  ['/', 'Resumo', (p: Page): Locator => p.getByTestId('kpis')],
   ['/leads', 'Leads', (p: Page): Locator => p.getByRole('table')],
   ['/funnel', 'Funil', (p: Page): Locator => p.getByRole('list', { name: /^Cartões de/ }).first()],
   [
-    '/reminders',
-    'Lembretes',
+    '/calendar',
+    'Calendário',
     (p: Page): Locator => p.getByRole('navigation', { name: 'Filtro de lembretes' }),
   ],
-  ['/queue', 'Fila', (p: Page): Locator => p.getByRole('table')],
+  ['/automation', 'Automação', (p: Page): Locator => p.getByRole('table')],
   [
     '/settings',
     'Configurações',
@@ -136,7 +136,7 @@ for (const theme of ['light', 'dark'] as const) {
       await badge.click();
       await expect(page.getByRole('tooltip')).toBeVisible();
       await scan(page);
-      await open(page, theme, '/reminders?tab=done', 'Lembretes');
+      await open(page, theme, '/calendar?tab=done', 'Calendário');
 
       const done = page.getByTestId('reminder').filter({ hasText: `Concluído antigo ${tag}` });
 
@@ -184,7 +184,7 @@ for (const theme of ['light', 'dark'] as const) {
         .click();
       await scan(page);
       await page.keyboard.press('Escape');
-      await open(page, theme, '/reminders?tab=overdue', 'Lembretes');
+      await open(page, theme, '/calendar?tab=overdue', 'Calendário');
       await expect(page.getByTestId('reminder').first()).toBeVisible();
       await scan(page);
     } finally {

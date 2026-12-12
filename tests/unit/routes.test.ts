@@ -33,7 +33,7 @@ describe('routes', () => {
     for (const { url } of manifest.shortcuts) expect(hasPage(url), url).toBe(true);
   });
 
-  it('keeps no route folder with a Portuguese segment', () => {
+  it('keeps no retired route folder', () => {
     const old = [
       'funil',
       'fila',
@@ -43,6 +43,9 @@ describe('routes', () => {
       'sobre',
       'privacidade',
       'termos',
+      // renamed by #140: the pages are /calendar and /automation (REST/MCP paths are unchanged)
+      'reminders',
+      'queue',
     ];
 
     for (const segment of old) {

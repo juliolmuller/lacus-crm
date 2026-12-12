@@ -101,10 +101,14 @@ Full step by step in `docs/GOOGLE.md`. Summary of what to do for production:
 
 ### Route rename (#81): owner steps
 
-The route segments are English now (`/funnel`, `/queue`, `/reminders`, `/settings`, `/more`, `/leads/import`, `/about`, `/privacy`, `/terms`). The old Portuguese paths return 404 on purpose.
+The route segments are English now (`/funnel`, `/automation`, `/calendar`, `/settings`, `/more`, `/leads/import`, `/about`, `/privacy`, `/terms`). The old Portuguese paths return 404 on purpose.
 
 1. In Google Auth Platform > Branding, update the app home page, privacy policy and terms of service links to `https://lacuscrm.juliolmuller.com/about`, `/privacy` and `/terms`, and anywhere else the old URLs were pasted.
 2. On every device with the installed PWA, refresh it (open it and accept "Nova versão disponível", or uninstall and reinstall) so the new shortcuts apply. Old bookmarks to Portuguese paths now return 404.
+
+### Navigation rename (#140): owner steps
+
+The pages `/reminders` and `/queue` are now `/calendar` ("Calendário") and `/automation` ("Automação"), and the home screen is called "Resumo". The old two URLs return 404 on purpose (REST and MCP paths are unchanged). Refresh the installed PWA (open it and accept "Nova versão disponível", or uninstall and reinstall) so the shortcut "Calendário" replaces "Lembretes de hoje", and update any bookmark to `/reminders` or `/queue`.
 
 ## 6. Follow-ups Schedule
 
@@ -137,7 +141,7 @@ The route segments are English now (`/funnel`, `/queue`, `/reminders`, `/setting
 ## 8. Post-deploy smoke test
 
 - [ ] `https://lacuscrm.juliolmuller.com/login` opens; signing in with Vercel leads to the dashboard; another account gets "Acesso negado".
-- [ ] `/`, `/leads`, `/funnel`, `/reminders`, `/queue`, `/settings` load with the imported data.
+- [ ] `/`, `/leads`, `/funnel`, `/calendar`, `/automation`, `/settings` load with the imported data.
 - [ ] Create a lead and a deal.
 - [x] Create a reminder: it becomes an event in Google Calendar; completing it deletes it (verified on 2026-11-22).
 - [ ] `Ctrl+K` opens the palette and finds a lead by name.
