@@ -45,11 +45,20 @@ const summary = (r: unknown): string => {
 };
 
 /**
+ * The tool list is fixed per deploy and token, so the server never announces a
+ * change. The SDK advertises `tools.listChanged` by default, and on that bit a
+ * 2026-era client (claude.ai) keeps a `subscriptions/listen` stream open; on
+ * Vercel that stream runs until `maxDuration` and ends as a timeout, billed as
+ * function time. See docs/DECISIONS.md.
+ */
+const SERVER_OPTIONS = { capabilities: { tools: { listChanged: false } } };
+
+/**
  * One tool = one business operation (`src/lib/api/ops.ts`); MCP only valida,
  * chama e formata.
  */
-function buildServer(kind: Kind, p: Principal): McpServer {
-  const server = new McpServer({ name: 'lacus-crm', version: '1.0.0' });
+export function buildServer(kind: Kind, p: Principal): McpServer {
+  const server = new McpServer({ name: 'lacus-crm', version: '1.0.0' }, SERVER_OPTIONS);
   for (const o of visible(kind)) {
     if (!allows(p.scopes, o.scopes)) continue;
 

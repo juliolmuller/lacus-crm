@@ -1174,3 +1174,15 @@ _(Placement of the interaction trigger superseded by #148.)_
 - Changes to the shell padding or to the header or bottom nav heights must update the offsets in `deal-detail.tsx`, the padding in `layout.tsx` and the skeleton in `src/app/(app)/funnel/[id]/loading.tsx`, which mirrors the box (same offsets, width and `data-side-panel` marker) so the page does not shift when it arrives.
 - Below `lg`, a 3.5 rem gap appears above the box once the mobile header scrolls away.
 - Sonner toasts (`z-60`) may sit over the box's bottom-right corner while they show.
+
+## MCP servers do not advertise tool list changes (18/12/2026)
+
+**Context.** The Vercel Hobby team reached 75% of its Fluid Active CPU on 17/12/2026, and `lacus-crm` used 93% of it. In Observability, `/api/mcp` and `/api/mcp/prospecting` made up about 85% of the project's CPU, and about half of their invocations ended in "Task timed out after 60 seconds", in pairs on both routes at the same moments. `McpServer` advertises `tools.listChanged: true` unless told otherwise. A client on the 2026-07-28 protocol (claude.ai) that sees that bit opens a `subscriptions/listen` stream on connect. `createMcpHandler` serves it as an SSE response with keep-alives that never ends on its own, so on Vercel every Claude session holds one function per connector until `maxDuration` (60 s), then times out.
+
+**Decision.** `buildServer` passes `capabilities: { tools: { listChanged: false } }` (`SERVER_OPTIONS` in `src/lib/mcp/server.ts`). The tool list is fixed per deploy and per token scopes, and the stateless per-request server never sends `notifications/tools/list_changed`, so nothing is lost. `tests/unit/mcp-listen.test.ts` connects the official client on both protocol eras through the handler, with only POST served as on the route, and checks that the capability is off, that no `subscriptions/listen` is sent and that every response body ends.
+
+**Consequences.**
+
+- A new deploy that adds or removes tools reaches a connected client when it reconnects, not through a notification. That was already the case in practice, since the per-request server never emitted one.
+- If a server ever needs change notifications, it needs a stream that outlives a serverless invocation (or a shorter `maxDuration` on the listen path), not this bit turned back on.
+- The effect on Active CPU and memory is checked in Vercel Observability after the deploy (timeout rate on the two MCP routes, and the usage page).
