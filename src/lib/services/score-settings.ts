@@ -4,6 +4,7 @@ import { type Db, schema } from '@/lib/db';
 import { computeScore, scoreBand, type ScoreSettings } from '@/lib/score';
 import { scoreThresholds, scoreWeights } from '@/lib/validation/settings';
 
+import { DomainError } from './domain-error';
 import { saveSetting } from './followup-settings';
 import { getScoreSettings } from './leads';
 
@@ -41,7 +42,7 @@ export async function saveScoreSettings(db: Db, next: unknown): Promise<void> {
   const thresholds = scoreThresholds.parse(s.thresholds);
 
   if (thresholds.yellow >= thresholds.green)
-    throw new Error('O limiar amarelo precisa ser menor que o verde');
+    throw new DomainError('INVALID_THRESHOLDS', 'yellowBelowGreen');
 
   await saveSetting(db, 'score_weights', weights);
   await saveSetting(db, 'score_thresholds', thresholds);

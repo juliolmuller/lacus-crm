@@ -29,8 +29,7 @@ export async function snoozeDeal(
   return db.transaction(async (tx) => {
     const deal = await lockDeal(tx, input.dealId);
 
-    if (deal.status !== 'open')
-      throw new DealError('NOT_OPEN', 'Só negociações abertas podem ser adiadas.');
+    if (deal.status !== 'open') throw new DealError('NOT_OPEN', 'onlyOpenDealsSnooze');
 
     const today = spYmd(now);
     const invalid = validateSnoozeUntil(input.until, today);

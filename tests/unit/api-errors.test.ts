@@ -52,8 +52,8 @@ describe('toApiError', () => {
 
 describe('toApiError: DealError', () => {
   it('maps INVALID_DATE to validation_error and NOT_OPEN to conflict', () => {
-    expect(toApiError(new DealError('INVALID_DATE', 'x')).code).toBe('validation_error');
-    expect(toApiError(new DealError('NOT_OPEN', 'x')).code).toBe('conflict');
+    expect(toApiError(new DealError('INVALID_DATE', 'invalidDate')).code).toBe('validation_error');
+    expect(toApiError(new DealError('NOT_OPEN', 'onlyOpenDealsSnooze')).code).toBe('conflict');
   });
 });
 

@@ -1,9 +1,11 @@
 import { and, eq, is, or, TransactionRollbackError } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
+import { type RowIssueCode } from '@/lib/i18n/messages/row-issues';
 import { parseLeadRow } from '@/lib/leads/csv';
 import { dncEvidence } from '@/lib/leads/dnc';
 import { type ContactStatus, type LeadOrigin, statusLabel } from '@/lib/leads/labels';
+import { issueOf, RowError, type RowIssue } from '@/lib/leads/row-error';
 import { normalizeName, parseCityNeighborhood } from '@/lib/normalize';
 
 import { createDeal, hasAnyDeal, stageKeyForStatus } from './deals';
@@ -22,6 +24,11 @@ export interface ImportOptions {
 export interface RowOutcome {
   action: 'create' | 'error' | 'skip' | 'unchanged' | 'update';
   changed?: string[];
+  /**
+   * Why, by code, for the interface to translate; missing for an unexpected
+   * error, which only has `reason`.
+   */
+  issues?: RowIssue[];
   line: number;
   name: string;
   reason?: string;
@@ -151,6 +158,24 @@ export async function ensureImportDeal(
   if (d) report.deals++;
 }
 
+/**
+ * Issues of a caught error, for `RowOutcome.issues`.
+ */
+export const issuesOf = (e: unknown): RowIssue[] | undefined => {
+  const issue = issueOf(e);
+
+  return issue && [issue];
+};
+
+const skipped = (
+  code: RowIssueCode,
+  ...params: string[]
+): { action: 'skip'; issues: RowIssue[]; reason: string } => {
+  const { issue, message } = new RowError(code, ...params);
+
+  return { action: 'skip', reason: message, issues: [issue] };
+};
+
 const NEEDS_DEAL: ContactStatus[] = ['negotiating', 'client', 'lost'];
 
 /**
@@ -186,7 +211,7 @@ export async function importLeads(
       };
 
       if (p.errors.length) {
-        done({ action: 'error', reason: p.errors.join('; ') });
+        done({ action: 'error', reason: p.errors.join('; '), issues: p.issues });
         continue;
       }
 
@@ -211,14 +236,14 @@ export async function importLeads(
             ? (nicheByName.get(normalizeName(p.nicheName)) ?? null)
             : undefined;
 
-          if (niche === null) throw new Error(`nicho desconhecido "${p.nicheName}"`);
+          if (niche === null) throw new RowError('unknownNiche', p.nicheName ?? '');
 
           let regionId: number | undefined;
 
           if (p.place) {
             const place = parseCityNeighborhood(p.place);
 
-            if (!place) throw new Error(`"Cidade / bairro" inválido: "${p.place}"`);
+            if (!place) throw new RowError('invalidPlace', p.place);
 
             if (!known.has(place.label)) {
               known.add(place.label);
@@ -235,8 +260,7 @@ export async function importLeads(
           let result: Omit<RowOutcome, 'line' | 'name'>;
 
           if (existing) {
-            if (opts.insertOnly)
-              return { r: { action: 'skip', reason: 'já existe (somente novos)' } as const };
+            if (opts.insertOnly) return { r: skipped('alreadyExists') };
 
             // Top leads wins on status: a prioritized lead (priority set) does not go back to the Leads tab status
             if (existing.priority !== null) delete data.contactStatus;
@@ -256,11 +280,11 @@ export async function importLeads(
               result = { action: 'unchanged' };
             }
           } else {
-            if (!name) throw new Error('Nome do negócio é obrigatório');
+            if (!name) throw new RowError('nameRequired');
 
-            if (!niche) throw new Error('Nicho é obrigatório');
+            if (!niche) throw new RowError('nicheRequired');
 
-            if (!regionId) throw new Error('Cidade / bairro é obrigatório');
+            if (!regionId) throw new RowError('placeRequired');
 
             const created = await createLead(sp, {
               values: { ...data, id, name, origin: data.origin ?? opts.origin ?? 'unknown' } as {
@@ -270,16 +294,13 @@ export async function importLeads(
               regionId,
             });
 
-            if (!created.ok)
-              return {
-                r: {
-                  action: 'skip',
-                  reason:
-                    created.reason === 'suppressed'
-                      ? 'na lista de supressão'
-                      : `duplicata de "${created.duplicates[0]!.name}" (${created.duplicates[0]!.reasons.join(', ')})`,
-                } as const,
-              };
+            if (!created.ok) {
+              if (created.reason === 'suppressed') return { r: skipped('suppressed') };
+
+              const [d] = created.duplicates;
+
+              return { r: skipped('duplicate', d!.name, d!.reasons.join(', ')) };
+            }
 
             lead = created.lead;
             result = { action: 'create' };
@@ -321,7 +342,7 @@ export async function importLeads(
             });
         }
       } catch (e) {
-        done({ action: 'error', reason: (e as Error).message });
+        done({ action: 'error', reason: (e as Error).message, issues: issuesOf(e) });
       }
     }
   });

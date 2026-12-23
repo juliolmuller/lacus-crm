@@ -9,20 +9,14 @@ import { whatsappUrl } from '@/lib/leads/links';
 import { cadence } from '@/lib/validation/followups';
 import { type ReminderMessage } from '@/lib/validation/reminder-message';
 
+import { DomainError } from './domain-error';
 import { getSetting } from './followup-settings';
 import { type InteractionApply, type InteractionInput, logInteraction } from './interactions';
 import { businessCalendar } from './rules';
 
 const { reminders, leads, deals, followupRules, messageTemplates, niches, regions } = schema;
 
-export class ReminderError extends Error {
-  public constructor(
-    public code: 'DO_NOT_CONTACT' | 'NOT_FOUND' | 'NOT_OPEN',
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class ReminderError extends DomainError<'DO_NOT_CONTACT' | 'NOT_FOUND' | 'NOT_OPEN'> {}
 
 const pgMessage = (e: unknown): string =>
   String((e as { cause?: { message?: string } }).cause?.message ?? (e as Error).message);
@@ -56,7 +50,7 @@ export async function createReminder(db: Db, input: ReminderInput) {
       .from(deals)
       .where(and(eq(deals.id, input.dealId), eq(deals.leadId, input.leadId)));
 
-    if (!d) throw new ReminderError('NOT_FOUND', 'Negociação não encontrada para este lead.');
+    if (!d) throw new ReminderError('NOT_FOUND', 'dealNotFoundForLead');
   }
 
   try {
@@ -80,7 +74,7 @@ export async function createReminder(db: Db, input: ReminderInput) {
     return r!;
   } catch (e) {
     if (pgMessage(e).includes('LEAD_DO_NOT_CONTACT'))
-      throw new ReminderError('DO_NOT_CONTACT', 'Este lead está marcado como Não contatar.');
+      throw new ReminderError('DO_NOT_CONTACT', 'leadDnc');
 
     throw e;
   }
@@ -89,9 +83,9 @@ export async function createReminder(db: Db, input: ReminderInput) {
 async function lockOpen(tx: Db, id: string) {
   const [r] = await tx.select().from(reminders).where(eq(reminders.id, id)).for('update');
 
-  if (!r) throw new ReminderError('NOT_FOUND', 'Lembrete não encontrado.');
+  if (!r) throw new ReminderError('NOT_FOUND', 'reminderNotFound');
 
-  if (r.status !== 'open') throw new ReminderError('NOT_OPEN', 'Este lembrete já foi encerrado.');
+  if (r.status !== 'open') throw new ReminderError('NOT_OPEN', 'reminderClosed');
 
   return r;
 }

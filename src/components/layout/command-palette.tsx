@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { searchLeadsForPalette } from '@/app/(app)/palette-actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 
-import { matchActions } from './palette-actions-list';
+import { actionLabel, matchActions } from './palette-actions-list';
 
 type Hit = Awaited<ReturnType<typeof searchLeadsForPalette>>[number];
 
@@ -19,6 +20,7 @@ const canOpen = (): boolean =>
  * ⌘K / Ctrl+K palette (desktop): lead search and quick actions.
  */
 export function CommandPalette(): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -62,7 +64,7 @@ export function CommandPalette(): React.JSX.Element {
     setSel('');
     router.push(href);
   };
-  const actions = matchActions(q);
+  const actions = matchActions(q, m.nav);
 
   return (
     <Command.Dialog
@@ -78,7 +80,7 @@ export function CommandPalette(): React.JSX.Element {
       }}
       value={sel}
       onValueChange={setSel}
-      label="Paleta de comandos"
+      label={m.nav.palette.label}
       shouldFilter={false}
       loop
       overlayClassName="fixed inset-0 z-50 bg-black/50"
@@ -91,21 +93,21 @@ export function CommandPalette(): React.JSX.Element {
           onValueChange={(v) => {
             setQ(v);
 
-            const first = matchActions(v)[0];
+            const first = matchActions(v, m.nav)[0];
 
             setSel(first ? `action-${first.href}` : '');
           }}
-          placeholder="Buscar lead por nome, telefone ou bairro…"
+          placeholder={m.nav.palette.placeholder}
           className="h-12 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-subtle"
         />
       </div>
       <Command.List className="max-h-80 overflow-y-auto p-2">
         <Command.Empty className="px-3 py-6 text-center text-body text-text-muted">
-          Nada encontrado.
+          {m.nav.palette.empty}
         </Command.Empty>
         {hits.length > 0 && (
           <Command.Group
-            heading="Leads"
+            heading={m.nav.palette.leads}
             className="text-label text-text-muted [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1"
           >
             {hits.map((h) => (
@@ -117,7 +119,9 @@ export function CommandPalette(): React.JSX.Element {
               >
                 <span>
                   {h.name}
-                  {h.doNotContact && <span className="text-text-muted"> · Não contatar</span>}
+                  {h.doNotContact && (
+                    <span className="text-text-muted"> · {m.nav.palette.doNotContact}</span>
+                  )}
                 </span>
                 <span className="text-label text-text-muted">
                   {[h.region, h.phone].filter(Boolean).join(' · ')}
@@ -128,7 +132,7 @@ export function CommandPalette(): React.JSX.Element {
         )}
         {actions.length > 0 && (
           <Command.Group
-            heading="Ações rápidas"
+            heading={m.nav.palette.actions}
             className="text-label text-text-muted [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1"
           >
             {actions.map((a) => (
@@ -139,7 +143,7 @@ export function CommandPalette(): React.JSX.Element {
                 className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-body text-text data-[selected=true]:bg-surface-3"
               >
                 <a.Icon className="size-4" aria-hidden />
-                {a.label}
+                {actionLabel(a, m.nav)}
               </Command.Item>
             ))}
           </Command.Group>

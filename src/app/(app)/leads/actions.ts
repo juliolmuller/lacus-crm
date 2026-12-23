@@ -4,14 +4,16 @@ import { and, asc, eq } from 'drizzle-orm';
 import { after } from 'next/server';
 import { z } from 'zod';
 
-import { fail, type Result } from '@/lib/action-result';
+import { fail, type Failure, invalid, type Result } from '@/lib/action-result';
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb, schema } from '@/lib/db';
 import { syncAfterResponse, syncContext } from '@/lib/google/context';
+import { getMessages } from '@/lib/i18n/server';
 import { type LeadFilters } from '@/lib/leads/filters';
 import { parseFilters } from '@/lib/leads/filters-server';
 import { contactStatuses } from '@/lib/leads/labels';
 import { safeUrl } from '@/lib/leads/links';
+import { type RowIssue, rowIssueText } from '@/lib/leads/row-error';
 import { leadEventIds, purgeEvents } from '@/lib/services/calendar-sync';
 import { logInteraction } from '@/lib/services/interactions';
 import { prepareLeadInput } from '@/lib/services/lead-form';
@@ -34,6 +36,12 @@ const toRow = (fd: FormData): Record<string, string> =>
     string,
     string
   >;
+
+const refuse = async (issues: RowIssue[]): Promise<Failure> => {
+  const m = await getMessages();
+
+  return { ok: false, error: issues.map((i) => rowIssueText(m, i)).join('; ') };
+};
 
 /**
  * Next page of the table (same filters as the URL).
@@ -58,7 +66,7 @@ export async function updateInline(id: string, input: unknown): Promise<Result> 
 
   const p = inlineSchema.safeParse(input);
 
-  if (!p.success) return { ok: false, error: 'Valor inválido' };
+  if (!p.success) return { ok: false, error: (await getMessages()).validation.invalidValue };
 
   try {
     const v = p.data.field === 'nextAction' ? p.data.value || null : p.data.value;
@@ -85,14 +93,15 @@ export async function createLeadAction(
   await requireOwner();
 
   const db = getDb();
+  const m = await getMessages();
 
   try {
     const input = await prepareLeadInput(db, toRow(fd));
 
-    if (!input.ok) return input;
+    if (!input.ok) return await refuse(input.issues);
 
     if (!input.values.name || !input.nicheId || !input.regionId)
-      return { ok: false, error: 'Nome, nicho e "Cidade / bairro" são obrigatórios' };
+      return { ok: false, error: m.validation.leadRequired };
 
     const r = await createLead(
       db,
@@ -113,8 +122,8 @@ export async function createLeadAction(
     }
 
     return r.reason === 'suppressed'
-      ? { ok: false, error: 'Este lead está na lista de supressão (excluído ou opt-out).' }
-      : { ok: false, error: 'Já existe um lead parecido.', duplicates: r.duplicates };
+      ? { ok: false, error: m.validation.leadSuppressed }
+      : { ok: false, error: m.validation.leadDuplicate, duplicates: r.duplicates };
   } catch (e) {
     return fail(e);
   }
@@ -127,15 +136,16 @@ export async function updateLeadAction(id: string, fd: FormData): Promise<Result
   await requireOwner();
 
   const db = getDb();
+  const m = await getMessages();
 
   try {
     const cur = await getLead(db, id);
 
-    if (!cur) return { ok: false, error: 'Lead não encontrado' };
+    if (!cur) return { ok: false, error: m.errors.leadNotFound };
 
     const input = await prepareLeadInput(db, toRow(fd));
 
-    if (!input.ok) return input;
+    if (!input.ok) return await refuse(input.issues);
 
     const patch = {
       ...input.values,
@@ -143,7 +153,7 @@ export async function updateLeadAction(id: string, fd: FormData): Promise<Result
       ...(input.regionId ? { regionId: input.regionId } : {}),
     };
 
-    if ('name' in patch && !patch.name) return { ok: false, error: 'O nome é obrigatório' };
+    if ('name' in patch && !patch.name) return { ok: false, error: m.validation.leadNameRequired };
 
     const keys = changedFields(cur.lead, patch);
 
@@ -165,7 +175,7 @@ export async function setSessionUrl(id: string, url: string): Promise<Result> {
 
   const clean = url.trim() ? safeUrl(url) : null;
 
-  if (url.trim() && !clean) return { ok: false, error: 'Informe uma URL http(s) válida' };
+  if (url.trim() && !clean) return { ok: false, error: (await getMessages()).validation.url };
 
   try {
     await updateLead(getDb(), id, { sessionUrl: clean });
@@ -183,7 +193,8 @@ export async function markDoNotContact(
 ): Promise<Result> {
   await requireOwner();
 
-  if (reason.trim().length < 3) return { ok: false, error: 'Informe o motivo' };
+  if (reason.trim().length < 3)
+    return { ok: false, error: (await getMessages()).validation.reason };
 
   try {
     await setDoNotContact(getDb(), id, { reason: reason.trim(), optOut });
@@ -223,7 +234,7 @@ export async function registerApproachAction(
 
   const d = interactionDecision.optional().safeParse(decisionInput);
 
-  if (!d.success) return { ok: false, error: 'Dados inválidos' };
+  if (!d.success) return invalid(d.error);
 
   const decision = d.data;
 
@@ -264,7 +275,7 @@ export async function saveView(name: string, qs: string): Promise<Result> {
 
   const n = name.trim();
 
-  if (!n || n.length > 40) return { ok: false, error: 'Dê um nome de até 40 caracteres' };
+  if (!n || n.length > 40) return { ok: false, error: (await getMessages()).validation.viewName };
 
   const db = getDb();
   const last = await db

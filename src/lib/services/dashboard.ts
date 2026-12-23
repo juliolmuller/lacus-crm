@@ -588,11 +588,16 @@ export async function recentActivity(db: Db, f: DashboardFilters): Promise<Activ
   return items.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 15);
 }
 
-export interface Alert {
-  href: string;
-  kind: 'google_reauth' | 'over_budget' | 'queue_errors' | 'sync_errors';
-  message: string;
-}
+/**
+ * `message` is the pt-BR text of the API; the interface renders its own from
+ * `kind` and the numbers.
+ */
+export type Alert = (
+  | { budget: number; kind: 'over_budget'; requestsToday: number }
+  | { count: number; kind: 'queue_errors' }
+  | { count: number; kind: 'sync_errors' }
+  | { kind: 'google_reauth' }
+) & { href: string; message: string };
 
 /**
  * SPEC 6.1 alerts. The shell banner already covers Google; the screen shows the
@@ -611,6 +616,7 @@ export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
   else if (g.status === 'active' && g.errors > 0)
     out.push({
       kind: 'sync_errors',
+      count: g.errors,
       message: `${g.errors} ${g.errors === 1 ? 'lembrete não sincronizou' : 'lembretes não sincronizaram'} com o Google Calendar.`,
       href: '/settings#google',
     });
@@ -618,6 +624,7 @@ export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
   if (p.queue.error > 0)
     out.push({
       kind: 'queue_errors',
+      count: p.queue.error,
       message: `${p.queue.error} ${p.queue.error === 1 ? 'item da fila de prospecção está' : 'itens da fila de prospecção estão'} com erro.`,
       href: '/automation',
     });
@@ -625,6 +632,8 @@ export async function alerts(db: Db, p: Prospecting): Promise<Alert[]> {
   if (p.overBudget)
     out.push({
       kind: 'over_budget',
+      requestsToday: p.requestsToday,
+      budget: p.budget,
       message: `O uso da API de Places hoje (${p.requestsToday}) passou do orçamento diário (${p.budget}).`,
       href: '/automation',
     });

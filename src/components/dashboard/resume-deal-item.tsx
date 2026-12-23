@@ -7,9 +7,9 @@ import { useId, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { unsnoozeDealAction } from '@/app/(app)/funnel/actions';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { type ResumeDealView } from '@/lib/dashboard/followup-items';
-import { formatResumeDate } from '@/lib/format';
 
 /**
  * Computed follow-up item for a postponed deal about to resume: dashed
@@ -22,6 +22,8 @@ export function ResumeDealItem({
   d: ResumeDealView;
   today: string;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
   const router = useRouter();
   const [pending, start] = useTransition();
   const titleId = useId();
@@ -32,7 +34,7 @@ export function ResumeDealItem({
     start(async () => {
       const r = await unsnoozeDealAction(d.dealId).catch(() => ({
         ok: false as const,
-        error: 'Sem conexão. Tente de novo.',
+        error: m.errors.offline,
       }));
 
       if (!r.ok) {
@@ -41,7 +43,7 @@ export function ResumeDealItem({
         return;
       }
 
-      toast.success('Negociação reativada.');
+      toast.success(m.dashboard.resume.reactivated);
       router.refresh();
     });
 
@@ -54,15 +56,15 @@ export function ResumeDealItem({
         <CalendarClock className="mt-0.5 size-4 shrink-0 text-snoozed" aria-hidden />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p id={titleId} className="text-body font-semibold">
-            Retomar negociação
+            {m.dashboard.resume.title}
           </p>
           <p id={leadId} className="text-body wrap-break-word text-text-muted">
             {d.leadName} · {d.dealTitle}
           </p>
           <p className="text-label font-medium text-snoozed-text">
             {d.resumeOn === today
-              ? 'Retomada hoje'
-              : `Retomada em ${formatResumeDate(d.resumeOn, today)}`}
+              ? m.dashboard.resume.today
+              : m.dashboard.resume.on(format.resumeDate(d.resumeOn, today))}
           </p>
         </div>
       </div>
@@ -72,7 +74,7 @@ export function ResumeDealItem({
           aria-describedby={describedBy}
           className={buttonVariants({ variant: 'secondary', size: 'lg' })}
         >
-          Abrir negociação
+          {m.dashboard.resume.open}
         </Link>
         <Button
           type="button"
@@ -82,7 +84,7 @@ export function ResumeDealItem({
           aria-describedby={describedBy}
           onClick={reactivate}
         >
-          Reativar agora
+          {m.dashboard.resume.reactivate}
         </Button>
       </div>
     </li>

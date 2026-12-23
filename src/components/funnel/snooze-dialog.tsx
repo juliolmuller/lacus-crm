@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { snoozeDealAction } from '@/app/(app)/funnel/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -13,7 +14,6 @@ import {
   addDays,
   addOneYear,
   dealSnoozePresetDate,
-  dealSnoozePresetLabel,
   dealSnoozePresets,
   validateSnoozeUntil,
 } from '@/lib/funnel/deal-snooze';
@@ -53,6 +53,7 @@ function SnoozeDealForm({
   onClose,
   onDone,
 }: Props): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [until, setUntil] = useState(current ?? '');
@@ -73,10 +74,10 @@ function SnoozeDealForm({
   const submit = (): void => {
     if (pending) return; // Enter in the field must not resubmit while a request is running
 
-    const msg = validateSnoozeUntil(until, today);
+    const invalid = validateSnoozeUntil(until, today);
 
-    if (msg) {
-      setError(msg);
+    if (invalid) {
+      setError(m.errors[invalid]);
       inputRef.current?.focus();
 
       return;
@@ -140,7 +141,7 @@ function SnoozeDealForm({
                 setError(undefined);
               }}
             >
-              {dealSnoozePresetLabel[p]}
+              {m.labels.dealSnooze[p]}
             </Button>
           ))}
         </div>

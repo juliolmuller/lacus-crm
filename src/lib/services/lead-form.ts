@@ -1,21 +1,28 @@
 import { type Db } from '@/lib/db';
+import { type RowIssueCode } from '@/lib/i18n/messages/row-issues';
 import { parseLeadRow } from '@/lib/leads/csv';
+import { type RowIssue } from '@/lib/leads/row-error';
 import { parseCityNeighborhood } from '@/lib/normalize';
 
 import { type LeadValues, resolveNiche, resolveRegion } from './leads';
 
 export type LeadInput =
-  | { error: string; ok: false }
+  | { issues: RowIssue[]; ok: false }
   | { nicheId?: number; ok: true; regionId?: number; values: LeadValues };
 
+const refuse = (code: RowIssueCode, ...params: string[]): LeadInput => ({
+  ok: false,
+  issues: [{ code, params }],
+});
+
 /**
- * Row with the spreadsheet headers (form, REST, MCP) → database values. The
- * same converters as the import: the screen and the CSV never diverge.
+ * Lead form (field names = spreadsheet headers) → database values. The same
+ * converters as the import: the screen and the CSV never diverge.
  */
 export async function prepareLeadInput(db: Db, row: Record<string, string>): Promise<LeadInput> {
   const p = parseLeadRow(row);
 
-  if (p.errors.length) return { ok: false, error: p.errors.join('; ') };
+  if (p.errors.length) return { ok: false, issues: p.issues };
 
   let nicheId: number | undefined;
   let regionId: number | undefined;
@@ -23,7 +30,7 @@ export async function prepareLeadInput(db: Db, row: Record<string, string>): Pro
   if (p.nicheName !== undefined) {
     const n = await resolveNiche(db, p.nicheName);
 
-    if (!n) return { ok: false, error: `Nicho desconhecido: "${p.nicheName}"` };
+    if (!n) return refuse('nicheNotRegistered', p.nicheName);
 
     nicheId = n.id;
   }
@@ -31,8 +38,7 @@ export async function prepareLeadInput(db: Db, row: Record<string, string>): Pro
   if (p.place !== undefined) {
     const place = parseCityNeighborhood(p.place);
 
-    if (!place)
-      return { ok: false, error: 'Use o formato "Bairro, Cidade/UF" (ex.: Xaxim, Curitiba/PR)' };
+    if (!place) return refuse('placeFormat');
 
     regionId = (await resolveRegion(db, place)).id;
   }

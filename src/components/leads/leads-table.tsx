@@ -6,11 +6,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { bareControl } from '@/components/ui/field';
 import { formatDate, spDate } from '@/lib/leads/csv';
-import { type SORTS, TABLE_COLUMNS, type TableColumn } from '@/lib/leads/filters';
+import { type SORTS, type TableColumn, tableColumnIds } from '@/lib/leads/filters';
 import { type ContactStatus, contactStatuses, siteLabel, statusLabel } from '@/lib/leads/labels';
 import { type LeadListRow } from '@/lib/services/lead-list';
 import { cn } from '@/lib/utils';
@@ -71,13 +72,12 @@ const ROW_H = 44;
  * scroll asks for the next page (cursor).
  */
 export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
+  const m = useMessages();
   const [rows, setRows] = useState(p.initialRows);
   const [cursor, setCursor] = useState(p.initialCursor);
   const [loading, setLoading] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const cols: TableColumn[] = ['name', ...p.columns.filter((c) => c !== 'name')].sort(
-    (a, b) => Object.keys(TABLE_COLUMNS).indexOf(a) - Object.keys(TABLE_COLUMNS).indexOf(b),
-  ) as TableColumn[];
+  const cols: TableColumn[] = tableColumnIds.filter((c) => c === 'name' || p.columns.includes(c));
   const template = cols.map((c) => `${WIDTH[c]}px`).join(' ');
   const minWidth = cols.reduce((s, c) => s + WIDTH[c], 0);
 
@@ -162,7 +162,7 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
                     onClick={() => p.onSort(s)}
                     className="inline-flex items-center gap-1 hover:text-text"
                   >
-                    {TABLE_COLUMNS[c]}
+                    {m.labels.tableColumn[c]}
                     {active
                       && (p.dir === 'asc' ? (
                         <ArrowUp className="size-3.5" aria-hidden />
@@ -171,7 +171,7 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
                       ))}
                   </button>
                 ) : (
-                  TABLE_COLUMNS[c]
+                  m.labels.tableColumn[c]
                 )}
               </div>
             );

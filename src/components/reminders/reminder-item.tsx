@@ -27,13 +27,14 @@ import {
 } from '@/app/(app)/calendar/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { BackdatedBadge } from '@/components/ui/backdated-badge';
 import { Button } from '@/components/ui/button';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, TextareaField } from '@/components/ui/field';
 import { spInputValue } from '@/lib/followups/business-days';
-import { snoozeLabel, snoozePresets } from '@/lib/followups/snooze';
+import { snoozePresets } from '@/lib/followups/snooze';
 import { formatWhen } from '@/lib/format';
 import { safeUrl } from '@/lib/leads/links';
 import { cn } from '@/lib/utils';
@@ -147,6 +148,7 @@ export function ReminderItem({
   r: ReminderView;
   showLead?: boolean;
 }): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [dlg, setDlg] = useState<Dlg>(null);
@@ -503,7 +505,7 @@ export function ReminderItem({
                 size="sm"
                 onClick={() => run(() => snoozeReminderAction(r.id, p), 'Lembrete adiado')}
               >
-                {snoozeLabel[p]}
+                {m.labels.reminderSnooze[p]}
               </Button>
             ))}
           </div>

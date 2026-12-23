@@ -7,6 +7,8 @@ import { normalizeName, normalizePhone, type ParsedPlace } from '@/lib/normalize
 import { computeScore, type ScoreNiche, type ScoreSettings } from '@/lib/score';
 import { parseSetting, settingDefaults } from '@/lib/validation/settings';
 
+import { DomainError } from './domain-error';
+
 const { leads, niches, regions, settings, suppressionList, deals, dealStages, dealStageHistory } =
   schema;
 const { reminders, interactions } = schema;
@@ -32,14 +34,9 @@ export type LeadValues = Partial<
   >
 >;
 
-export class LeadError extends Error {
-  public constructor(
-    public code: 'ALREADY_DNC' | 'NAME_MISMATCH' | 'NOT_FOUND' | 'SUPPRESSED',
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class LeadError extends DomainError<
+  'ALREADY_DNC' | 'NAME_MISMATCH' | 'NOT_FOUND' | 'SUPPRESSED'
+> {}
 
 const sameValue = (key: string, a: unknown, b: unknown): boolean => {
   if (key === 'lastContactAt') {
@@ -218,7 +215,7 @@ export async function createLead(
   const [niche] = await db.select().from(niches).where(eq(niches.id, input.nicheId));
   const [region] = await db.select().from(regions).where(eq(regions.id, input.regionId));
 
-  if (!niche || !region) throw new LeadError('NOT_FOUND', 'Nicho ou região inexistente');
+  if (!niche || !region) throw new LeadError('NOT_FOUND', 'nicheOrRegionMissing');
 
   const settingsNow = await getScoreSettings(db);
   const derived = deriveFields(input.values, niche, settingsNow);
@@ -263,7 +260,7 @@ export async function updateLead(
 ) {
   const cur = await getLead(db, id);
 
-  if (!cur) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
+  if (!cur) throw new LeadError('NOT_FOUND', 'leadNotFound');
 
   const merged = { ...cur.lead, ...patch };
   const niche =
@@ -297,9 +294,9 @@ export async function setDoNotContact(
   await db.transaction(async (tx) => {
     const cur = await getLead(tx, id);
 
-    if (!cur) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
+    if (!cur) throw new LeadError('NOT_FOUND', 'leadNotFound');
 
-    if (cur.lead.doNotContact) throw new LeadError('ALREADY_DNC', 'Lead já está como Não contatar');
+    if (cur.lead.doNotContact) throw new LeadError('ALREADY_DNC', 'leadAlreadyDnc');
 
     const now = new Date();
 
@@ -383,10 +380,10 @@ export async function deleteLead(db: Db, id: string, typedName: string): Promise
   await db.transaction(async (tx) => {
     const cur = await getLead(tx, id);
 
-    if (!cur) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
+    if (!cur) throw new LeadError('NOT_FOUND', 'leadNotFound');
 
     if (typedName.trim() !== cur.lead.name.trim())
-      throw new LeadError('NAME_MISMATCH', 'O nome digitado não confere');
+      throw new LeadError('NAME_MISMATCH', 'nameMismatch');
 
     await tx.insert(suppressionList).values({
       placeId: cur.lead.placeId,

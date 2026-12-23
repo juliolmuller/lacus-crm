@@ -5,10 +5,11 @@ import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createReminderAction } from '@/app/(app)/calendar/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Disclosure, useDisclosure } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
-import { snoozeLabel, type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
+import { type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
 
 import { ReminderItem, type ReminderView } from './reminder-item';
 import {
@@ -29,6 +30,7 @@ function NewReminderForm({
   dealId?: null | string;
   leadId: string;
 }): React.JSX.Element {
+  const m = useMessages();
   const disclosure = useDisclosure();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -98,7 +100,7 @@ function NewReminderForm({
             loading={pending}
             onClick={() => create(p)}
           >
-            {snoozeLabel[p]}
+            {m.labels.reminderSnooze[p]}
           </Button>
         ))}
         <Field

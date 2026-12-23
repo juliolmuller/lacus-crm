@@ -8,15 +8,11 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { deleteView, loadMoreLeads, saveView, updateInline } from '@/app/(app)/leads/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { bareControl, Field, SelectField } from '@/components/ui/field';
-import {
-  leadSearchParams,
-  TABLE_COLUMNS,
-  type TableColumn,
-  tableColumnIds,
-} from '@/lib/leads/filters';
+import { leadSearchParams, type TableColumn, tableColumnIds } from '@/lib/leads/filters';
 import {
   contactStatuses,
   type LeadOrigin,
@@ -93,6 +89,7 @@ function MultiSelect<T extends string>({
 }
 
 export function LeadsView(p: Props): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const search = useSearchParams();
   const [pending, start] = useTransition();
@@ -233,7 +230,7 @@ export function LeadsView(p: Props): React.JSX.Element {
                     setF({ cols: next.length === tableColumnIds.length ? null : next });
                   }}
                 />
-                {TABLE_COLUMNS[c]}
+                {m.labels.tableColumn[c]}
               </label>
             ))}
           </div>

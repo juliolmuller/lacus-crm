@@ -61,7 +61,7 @@ export async function createStage(db: Db, input: StageInput) {
 export async function updateStage(db: Db, id: number, input: StageInput) {
   const [s] = await db.update(dealStages).set(input).where(eq(dealStages.id, id)).returning();
 
-  if (!s) throw new DealError('STAGE_NOT_FOUND', 'Etapa não encontrada.');
+  if (!s) throw new DealError('STAGE_NOT_FOUND', 'stageNotFound');
 
   return s;
 }
@@ -73,7 +73,7 @@ export async function updateStage(db: Db, id: number, input: StageInput) {
 export async function archiveStage(db: Db, id: number, archived: boolean): Promise<void> {
   const [s] = await db.select().from(dealStages).where(eq(dealStages.id, id));
 
-  if (!s) throw new DealError('STAGE_NOT_FOUND', 'Etapa não encontrada.');
+  if (!s) throw new DealError('STAGE_NOT_FOUND', 'stageNotFound');
 
   if (archived) {
     const [{ n } = { n: 0 }] = await db
@@ -81,8 +81,7 @@ export async function archiveStage(db: Db, id: number, archived: boolean): Promi
       .from(deals)
       .where(and(eq(deals.stageId, id), eq(deals.status, 'open')));
 
-    if (n > 0)
-      throw new DealError('USE_CLOSE', 'Mova as negociações desta etapa antes de arquivar.');
+    if (n > 0) throw new DealError('USE_CLOSE', 'moveDealsBeforeArchive');
 
     if (s.isWon || s.isLost) {
       const others = await db
@@ -95,8 +94,7 @@ export async function archiveStage(db: Db, id: number, archived: boolean): Promi
           ),
         );
 
-      if (others.length < 2)
-        throw new DealError('USE_CLOSE', 'É preciso manter uma etapa de Ganho e uma de Perdido.');
+      if (others.length < 2) throw new DealError('USE_CLOSE', 'keepWonAndLostStages');
     }
   }
 

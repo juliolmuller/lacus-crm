@@ -2,13 +2,14 @@
 
 import { z } from 'zod';
 
-import { fail, type Result } from '@/lib/action-result';
+import { fail, invalid, type Result } from '@/lib/action-result';
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { dealSnoozeUntil } from '@/lib/funnel/deal-snooze';
 import { lossReasons, type StatusChange } from '@/lib/funnel/status-sync';
 import { syncAfterResponse } from '@/lib/google/context';
+import { getMessages } from '@/lib/i18n/server';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
 import { snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import {
@@ -37,15 +38,6 @@ import { interactionDecision } from '@/lib/validation/settings';
 const money = (s: string): null | string => (s.trim() ? parseNumber(s).toFixed(2) : null);
 const uuid = z.string().uuid();
 
-/**
- * Date/number parse errors (message already in pt-BR) go to the user; the rest
- * goes to the log.
- */
-const formError = (e: unknown): { error: string; ok: false } =>
-  e instanceof Error && /inválid|inexistente/.test(e.message)
-    ? { ok: false as const, error: e.message }
-    : fail(e);
-
 const moveSchema = z.object({
   dealId: uuid,
   stageId: z.number().int(),
@@ -60,7 +52,7 @@ export async function moveDealAction(
 
   const p = moveSchema.safeParse(input);
 
-  if (!p.success) return { ok: false, error: 'Movimento inválido' };
+  if (!p.success) return { ok: false, error: (await getMessages()).validation.invalidMove };
 
   try {
     const db = getDb();
@@ -100,7 +92,7 @@ export async function applyStageLeadStatusAction(
 
   const p = stageStatusSchema.safeParse(input);
 
-  if (!p.success) return { ok: false, error: 'Dados inválidos' };
+  if (!p.success) return invalid(p.error);
 
   const { dealId, stageId, decision } = p.data;
 
@@ -132,7 +124,7 @@ export async function winDealAction(dealId: string, value: string, date: string)
 
     return { ok: true };
   } catch (e) {
-    return formError(e);
+    return fail(e);
   }
 }
 
@@ -147,7 +139,7 @@ export async function loseDealAction(
     .object({ dealId: uuid, reason: z.enum(lossReasons), note: z.string().max(500) })
     .safeParse({ dealId, reason, note });
 
-  if (!p.success) return { ok: false, error: 'Escolha o motivo da perda' };
+  if (!p.success) return { ok: false, error: (await getMessages()).validation.lossReason };
 
   try {
     await loseDeal(getDb(), p.data);
@@ -194,7 +186,7 @@ export async function updateDealAction(id: string, fd: FormData): Promise<Result
 
     return { ok: true };
   } catch (e) {
-    return formError(e);
+    return fail(e);
   }
 }
 
@@ -223,7 +215,7 @@ const interactionSchema = z.object({
       'opt_out',
     ])
     .nullable(),
-  summary: z.string().trim().min(1, 'Descreva a interação').max(300),
+  summary: z.string().trim().min(1).max(300),
   body: z.string().trim().max(5000).nullable(),
   meetingOn: z
     .string()
@@ -246,7 +238,7 @@ export async function previewInteractionAction(
 
   const p = previewSchema.safeParse(input);
 
-  if (!p.success) return { ok: false, error: 'Dados inválidos' };
+  if (!p.success) return invalid(p.error);
 
   try {
     return { ok: true, prompt: await interactionPrompt(getDb(), p.data) };
@@ -263,7 +255,7 @@ export async function logInteractionAction(input: unknown): Promise<Result<{ rem
 
   const p = interactionSchema.safeParse(input);
 
-  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
+  if (!p.success) return invalid(p.error, (v) => ({ 'summary:too_small': v.describeInteraction }));
 
   try {
     const { decision, ...data } = p.data;
@@ -299,7 +291,7 @@ export async function snoozeDealAction(
 
   const p = z.object({ dealId: uuid, until: dealSnoozeUntil(spYmd(new Date())) }).safeParse(input);
 
-  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
+  if (!p.success) return invalid(p.error);
 
   try {
     const r = await snoozeDeal(getDb(), { ...p.data, actor: 'user' });
@@ -318,7 +310,8 @@ export async function snoozeDealAction(
 export async function unsnoozeDealAction(dealId: string): Promise<Result> {
   await requireOwner();
 
-  if (!uuid.safeParse(dealId).success) return { ok: false, error: 'Dados inválidos' };
+  if (!uuid.safeParse(dealId).success)
+    return { ok: false, error: (await getMessages()).validation.invalid };
 
   try {
     await unsnoozeDeal(getDb(), { dealId, actor: 'user' });

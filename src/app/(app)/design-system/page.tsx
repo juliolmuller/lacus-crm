@@ -10,15 +10,10 @@ import { LeadsDemo } from '@/components/design-system/leads-demo';
 import { MenuDemo } from '@/components/design-system/menu-demo';
 import { OverlaysDemo } from '@/components/design-system/overlays-demo';
 import { ToastDemo } from '@/components/design-system/toast-demo';
-import {
-  Badge,
-  contactStatusMeta,
-  ScoreBadge,
-  StatusBadge,
-  SyncBadge,
-} from '@/components/ui/badge';
+import { Badge, ScoreBadge, StatusBadge, SyncBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { contactStatuses } from '@/lib/leads/labels';
 
 export const metadata: Metadata = { title: 'Design System' };
 
@@ -334,7 +329,7 @@ export default function DesignSystemPage(): React.JSX.Element {
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-1 p-4">
           <div className="flex flex-wrap gap-2">
             <Badge>Neutro</Badge>
-            {(Object.keys(contactStatusMeta) as Array<keyof typeof contactStatusMeta>).map((s) => (
+            {contactStatuses.map((s) => (
               <StatusBadge key={s} status={s} />
             ))}
           </div>

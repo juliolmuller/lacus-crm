@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { cn } from '@/lib/utils';
 
 import { isActive, mobileNav, moreNav } from './nav';
@@ -18,20 +19,22 @@ const moreRoutes = moreNav.map(({ href }) => href);
  */
 export function BottomNavBar({
   pathname,
-  label = 'Principal',
+  label,
   className,
 }: {
   className?: string;
   label?: string;
   pathname: string;
 }): React.JSX.Element {
+  const m = useMessages();
+
   return (
     <nav
-      aria-label={label}
+      aria-label={label ?? m.nav.main}
       className={cn('border-t border-border bg-surface-1 pb-(--safe-bottom)', className)}
     >
       <ul className="grid grid-cols-5">
-        {mobileNav.map(({ href, label, Icon }) => {
+        {mobileNav.map(({ href, key, Icon }) => {
           const active =
             isActive(href, pathname)
             || (href === '/more' && moreRoutes.some((r) => isActive(r, pathname)));
@@ -47,7 +50,7 @@ export function BottomNavBar({
                 )}
               >
                 <Icon className="size-5" aria-hidden />
-                {label}
+                {m.nav.items[key]}
               </Link>
             </li>
           );

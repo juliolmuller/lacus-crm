@@ -12,6 +12,7 @@ import {
   type WebsiteStatus,
   websiteStatuses,
 } from './labels';
+import { issueOf, RowError, type RowIssue } from './row-error';
 
 /**
  * The 40 spreadsheet fields, in column order A–AN. `key` is the column of the
@@ -43,9 +44,9 @@ export interface Column {
   key: string;
   kind: Kind;
   /**
-   * Pt-BR header: the field's UI label and the key of the internal row objects.
-   * Import still accepts it, so spreadsheets with the old headers keep
-   * working.
+   * Pt-BR header: the key of the internal row objects and the name of the form
+   * fields. Import still accepts it, so spreadsheets with the old headers keep
+   * working. The interface shows `m.labels.leadField[key]` instead.
    */
   label: string;
 }
@@ -163,7 +164,7 @@ export const COLUMNS: readonly Column[] = [
   { header: 'Origin', label: 'Origem', key: 'origin', kind: 'origin' },
 ] as const;
 /**
- * The pt-BR labels: UI field names and internal row keys.
+ * The pt-BR labels: form field names and internal row keys.
  */
 export const LABELS = COLUMNS.map((c) => c.label);
 /**
@@ -211,7 +212,7 @@ export function parseBool(raw: string): boolean {
 
   if (['', 'nao', 'n', 'false', '0', 'no'].includes(v)) return false;
 
-  throw new Error(`"${raw}" não é Sim/Não`);
+  throw new RowError('notBoolean', raw);
 }
 
 /**
@@ -224,12 +225,12 @@ export function parseDate(raw: string): string {
     ? [m[3]!, m[2]!, m[1]!]
     : (/^(\d{4})-(\d{2})-(\d{2})/.exec(v)?.slice(1) ?? []);
 
-  if (!y || !mo || !d) throw new Error(`data inválida "${raw}" (use dd/mm/aaaa)`);
+  if (!y || !mo || !d) throw new RowError('invalidDate', raw);
 
   const iso = `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
 
   if (Number.isNaN(Date.parse(iso)) || new Date(iso).toISOString().slice(0, 10) !== iso)
-    throw new Error(`data inexistente "${raw}"`);
+    throw new RowError('nonexistentDate', raw);
 
   return iso;
 }
@@ -252,7 +253,7 @@ export function parseNumber(raw: string): number {
       ? Number(v.replace(/\./g, ''))
       : Number(v);
 
-  if (!Number.isFinite(n)) throw new Error(`número inválido "${raw}"`);
+  if (!Number.isFinite(n)) throw new RowError('invalidNumber', raw);
 
   return n;
 }
@@ -288,7 +289,14 @@ const ORIGIN_BY_TEXT = new Map<string, LeadOrigin>(
 );
 
 export interface ParsedRow {
+  /**
+   * Pt-BR text of each error, for the import report.
+   */
   errors: string[];
+  /**
+   * The same errors by code, for the interface to translate.
+   */
+  issues: RowIssue[];
   nicheName?: string;
   place?: string;
   sheetScore?: null | number;
@@ -304,7 +312,7 @@ export interface ParsedRow {
  * one becomes null/false.
  */
 export function parseLeadRow(row: Record<string, string>): ParsedRow {
-  const out: ParsedRow = { values: {}, errors: [] };
+  const out: ParsedRow = { values: {}, errors: [], issues: [] };
   for (const col of COLUMNS) {
     if (!(col.label in row)) continue;
 
@@ -338,7 +346,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
               v.id as string,
             )
           )
-            throw new Error(`ID "${raw}" não é UUID`);
+            throw new RowError('notUuid', raw);
 
           break;
         case 'int':
@@ -359,7 +367,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
 
           const o = ORIGIN_BY_TEXT.get(normalizeName(raw));
 
-          if (!o) throw new Error(`origem desconhecida "${raw}"`);
+          if (!o) throw new RowError('unknownOrigin', raw);
 
           v[col.key] = o;
           break;
@@ -370,7 +378,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
         case 'rating': {
           const n = raw ? parseNumber(raw) : null;
 
-          if (n !== null && (n < 0 || n > 5)) throw new Error(`nota fora de 0–5: "${raw}"`);
+          if (n !== null && (n < 0 || n > 5)) throw new RowError('ratingOutOfRange', raw);
 
           v[col.key] = n === null ? null : n.toFixed(1);
           break;
@@ -381,7 +389,7 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
         case 'site': {
           const s = SITE_BY_LABEL.get(normalizeName(raw));
 
-          if (!s) throw new Error(`situação do site desconhecida "${raw}"`);
+          if (!s) throw new RowError('unknownWebsiteStatus', raw);
 
           v[col.key] = s;
           break;
@@ -405,7 +413,11 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
         }
       }
     } catch (e) {
+      const issue = issueOf(e);
+
       out.errors.push(`${col.label}: ${(e as Error).message}`);
+
+      if (issue) out.issues.push({ ...issue, field: col.key });
     }
   }
   const original = out.values.__originalStatus as string | undefined;

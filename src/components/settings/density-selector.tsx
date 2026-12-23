@@ -3,12 +3,13 @@
 import { Rows2, Rows3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { cn } from '@/lib/utils';
 
 type Density = 'comfortable' | 'compact';
 const options = [
-  { value: 'comfortable', label: 'Confortável', Icon: Rows2 },
-  { value: 'compact', label: 'Compacto', Icon: Rows3 },
+  { value: 'comfortable', Icon: Rows2 },
+  { value: 'compact', Icon: Rows3 },
 ] as const;
 
 function saveDensity(d: Density): void {
@@ -26,6 +27,7 @@ function saveDensity(d: Density): void {
  * script applies the default: comfortable on mobile, compact on desktop).
  */
 export function DensitySelector(): React.JSX.Element {
+  const m = useMessages();
   const [density, setDensity] = useState<Density>('comfortable');
 
   useEffect(() => {
@@ -41,10 +43,10 @@ export function DensitySelector(): React.JSX.Element {
   return (
     <div
       role="radiogroup"
-      aria-label="Densidade"
+      aria-label={m.common.density.label}
       className="inline-flex rounded-md border border-border-strong bg-surface-3 p-0.5"
     >
-      {options.map(({ value, label, Icon }) => (
+      {options.map(({ value, Icon }) => (
         <button
           key={value}
           type="button"
@@ -57,7 +59,7 @@ export function DensitySelector(): React.JSX.Element {
           )}
         >
           <Icon className="size-4" aria-hidden />
-          {label}
+          {m.common.density[value]}
         </button>
       ))}
     </div>

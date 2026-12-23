@@ -1,5 +1,7 @@
 import Papa from 'papaparse';
 
+import { RowError } from '@/lib/leads/row-error';
+
 const norm = (v: string): string =>
   v
     .normalize('NFD')
@@ -20,7 +22,7 @@ function pick<T extends Record<string, string>>(
 
   const v = map[norm(raw)];
 
-  if (!v) throw new Error(`Valor inválido em "${label}": "${raw}"`);
+  if (!v) throw new RowError('invalidNicheValue', label, raw);
 
   return v as T[keyof T];
 }
@@ -46,7 +48,7 @@ export function parseNichesCsv(csv: string): NicheCsvRow[] {
   return data.map((row) => {
     const name = row['Nicho']?.trim();
 
-    if (!name) throw new Error('Linha de nicho sem nome');
+    if (!name) throw new RowError('nicheWithoutName');
 
     return {
       name,

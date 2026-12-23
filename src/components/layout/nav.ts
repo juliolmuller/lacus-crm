@@ -9,22 +9,27 @@ import {
   Workflow,
 } from 'lucide-react';
 
+import { type Messages } from '@/lib/i18n/messages';
+
 export interface NavItem {
   href: string;
   Icon: LucideIcon;
-  label: string;
+  /**
+   * Its name is `m.nav.items[key]`.
+   */
+  key: keyof Messages['nav']['items'];
 }
 
-const summaryNav: NavItem = { href: '/', label: 'Resumo', Icon: BarChart3 };
-const funnelNav: NavItem = { href: '/funnel', label: 'Funil', Icon: Columns3 };
-const leadsNav: NavItem = { href: '/leads', label: 'Leads', Icon: Users };
-const calendarNav: NavItem = { href: '/calendar', label: 'Calendário', Icon: CalendarDays };
-const automationNav: NavItem = { href: '/automation', label: 'Automação', Icon: Workflow };
-const moreItem: NavItem = { href: '/more', label: 'Mais', Icon: Menu };
+const summaryNav: NavItem = { href: '/', key: 'overview', Icon: BarChart3 };
+const funnelNav: NavItem = { href: '/funnel', key: 'funnel', Icon: Columns3 };
+const leadsNav: NavItem = { href: '/leads', key: 'leads', Icon: Users };
+const calendarNav: NavItem = { href: '/calendar', key: 'calendar', Icon: CalendarDays };
+const automationNav: NavItem = { href: '/automation', key: 'automation', Icon: Workflow };
+const moreItem: NavItem = { href: '/more', key: 'more', Icon: Menu };
 
 export const settingsNav: NavItem = {
   href: '/settings',
-  label: 'Configurações',
+  key: 'settings',
   Icon: Settings,
 };
 

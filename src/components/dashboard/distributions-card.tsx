@@ -1,4 +1,4 @@
-import { statusLabel } from '@/lib/leads/labels';
+import { getMessages } from '@/lib/i18n/server';
 import { type Distributions } from '@/lib/services/dashboard';
 
 import { type BarDatum, HBarChart } from './charts';
@@ -26,47 +26,58 @@ function Block({
  * Leads by status, niche (top 10), region (top 10) and score band, in the
  * chosen period.
  */
-export function DistributionsCard({ d }: { d: Distributions }): React.JSX.Element {
+export async function DistributionsCard({ d }: { d: Distributions }): Promise<React.JSX.Element> {
+  const m = await getMessages();
   const total = d.score.high + d.score.mid + d.score.low;
   const { green, yellow } = d.score.thresholds;
 
   return (
-    <Panel title="Distribuição dos leads">
+    <Panel title={m.dashboard.distributions.title}>
       {total === 0 ? (
-        <Empty>Nenhum lead entrou neste período com esses filtros.</Empty>
+        <Empty>{m.dashboard.distributions.empty}</Empty>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
-          <Block title="Por status">
+          <Block title={m.dashboard.distributions.byStatus}>
             <HBarChart
-              label="Leads por status"
-              data={bars(d.status.map((s) => ({ name: statusLabel[s.status], count: s.count })))}
+              label={m.dashboard.distributions.leadsByStatus}
+              data={bars(
+                d.status.map((s) => ({ name: m.labels.status[s.status], count: s.count })),
+              )}
             />
           </Block>
-          <Block title="Por faixa de score">
+          <Block title={m.dashboard.distributions.byScore}>
             <HBarChart
-              label="Leads por faixa de score"
+              label={m.dashboard.distributions.leadsByScore}
               nameWidth={128}
               data={bars([
-                { name: `Alto (${green}+)`, count: d.score.high, fill: 'var(--success)' },
                 {
-                  name: `Médio (${yellow}–${green - 1})`,
+                  name: m.dashboard.distributions.high(green),
+                  count: d.score.high,
+                  fill: 'var(--success)',
+                },
+                {
+                  name: m.dashboard.distributions.mid(yellow, green - 1),
                   count: d.score.mid,
                   fill: 'var(--warning)',
                 },
-                { name: `Baixo (<${yellow})`, count: d.score.low, fill: 'var(--danger)' },
+                {
+                  name: m.dashboard.distributions.low(yellow),
+                  count: d.score.low,
+                  fill: 'var(--danger)',
+                },
               ])}
             />
           </Block>
-          <Block title="Por nicho (top 10)">
+          <Block title={m.dashboard.distributions.byNiche}>
             <HBarChart
-              label="Leads por nicho"
+              label={m.dashboard.distributions.leadsByNiche}
               nameWidth={170}
               data={bars(d.niche.map((r) => ({ name: r.label, count: r.count })))}
             />
           </Block>
-          <Block title="Por região (top 10)">
+          <Block title={m.dashboard.distributions.byRegion}>
             <HBarChart
-              label="Leads por região"
+              label={m.dashboard.distributions.leadsByRegion}
               nameWidth={150}
               data={bars(
                 d.region.map((r) => ({

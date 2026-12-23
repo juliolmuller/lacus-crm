@@ -3,7 +3,7 @@
 import { History } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { formatWhen } from '@/lib/format';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { cn } from '@/lib/utils';
 
 /**
@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
  * 44 px by the pseudo-element.
  */
 export function BackdatedBadge({ recordedAt }: { recordedAt: Date | string }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
   const tipId = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -85,7 +87,7 @@ export function BackdatedBadge({ recordedAt }: { recordedAt: Date | string }): R
         }}
       >
         <History className="size-3" aria-hidden />
-        Data retroativa
+        {m.common.backdated}
       </button>
       <span
         role="tooltip"
@@ -97,7 +99,7 @@ export function BackdatedBadge({ recordedAt }: { recordedAt: Date | string }): R
           !open && 'sr-only',
         )}
       >
-        Registrado em {formatWhen(new Date(recordedAt))}
+        {m.common.recordedAt(format.dateTime(new Date(recordedAt)))}
       </span>
     </span>
   );
