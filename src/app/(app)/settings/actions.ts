@@ -1,5 +1,6 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { z, ZodError } from 'zod';
 
 import { fail, type Failure, invalid, type Overrides, type Result } from '@/lib/action-result';
@@ -8,6 +9,7 @@ import { SCOPES } from '@/lib/auth/mcp-resources';
 import { getDb } from '@/lib/db';
 import { syncContext } from '@/lib/google/context';
 import { revokeGoogleToken } from '@/lib/google/oauth';
+import { LOCALE_COOKIE, LOCALE_MAX_AGE, LOCALES } from '@/lib/i18n/config';
 import { getMessages } from '@/lib/i18n/server';
 import { disconnectGoogle, resyncAll } from '@/lib/services/calendar-sync';
 import { revokeConnector } from '@/lib/services/connectors';
@@ -291,4 +293,26 @@ export async function recomputeScoresAction(): Promise<Result<{ changed: number 
   } catch (e) {
     return fail(e);
   }
+}
+
+/**
+ * Language of the interface. Not `httpOnly`: the offline page and the script in
+ * the document head read it without a server.
+ */
+export async function setLocaleAction(input: unknown): Promise<Result> {
+  await requireOwner();
+
+  const p = z.enum(LOCALES).safeParse(input);
+
+  if (!p.success) return invalid(p.error);
+
+  (await cookies()).set(LOCALE_COOKIE, p.data, {
+    path: '/',
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: false,
+    maxAge: LOCALE_MAX_AGE,
+  });
+
+  return { ok: true };
 }

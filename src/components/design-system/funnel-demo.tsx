@@ -5,6 +5,7 @@ import { SortableContext } from '@dnd-kit/sortable';
 
 import { DealCard } from '@/components/funnel/deal-card';
 import { DealTimeline } from '@/components/funnel/timeline';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { type BoardCard } from '@/lib/services/deals';
 
 const card = (
@@ -56,21 +57,20 @@ const stages = [
 
 /**
  * Funnel column and timeline with fictional data (nothing here touches the
- * banco).
+ * database).
  */
 export function FunnelDemo(): React.JSX.Element {
+  const t = useMessages().designSystem.funnel;
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="flex flex-col gap-2">
-        <p className="text-label text-text-muted">
-          Coluna com cartões (arrastar, setas ou o botão de mover, que abre o menu de etapas; o
-          último cartão mostra o estado adiada)
-        </p>
+        <p className="text-label text-text-muted">{t.column}</p>
         <DndContext id="ds-funil">
           <SortableContext items={cards.map((c) => c.id)}>
             <ul
               className="flex flex-col gap-2 rounded-lg border border-border bg-surface-1 p-2"
-              aria-label="Exemplo de coluna"
+              aria-label={t.sample}
             >
               {cards.map((c) => (
                 <DealCard
@@ -89,7 +89,7 @@ export function FunnelDemo(): React.JSX.Element {
         </DndContext>
       </div>
       <div className="flex flex-col gap-2">
-        <p className="text-label text-text-muted">Linha do tempo unificada</p>
+        <p className="text-label text-text-muted">{t.timeline}</p>
         <DealTimeline
           items={[
             {

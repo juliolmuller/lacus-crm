@@ -1,7 +1,14 @@
 import { isValidElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 
 import { catalogs } from '@/lib/i18n/messages';
+
+vi.mock('server-only', () => ({}));
+
+const { about } = await import('@/lib/i18n/content/about');
+const { privacy } = await import('@/lib/i18n/content/privacy');
+const { terms } = await import('@/lib/i18n/content/terms');
 
 type Fn = (...args: unknown[]) => unknown;
 type Node = { [k: string]: Node } | Fn | string;
@@ -64,5 +71,28 @@ describe('catalogs', () => {
     for (const [k, v] of en)
       if (typeof v === 'string')
         expect(v.replaceAll(allowed, ''), k).not.toMatch(/[ãõçáéíóúâêôà]/i);
+  });
+});
+
+describe('long public pages', () => {
+  const facts = { email: 'contato@example.com', responsible: 'Fulano', updatedAt: 'HOJE' };
+  const tags = (html: string): string[] => html.match(/<\/?[a-z][a-z0-9]*/g) ?? [];
+
+  it.each([
+    ['about', about],
+    ['privacy', privacy],
+    ['terms', terms],
+  ])('%s has the same structure and links in both languages', (_name, page) => {
+    const pt = renderToStaticMarkup(page['pt-BR'].body(facts));
+    const en = renderToStaticMarkup(page.en.body(facts));
+    const count = (html: string, tag: string): number => tags(html).filter((t) => t === tag).length;
+    const links = (html: string): string[] => (html.match(/href="[^"]*"/g) ?? []).sort();
+
+    for (const tag of ['<h1', '<h2', '<p', '<ul', '<li'])
+      expect(count(en, tag), tag).toBe(count(pt, tag));
+    expect(links(en)).toEqual(links(pt));
+    expect(en.includes('HOJE')).toBe(pt.includes('HOJE'));
+    expect(page.en.title).not.toBe(page['pt-BR'].title);
+    expect(page.en.description).not.toBe(page['pt-BR'].description);
   });
 });

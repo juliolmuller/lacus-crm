@@ -9,6 +9,7 @@ import {
   resyncGoogleAction,
   saveCalendarDefaultsAction,
 } from '@/app/(app)/settings/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -25,56 +26,40 @@ interface Props {
   status: 'active' | 'needs_reauth' | 'revoked' | null;
 }
 
-const flashText: Record<string, [boolean, string]> = {
-  connected: [true, 'Google Calendar conectado.'],
-  denied: [false, 'Você cancelou a autorização no Google.'],
-  invalid: [false, 'A conexão expirou ou foi inválida. Tente de novo.'],
-  scope: [false, 'Faltou a permissão de calendário. Marque a opção ao autorizar.'],
-  error: [false, 'Não foi possível concluir a conexão. Tente de novo.'],
-  preview: [false, 'Disponível apenas em produção.'],
-  not_configured: [false, 'Credenciais do Google ainda não configuradas (veja docs/GOOGLE.md).'],
-};
-
 export function GoogleSettings(p: Props): React.JSX.Element {
+  const t = useMessages().settings.google;
   const router = useRouter();
   const [pending, start] = useTransition();
   const connected = p.status === 'active' || p.status === 'needs_reauth';
-  const f = p.flash ? flashText[p.flash] : null;
+  const flash = p.flash && Object.hasOwn(t.flash, p.flash) ? t.flash[p.flash] : null;
 
   return (
     <div className="flex flex-col gap-4">
-      {f && (
+      {flash && (
         <p
           role="status"
-          className={f[0] ? 'text-body text-success-text' : 'text-body text-danger-text'}
+          className={
+            p.flash === 'connected' ? 'text-body text-success-text' : 'text-body text-danger-text'
+          }
         >
-          {f[1]}
+          {flash}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 text-body">
-        Status:
+        {t.status}
         {p.status === 'active' && (
-          <Badge tone="success">Conectado{p.email ? ` (${p.email})` : ''}</Badge>
+          <Badge tone="success">{p.email ? t.connectedAs(p.email) : t.connected}</Badge>
         )}
-        {p.status === 'needs_reauth' && <Badge tone="danger">Precisa reconectar</Badge>}
-        {!connected && <Badge>Desconectado</Badge>}
-        {connected && (
-          <span className="text-text-muted">
-            Calendário: Lacus CRM – Follow-ups · {p.pending} pendente(s) · {p.errors} com erro
-          </span>
-        )}
+        {p.status === 'needs_reauth' && <Badge tone="danger">{t.needsReauth}</Badge>}
+        {!connected && <Badge>{t.disconnected}</Badge>}
+        {connected && <span className="text-text-muted">{t.summary(p.pending, p.errors)}</span>}
       </div>
-      {p.lastError && <p className="text-label text-danger-text">{p.lastError}</p>}
+      {p.lastError && <p className="text-label text-danger-text">{t.lastError(p.lastError)}</p>}
 
       {!p.available ? (
-        <p className="text-body text-text-muted">
-          Disponível apenas em produção (a conexão com o Google usa endereços de retorno fixos).
-        </p>
+        <p className="text-body text-text-muted">{t.productionOnly}</p>
       ) : !p.configured ? (
-        <p className="text-body text-text-muted">
-          As credenciais do Google ainda não estão configuradas. O passo a passo está em{' '}
-          <code>docs/GOOGLE.md</code>.
-        </p>
+        <p className="text-body text-text-muted">{t.notConfigured(<code>docs/GOOGLE.md</code>)}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {/* route that redirects to Google: must be full navigation, not <Link> */}
@@ -85,7 +70,7 @@ export function GoogleSettings(p: Props): React.JSX.Element {
               size: 'sm',
             })}
           >
-            {connected ? 'Reconectar' : 'Conectar Google Calendar'}
+            {connected ? t.reconnect : t.connect}
           </a>
           {p.status === 'active' && (
             <Button
@@ -102,14 +87,12 @@ export function GoogleSettings(p: Props): React.JSX.Element {
                     return;
                   }
 
-                  toast.success(
-                    `Re-sincronizado: ${r.synced} atualizado(s), ${r.deleted} removido(s), ${r.errors} erro(s).`,
-                  );
+                  toast.success(t.resynced(r.synced, r.deleted, r.errors));
                   router.refresh();
                 })
               }
             >
-              Re-sincronizar tudo
+              {t.resync}
             </Button>
           )}
           {connected && (
@@ -119,12 +102,7 @@ export function GoogleSettings(p: Props): React.JSX.Element {
               className="text-danger-text"
               loading={pending}
               onClick={() => {
-                if (
-                  !window.confirm(
-                    'Desconectar o Google Calendar? Os eventos já criados continuam no seu calendário.',
-                  )
-                )
-                  return;
+                if (!window.confirm(t.confirmDisconnect)) return;
 
                 start(async () => {
                   const r = await disconnectGoogleAction();
@@ -135,12 +113,12 @@ export function GoogleSettings(p: Props): React.JSX.Element {
                     return;
                   }
 
-                  toast.success('Desconectado');
+                  toast.success(t.disconnectedToast);
                   router.refresh();
                 });
               }}
             >
-              Desconectar
+              {t.disconnect}
             </Button>
           )}
         </div>
@@ -157,8 +135,7 @@ export function GoogleSettings(p: Props): React.JSX.Element {
             .filter(Boolean)
             .map(Number);
 
-          if (mins.some((m) => !Number.isInteger(m) || m < 0))
-            toast.error('Use minutos inteiros separados por vírgula');
+          if (mins.some((m) => !Number.isInteger(m) || m < 0)) toast.error(t.minutesInvalid);
 
           return;
 
@@ -171,20 +148,20 @@ export function GoogleSettings(p: Props): React.JSX.Element {
               return;
             }
 
-            toast.success('Lembretes padrão salvos');
+            toast.success(t.minutesSaved);
             router.refresh();
           });
         }}
       >
         <Field
-          label="Avisos do Calendar (minutos antes)"
+          label={t.minutes}
           name="minutes"
           defaultValue={p.popupMinutes.join(', ')}
-          help="Ex.: 10, 0 avisa 10 minutos antes e na hora. Vale para eventos novos ou atualizados."
+          help={t.minutesHelp}
         />
         <div>
           <Button type="submit" size="sm" variant="secondary" loading={pending}>
-            Salvar avisos
+            {t.saveMinutes}
           </Button>
         </div>
       </form>

@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { deleteTemplateAction, saveTemplateAction } from '@/app/(app)/settings/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -30,7 +31,7 @@ export interface PreviewLead {
 const blank: TemplateInput = { key: '', name: '', channel: 'whatsapp', body: '', active: true };
 
 /**
- * Preview with a chosen lead: missing variables stay visible and block envio.
+ * Preview with a chosen lead: missing variables stay visible and block sending.
  */
 function Preview({
   body,
@@ -41,12 +42,13 @@ function Preview({
   leads: PreviewLead[];
   profile: { name?: string; portfolioUrl?: string };
 }): React.JSX.Element {
+  const t = useMessages().settings.templates;
   const [leadId, setLeadId] = useState(leads[0]?.id ?? '');
   const lead = leads.find((l) => l.id === leadId);
 
-  if (!lead) return <p className="text-label text-text-muted">Sem leads para a prévia.</p>;
+  if (!lead) return <p className="text-label text-text-muted">{t.noLeads}</p>;
 
-  const m = renderTemplate(
+  const rendered = renderTemplate(
     body,
     templateValues(
       lead,
@@ -58,11 +60,7 @@ function Preview({
 
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-surface-1 p-3">
-      <SelectField
-        label="Prévia com o lead"
-        value={leadId}
-        onChange={(e) => setLeadId(e.target.value)}
-      >
+      <SelectField label={t.preview} value={leadId} onChange={(e) => setLeadId(e.target.value)}>
         {leads.map((l) => (
           <option key={l.id} value={l.id}>
             {l.name}
@@ -73,12 +71,11 @@ function Preview({
         className="whitespace-pre-line rounded-md bg-surface-3 p-3 text-body"
         data-testid="template-preview"
       >
-        {m.text || 'Escreva a mensagem para ver a prévia.'}
+        {rendered.text || t.emptyPreview}
       </p>
-      {m.blocked && (
+      {rendered.blocked && (
         <p role="status" className="text-label text-warning-text">
-          Faltam dados: {m.missing.join(', ')}. Com isso, “Abrir WhatsApp” fica bloqueado para este
-          lead.
+          {t.missing(rendered.missing.join(', '))}
         </p>
       )}
     </div>
@@ -94,12 +91,14 @@ export function TemplateSettings({
   profile: { name?: string; portfolioUrl?: string };
   templates: TemplateRowView[];
 }): React.JSX.Element {
+  const m = useMessages();
+  const t = m.settings.templates;
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [editing, setEditing] = useState<{ id: null | number; t: TemplateInput } | null>(null);
-  const t = editing?.t;
+  const [editing, setEditing] = useState<{ id: null | number; tpl: TemplateInput } | null>(null);
+  const tpl = editing?.tpl;
   const set = (patch: Partial<TemplateInput>): void =>
-    setEditing((e) => e && { ...e, t: { ...e.t, ...patch } });
+    setEditing((e) => e && { ...e, tpl: { ...e.tpl, ...patch } });
   const done = (ok: string): void => {
     toast.success(ok);
     setEditing(null);
@@ -109,11 +108,11 @@ export function TemplateSettings({
     const el = document.getElementById('template-body') as HTMLTextAreaElement | null;
     const text = `{{${v}}}`;
 
-    if (!el || !t) return;
+    if (!el || !tpl) return;
 
     const [a, b] = [el.selectionStart, el.selectionEnd];
 
-    set({ body: t.body.slice(0, a) + text + t.body.slice(b) });
+    set({ body: tpl.body.slice(0, a) + text + tpl.body.slice(b) });
     requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(a + text.length, a + text.length);
@@ -132,7 +131,7 @@ export function TemplateSettings({
               <p className="flex flex-wrap items-center gap-2 text-body font-medium">
                 {x.name}
                 <Badge tone={x.active ? 'success' : 'neutral'}>
-                  {x.active ? 'Ativo' : 'Desativado'}
+                  {x.active ? t.active : t.inactive}
                 </Badge>
               </p>
               <p className="line-clamp-2 text-label text-text-muted">{x.body}</p>
@@ -140,9 +139,9 @@ export function TemplateSettings({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setEditing({ id: x.id, t: { ...x } })}
+              onClick={() => setEditing({ id: x.id, tpl: { ...x } })}
             >
-              Editar
+              {t.edit}
             </Button>
           </li>
         ))}
@@ -151,25 +150,25 @@ export function TemplateSettings({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => setEditing({ id: null, t: { ...blank } })}
+          onClick={() => setEditing({ id: null, tpl: { ...blank } })}
         >
           <Plus className="size-4" aria-hidden />
-          Novo modelo
+          {t.newTemplate}
         </Button>
       </div>
 
       <Dialog
         open={!!editing}
         onClose={() => setEditing(null)}
-        title={editing?.id ? 'Editar modelo' : 'Novo modelo'}
+        title={editing?.id ? t.editTemplate : t.newTemplate}
       >
-        {t && (
+        {tpl && (
           <form
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               start(async () => {
-                const res = await saveTemplateAction(editing!.id, t);
+                const res = await saveTemplateAction(editing!.id, tpl);
 
                 if (!res.ok) {
                   toast.error(res.error);
@@ -177,45 +176,45 @@ export function TemplateSettings({
                   return;
                 }
 
-                done('Modelo salvo');
+                done(t.saved);
               });
             }}
           >
             <Field
-              label="Nome"
-              value={t.name}
+              label={t.name}
+              value={tpl.name}
               onChange={(e) => set({ name: e.target.value })}
               required
             />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field
-                label="Chave"
-                value={t.key}
+                label={t.key}
+                value={tpl.key}
                 onChange={(e) => set({ key: e.target.value })}
                 readOnly={!!editing?.id}
                 required
-                help="Usada pelas regras de follow-up (ex.: followup_1)."
+                help={t.keyHelp}
               />
               <SelectField
-                label="Canal"
-                value={t.channel}
+                label={t.channel}
+                value={tpl.channel}
                 onChange={(e) => set({ channel: e.target.value as TemplateInput['channel'] })}
               >
-                <option value="whatsapp">WhatsApp</option>
-                <option value="email">E-mail</option>
-                <option value="instagram">Instagram</option>
+                <option value="whatsapp">{t.channels.whatsapp}</option>
+                <option value="email">{t.channels.email}</option>
+                <option value="instagram">{t.channels.instagram}</option>
               </SelectField>
             </div>
             <div className="flex flex-col gap-1.5">
               <TextareaField
                 id="template-body"
-                label="Mensagem"
-                value={t.body}
+                label={t.message}
+                value={tpl.body}
                 onChange={(e) => set({ body: e.target.value })}
                 required
                 rows={6}
               />
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Inserir variável">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.insertVariable}>
                 {templateVars.map((v) => (
                   <button
                     key={v}
@@ -231,12 +230,12 @@ export function TemplateSettings({
             <label className="flex items-center gap-2 text-body">
               <input
                 type="checkbox"
-                checked={t.active}
+                checked={tpl.active}
                 onChange={(e) => set({ active: e.target.checked })}
               />
-              Ativo
+              {t.active}
             </label>
-            <Preview body={t.body} leads={leads} profile={profile} />
+            <Preview body={tpl.body} leads={leads} profile={profile} />
             <div className="flex justify-between gap-2">
               {editing?.id ? (
                 <Button
@@ -244,7 +243,7 @@ export function TemplateSettings({
                   variant="ghost"
                   className="text-danger-text"
                   onClick={() => {
-                    if (!window.confirm('Excluir este modelo?')) return;
+                    if (!window.confirm(t.confirmDelete)) return;
 
                     start(async () => {
                       const res = await deleteTemplateAction(editing.id!);
@@ -255,21 +254,21 @@ export function TemplateSettings({
                         return;
                       }
 
-                      done('Modelo excluído');
+                      done(t.deleted);
                     });
                   }}
                 >
-                  Excluir
+                  {t.delete}
                 </Button>
               ) : (
                 <span />
               )}
               <div className="flex gap-2">
                 <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                  Cancelar
+                  {m.common.cancel}
                 </Button>
                 <Button type="submit" loading={pending}>
-                  Salvar
+                  {m.common.save}
                 </Button>
               </div>
             </div>

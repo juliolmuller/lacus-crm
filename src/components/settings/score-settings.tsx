@@ -9,25 +9,28 @@ import {
   recomputeScoresAction,
   saveScoreAction,
 } from '@/app/(app)/settings/actions';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { ticketLabel } from '@/lib/leads/labels';
 import { type ScoreSettings } from '@/lib/score';
 
 const WEIGHTS = [
-  ['website', 'Site (ausente, só rede social ou ruim)'],
-  ['reputation', 'Reputação (nota e avaliações mínimas)'],
-  ['marketing', 'Marketing (anúncios ou Instagram ativo)'],
-  ['ticket', 'Ticket do nicho'],
-  ['directContact', 'Contato direto (WhatsApp)'],
-  ['competition', 'Concorrência local forte'],
+  'website',
+  'reputation',
+  'marketing',
+  'ticket',
+  'directContact',
+  'competition',
 ] as const;
 
 /**
  * Score weights and thresholds (SPEC 4.6): live preview of who changes band,
- * Salvar e Recalcular.
+ * save and recalculate.
  */
 export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): React.JSX.Element {
+  const m = useMessages();
+  const t = m.settings.score;
+  const format = useFormat();
   const router = useRouter();
   const [s, setS] = useState(initial);
   const [preview, setPreview] = useState<{ changed: number; total: number } | null>(null);
@@ -60,11 +63,11 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <legend className="mb-2 text-label text-text">Pesos (pontos)</legend>
-        {WEIGHTS.map(([k, label]) => (
+        <legend className="mb-2 text-label text-text">{t.weights}</legend>
+        {WEIGHTS.map((k) => (
           <Field
             key={k}
-            label={label}
+            label={t.weight[k]}
             type="number"
             min={0}
             step="any"
@@ -73,13 +76,11 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
           />
         ))}
       </fieldset>
-      <p className="text-label text-text-muted">
-        Soma dos pesos: {total} (o score é limitado a 100).
-      </p>
+      <p className="text-label text-text-muted">{t.total(format.number(total))}</p>
       <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <legend className="mb-2 text-label text-text">Faixas e reputação</legend>
+        <legend className="mb-2 text-label text-text">{t.bands}</legend>
         <Field
-          label="Verde a partir de"
+          label={t.green}
           type="number"
           min={0}
           max={100}
@@ -87,7 +88,7 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
           onChange={(e) => setT('green', e.target.value)}
         />
         <Field
-          label="Amarelo a partir de"
+          label={t.yellow}
           type="number"
           min={0}
           max={100}
@@ -95,7 +96,7 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
           onChange={(e) => setT('yellow', e.target.value)}
         />
         <Field
-          label="Nota mínima"
+          label={t.minRating}
           type="number"
           min={0}
           max={5}
@@ -104,7 +105,7 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
           onChange={(e) => setT('minRating', e.target.value)}
         />
         <Field
-          label="Avaliações mínimas"
+          label={t.minReviews}
           type="number"
           min={0}
           value={s.thresholds.minReviews}
@@ -112,13 +113,11 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
         />
       </fieldset>
       <fieldset className="grid gap-3 sm:grid-cols-3">
-        <legend className="mb-2 text-label text-text">
-          Pontos por ticket do nicho (escala do peso)
-        </legend>
+        <legend className="mb-2 text-label text-text">{t.ticketPoints}</legend>
         {(['high', 'medium', 'low'] as const).map((k) => (
           <Field
             key={k}
-            label={`Ticket ${ticketLabel[k].toLowerCase()}`}
+            label={t.ticket[k]}
             type="number"
             min={0}
             step="any"
@@ -128,9 +127,7 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
         ))}
       </fieldset>
       <p role="status" data-testid="score-preview" className="text-body">
-        {preview
-          ? `${preview.changed} de ${preview.total} leads mudam de faixa com estes valores.`
-          : 'Calculando prévia…'}
+        {preview ? t.preview(preview.changed, preview.total) : t.calculating}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button
@@ -146,12 +143,12 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
                 return;
               }
 
-              toast.success('Pesos salvos. Clique em Recalcular para aplicar aos leads.');
+              toast.success(t.saved);
               router.refresh();
             })
           }
         >
-          Salvar
+          {m.common.save}
         </Button>
         <Button
           loading={pending}
@@ -165,12 +162,12 @@ export function ScoreSettingsForm({ initial }: { initial: ScoreSettings }): Reac
                 return;
               }
 
-              toast.success(`${r.changed} lead(s) recalculado(s)`);
+              toast.success(t.recalculated(r.changed));
               router.refresh();
             })
           }
         >
-          Recalcular
+          {t.recalculate}
         </Button>
       </div>
     </div>

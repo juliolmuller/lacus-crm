@@ -22,6 +22,10 @@ export interface Format {
    */
   day: (ymd: string) => string;
   /**
+   * Calendar day "YYYY-MM-DD" in words: "19 de novembro de 2026".
+   */
+  dayLong: (ymd: string) => string;
+  /**
    * Calendar day "YYYY-MM-DD" as "19/11".
    */
   dayMonth: (ymd: string) => string;
@@ -87,6 +91,7 @@ function buildFormat(locale: Locale): Format {
   const time = dates(locale === 'pt-BR' ? { ...timeOpts, hour: '2-digit' } : timeOpts);
   const dayMonthAt = dates(dayMonthOpts);
   const day = dates({ ...dayOpts, timeZone: 'UTC' });
+  const dayLong = dates({ dateStyle: 'long', timeZone: 'UTC' });
   const dayMonth = dates({ ...dayMonthOpts, timeZone: 'UTC' });
   const weekday = dates({ ...dayOpts, weekday: 'short', timeZone: 'UTC' });
   const currency = new Intl.NumberFormat(intl, { style: 'currency', currency: 'BRL' });
@@ -99,6 +104,7 @@ function buildFormat(locale: Locale): Format {
     dateTimeShort: (d) => `${dayMonthAt(d)} ${time(d)}`,
     day: (ymd) => day(utcNoon(ymd)),
     dayMonth: (ymd) => dayMonth(utcNoon(ymd)),
+    dayLong: (ymd) => dayLong(utcNoon(ymd)),
     weekday: (ymd) => weekday(utcNoon(ymd)),
     resumeDate: (ymd, today) =>
       (ymd.slice(0, 4) === today.slice(0, 4) ? dayMonth : day)(utcNoon(ymd)),

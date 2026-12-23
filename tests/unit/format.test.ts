@@ -80,6 +80,15 @@ describe('numbers', () => {
   });
 });
 
+describe('calendar days in words', () => {
+  it('writes the weekday and the long date in the language of the UI', () => {
+    expect(pt.weekday('2026-11-19')).toBe('qui., 19/11/2026');
+    expect(en.weekday('2026-11-19')).toBe('Thu, 11/19/2026');
+    expect(pt.dayLong('2026-11-21')).toBe('21 de novembro de 2026');
+    expect(en.dayLong('2026-11-21')).toBe('November 21, 2026');
+  });
+});
+
 describe('relative', () => {
   const now = new Date('2026-12-19T12:00:00Z');
   const at = (minutes: number): Date => new Date(now.getTime() + minutes * 60_000);

@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth/client';
 
 export function ConsentForm({ scope }: { scope: string }): React.JSX.Element {
+  const m = useMessages();
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const [error, setError] = useState<null | string>(null);
 
@@ -19,7 +21,7 @@ export function ConsentForm({ scope }: { scope: string }): React.JSX.Element {
 
     if (error || !data?.url) {
       setBusy(null);
-      setError('Não foi possível concluir. Volte ao aplicativo e tente de novo.');
+      setError(m.consent.failed);
 
       return;
     }
@@ -41,7 +43,7 @@ export function ConsentForm({ scope }: { scope: string }): React.JSX.Element {
           disabled={!!busy}
           onClick={() => answer(true)}
         >
-          Permitir
+          {m.consent.allow}
         </Button>
         <Button
           variant="secondary"
@@ -50,7 +52,7 @@ export function ConsentForm({ scope }: { scope: string }): React.JSX.Element {
           disabled={!!busy}
           onClick={() => answer(false)}
         >
-          Negar
+          {m.consent.deny}
         </Button>
       </div>
     </div>

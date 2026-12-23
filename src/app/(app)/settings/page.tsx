@@ -18,6 +18,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { getDb, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { googleAvailable, googleConfigured } from '@/lib/google/oauth';
+import { getMessages } from '@/lib/i18n/server';
 import { syncOverview } from '@/lib/services/calendar-sync';
 import { listConnectors } from '@/lib/services/connectors';
 import { getSetting, listRules, listTemplates } from '@/lib/services/followup-settings';
@@ -27,7 +28,11 @@ import { listSuppression } from '@/lib/services/suppression';
 import { listTokens } from '@/lib/services/tokens';
 import { cadence, cancelOn } from '@/lib/validation/followups';
 
-export const metadata: Metadata = { title: 'Configurações' };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+
+  return { title: m.settings.title };
+}
 
 const { leads, niches, regions } = schema;
 
@@ -43,6 +48,7 @@ export default async function Page({
   searchParams: Promise<{ google?: string }>;
 }): Promise<React.JSX.Element> {
   const { google } = await searchParams;
+  const t = (await getMessages()).settings;
   const db = getDb();
   const [
     rows,
@@ -115,24 +121,17 @@ export default async function Page({
 
   return (
     <section className="flex max-w-4xl flex-col gap-8">
-      <h1 className="text-page">Configurações</h1>
+      <h1 className="text-page">{t.title}</h1>
 
       <div className="flex flex-col gap-3">
-        <H id="score">Score</H>
-        <p className={lede}>
-          Pesos e limiares do score dos leads. A prévia mostra quantos leads mudam de faixa; os
-          valores só chegam aos leads ao clicar em Recalcular.
-        </p>
+        <H id="score">{t.score.title}</H>
+        <p className={lede}>{t.score.intro}</p>
         <ScoreSettingsForm initial={scoreSettings} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="funil">Funil</H>
-        <p className={lede}>
-          Etapas do quadro, na ordem de exibição. Entrar numa etapa define o status do lead, mas só
-          para frente; entrar em “A diagnosticar” não altera o status, a não ser ao reabrir uma
-          negociação encerrada. Ganho e Perdido ficam sempre disponíveis.
-        </p>
+        <H id="funil">{t.funnel.title}</H>
+        <p className={lede}>{t.funnel.intro}</p>
         <StageSettings
           stages={rows.map(({ stage: s, open }) => ({
             id: s.id,
@@ -149,23 +148,14 @@ export default async function Page({
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="automacao">Automação de status</H>
-        <p className={lede}>
-          Escolha o que acontece com a etapa e o status do lead quando você registra interações ou
-          move negociações no app. MCP e REST não seguem esta configuração: só movem a etapa ou
-          mudam o status quando a chamada pede. Ao registrar uma interação, Perguntar abre uma
-          confirmação; ao mover uma negociação entre etapas abertas, Perguntar abre uma confirmação
-          antes de mudar o status do lead.
-        </p>
+        <H id="automacao">{t.automation.title}</H>
+        <p className={lede}>{t.automation.intro}</p>
         <StatusAutomationSettings initial={automation} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="followups">Follow-ups</H>
-        <p className={lede}>
-          Regras criam lembretes nos dias úteis (sem fins de semana, feriados nacionais e de
-          Curitiba). Elas nunca enviam mensagens.
-        </p>
+        <H id="followups">{t.followups.title}</H>
+        <p className={lede}>{t.followups.intro}</p>
         <FollowupSettings
           rules={validRules}
           stages={stages}
@@ -176,11 +166,8 @@ export default async function Page({
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="modelos">Modelos de mensagem</H>
-        <p className={lede}>
-          Use as variáveis para personalizar. Se faltar algum dado do lead, o botão do WhatsApp fica
-          bloqueado até completar.
-        </p>
+        <H id="modelos">{t.templates.title}</H>
+        <p className={lede}>{t.templates.intro}</p>
         <TemplateSettings
           templates={templates.map((t) => ({
             id: t.id,
@@ -196,11 +183,8 @@ export default async function Page({
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="google">Google Calendar</H>
-        <p className={lede}>
-          Cada lembrete aberto vira um evento no calendário “Lacus CRM – Follow-ups”. Concluir ou
-          cancelar apaga o evento.
-        </p>
+        <H id="google">{t.google.title}</H>
+        <p className={lede}>{t.google.intro}</p>
         <GoogleSettings
           configured={googleConfigured()}
           available={googleAvailable()}
@@ -215,17 +199,14 @@ export default async function Page({
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="perfil">Perfil</H>
-        <p className={lede}>Nome, assinatura e portfólio usados nas variáveis dos modelos.</p>
+        <H id="perfil">{t.profile.title}</H>
+        <p className={lede}>{t.profile.intro}</p>
         <ProfileSettings profile={profile} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="tokens">Tokens de API e conectores</H>
-        <p className={lede}>
-          Tokens pessoais (PAT) para o Claude Code, scripts e a rotina. O texto completo aparece uma
-          única vez; no banco fica só o hash.
-        </p>
+        <H id="tokens">{t.tokens.title}</H>
+        <p className={lede}>{t.tokens.intro}</p>
         <TokenSettings
           tokens={tokens.map((t) => ({
             ...t,
@@ -236,32 +217,28 @@ export default async function Page({
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="dados">Dados</H>
+        <H id="dados">{t.data.title}</H>
         <DataSettings suppression={suppression} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="aparencia">Aparência</H>
-        <p className={lede}>
-          Tema e densidade das tabelas. O padrão é confortável no celular e compacto no desktop.
-        </p>
+        <H id="aparencia">{t.appearance.title}</H>
+        <p className={lede}>{t.appearance.intro}</p>
         <AppearanceSettings />
         <div className="flex flex-col items-start gap-2">
-          <p className={lede}>
-            Guia de design: cores, tipografia, componentes e estados, nos dois temas.
-          </p>
+          <p className={lede}>{t.appearance.designSystem}</p>
           <Link
             href="/design-system"
             className={buttonVariants({ variant: 'secondary', size: 'lg' })}
           >
             <Palette className="size-5" aria-hidden />
-            Abrir o Design System
+            {t.appearance.openDesignSystem}
           </Link>
         </div>
       </div>
 
       <div className="flex flex-col gap-3">
-        <H id="sobre">Sobre</H>
+        <H id="sobre">{t.about.title}</H>
         <Copyright />
       </div>
     </section>

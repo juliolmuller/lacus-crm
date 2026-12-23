@@ -7,6 +7,14 @@ export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = 'pt-BR';
 
+/**
+ * Each language by its own name, whatever the current one.
+ */
+export const LOCALE_NAMES: Record<Locale, string> = {
+  'pt-BR': 'Português (Brasil)',
+  'en': 'English',
+};
+
 export const LOCALE_COOKIE = 'lacus-locale';
 
 /**

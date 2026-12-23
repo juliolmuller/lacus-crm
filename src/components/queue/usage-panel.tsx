@@ -1,3 +1,4 @@
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { cn } from '@/lib/utils';
 
 interface Day {
@@ -7,18 +8,18 @@ interface Day {
   requests: number;
 }
 
-const dm = (ymd: string): string => `${ymd.slice(8)}/${ymd.slice(5, 7)}`;
-
 /**
  * API usage today × budget and the records of the last 30 days (summed by dia).
  */
-export function UsagePanel({
+export async function UsagePanel({
   today,
   days,
 }: {
   days: Day[];
   today: { budget: number; remaining: number; requestsToday: number };
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const [m, format] = await Promise.all([getMessages(), getFormat()]);
+  const t = m.automation.usage;
   const over = today.requestsToday > today.budget;
   const byDay = new Map<string, { leads: number; requests: number }>();
   for (const d of days) {
@@ -29,19 +30,19 @@ export function UsagePanel({
 
   return (
     <aside
-      aria-label="Uso da API"
+      aria-label={t.title}
       className="flex flex-col gap-4 rounded-lg border border-border bg-surface-1 p-4"
     >
-      <h2 className="text-section">Uso da API</h2>
+      <h2 className="text-section">{t.title}</h2>
       <p className="tabular text-body">
         <span className={cn('text-section', over && 'text-danger-text')}>
           {today.requestsToday}
         </span>{' '}
-        / {today.budget} requisições hoje · restam {today.remaining}
+        {t.today(today.budget, today.remaining)}
       </p>
       <div
         role="progressbar"
-        aria-label="Requisições de hoje"
+        aria-label={t.progress}
         aria-valuemin={0}
         aria-valuemax={today.budget}
         aria-valuenow={Math.min(today.requestsToday, today.budget)}
@@ -55,18 +56,18 @@ export function UsagePanel({
         />
       </div>
       <table className="w-full text-left text-label">
-        <caption className="mb-1 text-left text-text-muted">Últimos 30 dias</caption>
+        <caption className="mb-1 text-left text-text-muted">{t.last30}</caption>
         <thead className="text-text-muted">
           <tr>
-            <th className="py-1">Dia</th>
-            <th className="py-1 text-right">Requisições</th>
-            <th className="py-1 text-right">Leads</th>
+            <th className="py-1">{t.day}</th>
+            <th className="py-1 text-right">{t.requests}</th>
+            <th className="py-1 text-right">{t.leads}</th>
           </tr>
         </thead>
         <tbody>
           {[...byDay].map(([day, v]) => (
             <tr key={day} className="border-t border-border tabular">
-              <td className="py-1">{dm(day)}</td>
+              <td className="py-1">{format.dayMonth(day)}</td>
               <td className="py-1 text-right">{v.requests}</td>
               <td className="py-1 text-right">{v.leads}</td>
             </tr>
@@ -74,7 +75,7 @@ export function UsagePanel({
           {!byDay.size && (
             <tr>
               <td colSpan={3} className="py-2 text-text-muted">
-                Sem registros.
+                {t.empty}
               </td>
             </tr>
           )}
