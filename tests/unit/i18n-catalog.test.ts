@@ -58,8 +58,8 @@ describe('catalogs', () => {
   });
 
   it('English text carries no Portuguese diacritics', () => {
-    // endonym, proper names and the name of the Google calendar (stored data)
-    const allowed = /São Paulo|Português|Júlio|Ganho|Perdido/g;
+    // endonym, proper names and stored data quoted in a sentence
+    const allowed = /São Paulo|Português|Júlio|“Preparar diagnóstico”/g;
 
     for (const [k, v] of en)
       if (typeof v === 'string')

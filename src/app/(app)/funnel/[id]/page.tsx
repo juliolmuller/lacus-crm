@@ -6,10 +6,15 @@ import { DealDetailView, DealNotFound } from '@/components/funnel/deal-detail';
 import { getDb } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { parseBoardFilters } from '@/lib/funnel/board-filters';
+import { getMessages } from '@/lib/i18n/server';
 import { getCatalog } from '@/lib/services/catalog';
 import { getDealWithLead } from '@/lib/services/deal-with-lead';
 
-export const metadata: Metadata = { title: 'Negociação' };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+
+  return { title: m.funnel.deal };
+}
 
 // Strict 8-4-4-4-12 shape: a looser pattern lets `-----…` through and Postgres then throws
 // `invalid input syntax for type uuid`, which would hit `error.tsx` instead of the not-found state.
@@ -27,6 +32,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<React.JSX.Element> {
+  const m = await getMessages();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const today = spYmd(new Date());
   const db = getDb();
@@ -43,7 +49,7 @@ export default async function Page({
         href={back}
         className="inline-flex min-h-11 items-center gap-1 self-start text-body text-text-muted hover:text-text"
       >
-        <ArrowLeft className="size-4" aria-hidden /> Funil
+        <ArrowLeft className="size-4" aria-hidden /> {m.funnel.title}
       </Link>
       {data ? (
         <>
@@ -58,7 +64,7 @@ export default async function Page({
         </>
       ) : (
         <div className="flex max-w-3xl flex-col gap-4">
-          <h1 className="text-page">Negociação</h1>
+          <h1 className="text-page">{m.funnel.deal}</h1>
           <DealNotFound />
         </div>
       )}

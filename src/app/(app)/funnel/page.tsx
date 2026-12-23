@@ -6,9 +6,14 @@ import { SnoozedToggle } from '@/components/funnel/snoozed-toggle';
 import { getDb } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
 import { parseBoardFilters } from '@/lib/funnel/board-filters';
+import { getMessages } from '@/lib/i18n/server';
 import { listBoard } from '@/lib/services/deals';
 
-export const metadata: Metadata = { title: 'Funil' };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+
+  return { title: m.funnel.title };
+}
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -17,6 +22,7 @@ export default async function Page({
 }: {
   searchParams: SP;
 }): Promise<React.JSX.Element> {
+  const m = await getMessages();
   const sp = await searchParams;
   // Legacy `?deal=` links (history, bookmarks, old notifications); other params are dropped.
   const deal = Array.isArray(sp.deal) ? sp.deal[0] : sp.deal;
@@ -30,7 +36,7 @@ export default async function Page({
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-page">Funil</h1>
+        <h1 className="text-page">{m.funnel.title}</h1>
         <SnoozedToggle />
       </div>
       <FunnelBoard stages={stages} cards={cards} snoozedCount={snoozedCount} today={today} />

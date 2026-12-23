@@ -1,5 +1,6 @@
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
+import { getMessages } from '@/lib/i18n/server';
 import { parseFilters } from '@/lib/leads/filters-server';
 import { exportLeadsCsv } from '@/lib/services/export';
 
@@ -13,7 +14,7 @@ export async function GET(req: Request): Promise<Response> {
   try {
     await requireOwner();
   } catch {
-    return new Response('Não autorizado', { status: 401 });
+    return new Response((await getMessages()).errors.unauthorized, { status: 401 });
   }
 
   const url = new URL(req.url);

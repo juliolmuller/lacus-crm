@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { setSessionUrl } from '@/app/(app)/leads/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Field } from '@/components/ui/field';
@@ -22,6 +23,7 @@ export function SessionLink({
   leadId: string;
   url: null | string;
 }): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -43,14 +45,14 @@ export function SessionLink({
               return;
             }
 
-            toast.success('Link da sessão salvo');
+            toast.success(m.funnel.session.saved);
             setEditing(false);
             router.refresh();
           });
         }}
       >
         <Field
-          label="Link da sessão do Claude"
+          label={m.funnel.session.label}
           type="url"
           inputMode="url"
           placeholder="https://claude.ai/…"
@@ -59,10 +61,10 @@ export function SessionLink({
           className="min-w-64"
         />
         <Button type="submit" size="sm" disabled={pending}>
-          Salvar
+          {m.common.save}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
-          Cancelar
+          {m.common.cancel}
         </Button>
       </form>
     );
@@ -77,15 +79,15 @@ export function SessionLink({
           className="inline-flex min-h-9 items-center gap-1.5 text-body text-primary underline-offset-4 hover:underline"
         >
           <ClaudeIcon />
-          Sessão do Claude
+          {m.funnel.session.open}
           <ExternalLink className="size-3.5" aria-hidden />
         </a>
       ) : (
-        <span className="text-body text-text-muted">Sem link da sessão</span>
+        <span className="text-body text-text-muted">{m.funnel.session.none}</span>
       )}
       <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(true)}>
         <Pencil className="size-4" aria-hidden />
-        {href ? 'Editar link' : 'Adicionar link'}
+        {href ? m.funnel.session.edit : m.funnel.session.add}
       </Button>
     </div>
   );

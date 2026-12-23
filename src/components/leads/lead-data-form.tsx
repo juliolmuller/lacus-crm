@@ -5,6 +5,7 @@ import { useId, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { updateLeadAction } from '@/app/(app)/leads/actions';
+import { useInputHint, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
 import { COLUMNS } from '@/lib/leads/csv';
@@ -14,8 +15,10 @@ import {
   originLabel,
   siteLabel,
   statusLabel,
+  ticketLabel,
   websiteStatuses,
 } from '@/lib/leads/labels';
+import { leadFieldName } from '@/lib/leads/row-error';
 
 interface Props {
   /**
@@ -32,13 +35,23 @@ interface Props {
 
 /**
  * Data tab: the 40 editable fields. The server-side conversion is the same as
- * the CSV import.
+ * the CSV import: field names and option values are the pt-BR spreadsheet ones
+ * in every language, and money and dates are typed in the Brazilian format
+ * (docs/DECISIONS.md "Runtime language").
  */
 export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.Element {
+  const m = useMessages();
+  const hint = useInputHint();
   const router = useRouter();
   const [pending, start] = useTransition();
   const listId = useId();
   const readOnly = new Set(['id', 'score', 'ticket']);
+  // read-only: the row brings the pt-BR name
+  const ticketText = (v: string): string => {
+    const key = (['high', 'medium', 'low'] as const).find((k) => ticketLabel[k] === v);
+
+    return key ? m.labels.ticket[key] : v;
+  };
 
   return (
     <form
@@ -52,7 +65,7 @@ export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.E
           const r = await updateLeadAction(row['ID']!, fd);
 
           if (r.ok) {
-            toast.success('Lead salvo');
+            toast.success(m.leads.data.saved);
             router.refresh();
           } else toast.error(r.error);
         });
@@ -61,37 +74,45 @@ export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.E
       <div className="grid gap-4 sm:grid-cols-2">
         {COLUMNS.map((c) => {
           const v = row[c.label] ?? '';
-          const common = { name: c.label, label: c.label, defaultValue: v };
+          const label = leadFieldName(m, c.key);
+          const common = { name: c.label, label, defaultValue: v };
 
           if (readOnly.has(c.kind))
-            return <Field key={c.label} label={c.label} defaultValue={v} readOnly tabIndex={-1} />;
+            return (
+              <Field
+                key={c.label}
+                label={label}
+                defaultValue={c.kind === 'ticket' ? ticketText(v) : v}
+                readOnly
+                tabIndex={-1}
+              />
+            );
 
           switch (c.kind) {
             case 'bool':
               return (
                 <SelectField key={c.label} {...common}>
-                  <option value="">Não</option>
-                  <option>Sim</option>
+                  <option value="">{m.leads.no}</option>
+                  <option value="Sim">{m.leads.yes}</option>
                 </SelectField>
               );
             case 'boolNull':
               return (
                 <SelectField key={c.label} {...common}>
-                  <option value="">Não informado</option>
-                  <option>Sim</option>
-                  <option>Não</option>
+                  <option value="">{m.leads.notInformed}</option>
+                  <option value="Sim">{m.leads.yes}</option>
+                  <option value="Não">{m.leads.no}</option>
                 </SelectField>
               );
             case 'date':
             case 'datetime':
-              return <Field key={c.label} {...common} placeholder="dd/mm/aaaa" />;
+              return <Field key={c.label} {...common} placeholder={m.leads.data.datePlaceholder} />;
             case 'int':
               return <Field key={c.label} {...common} inputMode="numeric" />;
             case 'long':
               return <TextareaField key={c.label} {...common} className="sm:col-span-2" />;
             case 'money':
-            case 'rating':
-              return <Field key={c.label} {...common} inputMode="decimal" />;
+              return <Field key={c.label} {...common} inputMode="decimal" help={hint.money} />;
             case 'niche':
               return (
                 <SelectField key={c.label} {...common}>
@@ -105,19 +126,23 @@ export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.E
                 <SelectField key={c.label} {...common}>
                   {leadOrigins.map((o) => (
                     <option key={o} value={originLabel[o]}>
-                      {originLabel[o]}
+                      {m.labels.origin[o]}
                     </option>
                   ))}
                 </SelectField>
               );
             case 'place':
-              return <Field key={c.label} {...common} list={listId} help="Bairro, Cidade/UF" />;
+              return (
+                <Field key={c.label} {...common} list={listId} help={m.leads.data.placeHelp} />
+              );
+            case 'rating':
+              return <Field key={c.label} {...common} inputMode="decimal" />;
             case 'site':
               return (
                 <SelectField key={c.label} {...common}>
                   {websiteStatuses.map((s) => (
                     <option key={s} value={s === 'unknown' ? '' : siteLabel[s]}>
-                      {siteLabel[s]}
+                      {m.labels.site[s]}
                     </option>
                   ))}
                 </SelectField>
@@ -126,7 +151,9 @@ export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.E
               return (
                 <SelectField key={c.label} {...common}>
                   {contactStatuses.map((s) => (
-                    <option key={s}>{statusLabel[s]}</option>
+                    <option key={s} value={statusLabel[s]}>
+                      {m.labels.status[s]}
+                    </option>
                   ))}
                 </SelectField>
               );
@@ -150,7 +177,7 @@ export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.E
       </dl>
       <div className="sticky bottom-0 flex justify-end border-t border-border bg-surface-1 py-3">
         <Button type="submit" loading={pending}>
-          Salvar alterações
+          {m.leads.data.submit}
         </Button>
       </div>
     </form>

@@ -35,6 +35,10 @@ export interface Format {
    */
   percent: (rate: null | number) => string;
   /**
+   * One decimal place, always shown (Maps rating, score points).
+   */
+  rating: (v: number | string) => string;
+  /**
    * "há 5 minutos", "ontem", "em 3 horas".
    */
   relative: (d: Date, now: Date) => string;
@@ -99,6 +103,8 @@ function buildFormat(locale: Locale): Format {
     resumeDate: (ymd, today) =>
       (ymd.slice(0, 4) === today.slice(0, 4) ? dayMonth : day)(utcNoon(ymd)),
     number: (v, opts) => v.toLocaleString(intl, opts),
+    rating: (v) =>
+      Number(v).toLocaleString(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     money: (v) => (v === null || v === undefined || v === '' ? '—' : currency.format(Number(v))),
     percent: (rate) => (rate === null ? '—' : `${Math.round(rate * 100)}%`),
     relative: (d, now): string => {

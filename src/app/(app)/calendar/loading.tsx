@@ -1,13 +1,18 @@
+'use client';
+
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Loading(): React.JSX.Element {
+  const m = useMessages();
+
   return (
     <section
       className="flex max-w-4xl flex-col gap-4"
       aria-busy="true"
-      aria-label="Carregando os lembretes"
+      aria-label={m.calendar.loading}
     >
-      <h1 className="text-page">Calendário</h1>
+      <h1 className="text-page">{m.calendar.title}</h1>
       {Array.from({ length: 4 }, (_, i) => (
         <Skeleton key={i} className="h-24 w-full" />
       ))}

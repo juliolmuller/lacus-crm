@@ -12,6 +12,9 @@ const ptBR = {
   tryAgain: 'Tentar novamente',
   loading: 'Carregando',
 
+  moneyInputHint: 'Formato: 1.500,00',
+  dateInputHint: 'Formato: dd/mm/aaaa',
+
   loadFailed: (what: string) => `Não foi possível carregar ${what}`,
   loadFailedHint: 'Verifique a conexão com o banco e tente novamente.',
 
@@ -50,6 +53,9 @@ const en = {
   close: 'Close',
   tryAgain: 'Try again',
   loading: 'Loading',
+
+  moneyInputHint: 'Format: 1.500,00',
+  dateInputHint: 'Format: dd/mm/yyyy',
 
   loadFailed: (what) => `Could not load ${what}`,
   loadFailedHint: 'Check the database connection and try again.',

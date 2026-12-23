@@ -22,6 +22,7 @@ import {
 } from '@/app/(app)/leads/actions';
 import { CreateDealButton } from '@/components/funnel/create-deal-button';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { Dialog } from '@/components/ui/dialog';
@@ -81,9 +82,10 @@ function Item({
 
 /**
  * Fixed bar of the drawer (SPEC 6.2). WhatsApp and "Copiar mensagem" use the
- * template escolhido.
+ * chosen template.
  */
 export function QuickActions({ lead, templates, values }: Props): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
   const { confirm, dialog: effectsDialog } = useInteractionEffectsConfirm();
@@ -103,7 +105,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
 
   /**
    * Final template text (the greeting uses the time of the click); undefined
-   * without modelo.
+   * without a template.
    */
   const message = (): string | undefined =>
     tpl ? renderTemplate(tpl.body, values, new Date()).text : undefined;
@@ -119,10 +121,10 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
   const askRegister = (): void => {
     const sent = tpl && { templateId: tpl.id, name: tpl.name, body: message() ?? '' };
 
-    approachToastRef.current = toast('Registrar como abordado?', {
+    approachToastRef.current = toast(m.leads.actions.askRegister, {
       duration: 15000,
       action: {
-        label: 'Registrar',
+        label: m.leads.actions.register,
         onClick: () =>
           start(async () => {
             const c = await confirm({ leadId: lead.id, type: 'whatsapp', direction: 'outbound' });
@@ -137,7 +139,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
               return;
             }
 
-            toast.success('Abordagem registrada');
+            toast.success(m.leads.actions.registered);
             router.refresh();
           }),
       },
@@ -153,7 +155,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
       const r = await fn();
 
       if (!r.ok) {
-        toast.error(r.error ?? 'Erro');
+        toast.error(r.error ?? m.errors.unknown);
 
         return;
       }
@@ -165,20 +167,20 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
     });
 
   return (
-    <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Ações rápidas">
+    <div className="flex flex-wrap gap-2" role="toolbar" aria-label={m.leads.actions.label}>
       {effectsDialog}
       <Item href={safeUrl(lead.mapsUrl)} icon={<MapPin className={icon} aria-hidden />}>
         Maps
       </Item>
       {templates.length > 0 && (
         <label className="flex items-center gap-2 text-label text-text-muted">
-          Mensagem
+          {m.leads.actions.message}
           <select
             value={tplKey}
             onChange={(e) => setTplKey(e.target.value)}
             className="h-8 rounded-md border border-border-strong bg-surface-3 px-2 text-label text-text"
           >
-            <option value="">Sem mensagem</option>
+            <option value="">{m.leads.actions.noMessage}</option>
             {templates.map((t) => (
               <option key={t.key} value={t.key}>
                 {t.name}
@@ -191,7 +193,7 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
         variant="secondary"
         size="sm"
         disabled={!lead.phoneE164 || missing.length > 0}
-        title={missing.length ? `Faltam dados do lead: ${missing.join(', ')}` : undefined}
+        title={missing.length ? m.leads.actions.missingTitle(missing.join(', ')) : undefined}
         onClick={() => {
           const text = message();
 
@@ -206,28 +208,27 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
         variant="secondary"
         size="sm"
         disabled={!tpl || missing.length > 0}
-        title={missing.length ? `Faltam dados do lead: ${missing.join(', ')}` : undefined}
+        title={missing.length ? m.leads.actions.missingTitle(missing.join(', ')) : undefined}
         onClick={() =>
           navigator.clipboard.writeText(message() ?? '').then(() => {
-            toast.success('Mensagem copiada');
+            toast.success(m.leads.actions.messageCopied);
             askRegister();
           })
         }
       >
         <Copy className={icon} aria-hidden />
-        Copiar mensagem
+        {m.leads.actions.copyMessage}
       </Button>
       {missing.length > 0 && (
         <p role="status" className="w-full text-label text-warning-text">
-          Faltam dados para esta mensagem: {missing.join(', ')}. Complete o lead ou escolha outro
-          modelo.
+          {m.leads.actions.missing(missing.join(', '))}
         </p>
       )}
       <Item href={instagramUrl(lead.instagram)} icon={<AtSign className={icon} aria-hidden />}>
         Instagram
       </Item>
       <Item href={telUrl(lead.phoneE164)} icon={<Phone className={icon} aria-hidden />}>
-        Ligar
+        {m.leads.actions.call}
       </Item>
       <Button
         variant="secondary"
@@ -236,48 +237,48 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
         onClick={() =>
           navigator.clipboard
             .writeText(lead.pitch ?? '')
-            .then(() => toast.success('Argumento copiado'))
+            .then(() => toast.success(m.leads.actions.pitchCopied))
         }
       >
         <Copy className={icon} aria-hidden />
-        Copiar pitch
+        {m.leads.actions.copyPitch}
       </Button>
       {lead.sessionUrl ? (
         <Item href={safeUrl(lead.sessionUrl)} icon={<ClaudeIcon className={icon} />}>
-          Sessão do Claude
+          {m.leads.actions.session}
         </Item>
       ) : null}
       <Button variant="ghost" size="sm" onClick={() => setDialog('session')}>
         <ExternalLink className={icon} aria-hidden />
-        {lead.sessionUrl ? 'Editar link da sessão' : 'Link da sessão'}
+        {lead.sessionUrl ? m.leads.actions.editSessionLink : m.leads.actions.sessionLink}
       </Button>
       {!lead.doNotContact && !lead.hasOpenDeal && <CreateDealButton leadId={lead.id} />}
       {!lead.doNotContact && (
         <Button variant="secondary" size="sm" onClick={() => setDialog('dnc')}>
           <Ban className={icon} aria-hidden />
-          Não contatar
+          {m.leads.actions.dnc}
         </Button>
       )}
       <Button variant="ghost" size="sm" className="text-danger" onClick={() => setDialog('delete')}>
         <Trash2 className={icon} aria-hidden />
-        Excluir
+        {m.leads.actions.delete}
       </Button>
 
       <Dialog
         open={dialog === 'dnc'}
         onClose={close}
-        title="Marcar como Não contatar"
-        description="Cancela lembretes, move negociações abertas para Perdido e descarta o lead."
+        title={m.leads.actions.dncTitle}
+        description={m.leads.actions.dncHint}
       >
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => markDoNotContact(lead.id, reason, optOut), 'Lead marcado como Não contatar');
+            run(() => markDoNotContact(lead.id, reason, optOut), m.leads.actions.dncDone);
           }}
         >
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-label">Tipo</legend>
+            <legend className="mb-1 text-label">{m.leads.actions.dncKind}</legend>
             <label className="flex items-start gap-2 text-body">
               <input
                 type="radio"
@@ -287,9 +288,9 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
                 className="mt-1"
               />
               <span>
-                Pediu para não ser contatado (opt-out)
+                {m.leads.actions.dncOptOut}
                 <span className="block text-label text-text-muted">
-                  Entra na lista de supressão: a rotina não o recadastra.
+                  {m.leads.actions.dncOptOutHint}
                 </span>
               </span>
             </label>
@@ -301,23 +302,23 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
                 onChange={() => setOptOut(false)}
                 className="mt-1"
               />
-              Outro motivo
+              {m.leads.actions.dncOther}
             </label>
           </fieldset>
           <TextareaField
-            label="Motivo"
+            label={m.leads.actions.dncReason}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             required
             minLength={3}
-            placeholder="Ex.: Recusou por WhatsApp em 18/11"
+            placeholder={m.leads.actions.dncReasonPlaceholder}
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancelar
+              {m.common.cancel}
             </Button>
             <Button type="submit" variant="destructive" loading={pending}>
-              Marcar como Não contatar
+              {m.leads.actions.dncTitle}
             </Button>
           </div>
         </form>
@@ -326,8 +327,8 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
       <Dialog
         open={dialog === 'delete'}
         onClose={close}
-        title="Excluir lead"
-        description="Apaga o lead, negociações, interações e lembretes. Não dá para desfazer; o lead não será recadastrado pela rotina."
+        title={m.leads.actions.deleteTitle}
+        description={m.leads.actions.deleteHint}
       >
         <form
           className="flex flex-col gap-4"
@@ -335,20 +336,20 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
             e.preventDefault();
             run(
               () => deleteLeadAction(lead.id, typed),
-              'Lead excluído',
+              m.leads.actions.deleted,
               () => router.replace('/leads'),
             );
           }}
         >
           <Field
-            label={`Digite "${lead.name}" para confirmar`}
+            label={m.leads.actions.deleteConfirm(lead.name)}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancelar
+              {m.common.cancel}
             </Button>
             <Button
               type="submit"
@@ -356,32 +357,32 @@ export function QuickActions({ lead, templates, values }: Props): React.JSX.Elem
               loading={pending}
               disabled={typed.trim() !== lead.name.trim()}
             >
-              Excluir definitivamente
+              {m.leads.actions.deleteSubmit}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={dialog === 'session'} onClose={close} title="Link da sessão do Claude">
+      <Dialog open={dialog === 'session'} onClose={close} title={m.leads.actions.sessionTitle}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => setSessionUrl(lead.id, session), 'Link salvo');
+            run(() => setSessionUrl(lead.id, session), m.leads.actions.sessionSaved);
           }}
         >
           <Field
-            label="URL da sessão"
+            label={m.leads.actions.sessionUrl}
             value={session}
             onChange={(e) => setSession(e.target.value)}
             placeholder="https://claude.ai/share/…"
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancelar
+              {m.common.cancel}
             </Button>
             <Button type="submit" loading={pending}>
-              Salvar
+              {m.common.save}
             </Button>
           </div>
         </form>

@@ -108,7 +108,7 @@ const ptBR = {
     businessSummary: 'Resumo do negócio',
     pitch: 'Argumento de abordagem',
     origin: 'Origem',
-  } as Record<string, string>,
+  },
 };
 
 const en = {

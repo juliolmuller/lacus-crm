@@ -3,6 +3,7 @@
 import { useQueryState } from 'nuqs';
 import { useTransition } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { boardSearchParams } from '@/lib/funnel/board-filters';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +12,7 @@ import { cn } from '@/lib/utils';
  * the server reloads the board when it changes.
  */
 export function SnoozedToggle(): React.JSX.Element {
+  const m = useMessages();
   const [pending, start] = useTransition();
   const [on, setOn] = useQueryState(
     'snoozed',
@@ -44,7 +46,7 @@ export function SnoozedToggle(): React.JSX.Element {
             )}
           />
         </span>
-        Mostrar adiadas
+        {m.funnel.board.showSnoozed}
       </button>
     </div>
   );

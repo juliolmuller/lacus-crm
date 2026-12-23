@@ -5,11 +5,10 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { snoozeDealAction } from '@/app/(app)/funnel/actions';
-import { useMessages } from '@/components/i18n/i18n-provider';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
-import { formatResumeDate } from '@/lib/format';
 import {
   addDays,
   addOneYear,
@@ -17,9 +16,6 @@ import {
   dealSnoozePresets,
   validateSnoozeUntil,
 } from '@/lib/funnel/deal-snooze';
-
-const movedLabel = (n: number): string =>
-  n === 0 ? 'Nenhum lembrete movido.' : n === 1 ? '1 lembrete movido.' : `${n} lembretes movidos.`;
 
 interface Props {
   current: null | string;
@@ -53,6 +49,7 @@ function SnoozeDealForm({
   onClose,
   onDone,
 }: Props): React.JSX.Element {
+  const format = useFormat();
   const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -87,7 +84,7 @@ function SnoozeDealForm({
     start(async () => {
       const r = await snoozeDealAction({ dealId, until }).catch(() => ({
         ok: false as const,
-        error: 'Sem conexão. Tente de novo.',
+        error: m.errors.offline,
       }));
 
       if (!r.ok) {
@@ -96,9 +93,7 @@ function SnoozeDealForm({
         return;
       }
 
-      toast.success(
-        `Negociação adiada até ${formatResumeDate(r.until, today)}. ${movedLabel(r.remindersMoved)}`,
-      );
+      toast.success(m.funnel.snooze.done(format.resumeDate(r.until, today), r.remindersMoved));
       router.refresh(); // the postponement is committed whether or not this form is still open
 
       if (!liveRef.current) return;
@@ -112,7 +107,7 @@ function SnoozeDealForm({
     <Dialog
       open
       onClose={onClose}
-      title={current ? 'Alterar data de retomada' : 'Adiar negociação'}
+      title={current ? m.funnel.snooze.changeTitle : m.funnel.snooze.action}
       description={title}
       describedBy="snooze-help"
       initialFocus={inputRef}
@@ -126,10 +121,9 @@ function SnoozeDealForm({
         }}
       >
         <p id="snooze-help" className="text-body text-text-muted">
-          Os lembretes abertos desta negociação serão movidos para a nova data, mantendo a distância
-          entre eles.
+          {m.funnel.snooze.help}
         </p>
-        <div role="group" aria-label="Escolhas rápidas" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={m.funnel.snooze.presets} className="flex flex-wrap gap-2">
           {dealSnoozePresets.map((p) => (
             <Button
               key={p}
@@ -147,7 +141,7 @@ function SnoozeDealForm({
         </div>
         <Field
           ref={inputRef}
-          label="Data de retomada"
+          label={m.funnel.snooze.resumeOn}
           name="until"
           type="date"
           required
@@ -162,10 +156,10 @@ function SnoozeDealForm({
         />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="lg" onClick={onClose}>
-            Cancelar
+            {m.common.cancel}
           </Button>
           <Button type="submit" size="lg" loading={pending}>
-            {current ? 'Salvar data' : 'Adiar'}
+            {current ? m.funnel.snooze.save : m.funnel.snooze.submit}
           </Button>
         </div>
       </form>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
+
 export function RememberChoice({
   checked,
   onChange,
@@ -7,6 +9,8 @@ export function RememberChoice({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }): React.JSX.Element {
+  const m = useMessages();
+
   return (
     <label className="mt-4 flex min-h-11 items-center gap-3 text-body">
       <input
@@ -15,7 +19,7 @@ export function RememberChoice({
         onChange={(e) => onChange(e.target.checked)}
         className="size-5"
       />
-      Não mostrar esta mensagem novamente
+      {m.funnel.effects.remember}
     </label>
   );
 }

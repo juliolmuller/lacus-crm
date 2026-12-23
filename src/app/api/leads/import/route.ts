@@ -3,8 +3,10 @@ import { z } from 'zod';
 
 import { requireOwner } from '@/lib/auth/dal';
 import { getDb } from '@/lib/db';
+import { getMessages } from '@/lib/i18n/server';
 import { applyMapping } from '@/lib/leads/csv';
 import { leadOrigins } from '@/lib/leads/labels';
+import { issueOf, rowIssueText } from '@/lib/leads/row-error';
 import { importLeads } from '@/lib/services/import';
 import * as cat from '@/lib/services/import-catalog';
 
@@ -24,10 +26,12 @@ const form = z.object({
  * sent out.
  */
 export async function POST(req: Request): Promise<Response> {
+  const m = await getMessages();
+
   try {
     await requireOwner();
   } catch {
-    return Response.json({ error: 'Não autorizado' }, { status: 401 });
+    return Response.json({ error: m.errors.unauthorized }, { status: 401 });
   }
 
   const fd = await req.formData();
@@ -37,10 +41,10 @@ export async function POST(req: Request): Promise<Response> {
   );
 
   if (!(file instanceof File) || !parsed.success)
-    return Response.json({ error: 'Envie um arquivo CSV e escolha o tipo.' }, { status: 400 });
+    return Response.json({ error: m.leadImport.invalidRequest }, { status: 400 });
 
   if (file.size > MAX_BYTES)
-    return Response.json({ error: 'Arquivo maior que 10 MB.' }, { status: 413 });
+    return Response.json({ error: m.leadImport.tooLarge }, { status: 413 });
 
   const text = (await file.text()).replace(/^\ufeff/, '');
   const { kind, dryRun: dry, insertOnly, mapping, origin } = parsed.data;
@@ -77,6 +81,13 @@ export async function POST(req: Request): Promise<Response> {
         );
     }
   } catch (e) {
-    return Response.json({ error: (e as Error).message }, { status: 422 });
+    const issue = issueOf(e);
+
+    return Response.json(
+      {
+        error: issue ? rowIssueText(m, issue) : m.leadImport.unexpected((e as Error).message),
+      },
+      { status: 422 },
+    );
   }
 }

@@ -8,20 +8,12 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { deleteView, loadMoreLeads, saveView, updateInline } from '@/app/(app)/leads/actions';
-import { useMessages } from '@/components/i18n/i18n-provider';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { bareControl, Field, SelectField } from '@/components/ui/field';
 import { leadSearchParams, type TableColumn, tableColumnIds } from '@/lib/leads/filters';
-import {
-  contactStatuses,
-  type LeadOrigin,
-  leadOrigins,
-  originLabel,
-  siteLabel,
-  statusLabel,
-  websiteStatuses,
-} from '@/lib/leads/labels';
+import { contactStatuses, type LeadOrigin, leadOrigins, websiteStatuses } from '@/lib/leads/labels';
 import { type LeadListRow } from '@/lib/services/lead-list';
 import { cn } from '@/lib/utils';
 
@@ -89,6 +81,7 @@ function MultiSelect<T extends string>({
 }
 
 export function LeadsView(p: Props): React.JSX.Element {
+  const format = useFormat();
   const m = useMessages();
   const router = useRouter();
   const search = useSearchParams();
@@ -139,10 +132,10 @@ export function LeadsView(p: Props): React.JSX.Element {
       aria-busy={pending}
     >
       <nav
-        aria-label="Visões salvas"
+        aria-label={m.leads.list.savedViews}
         className="flex flex-wrap items-center gap-1 border-b border-border"
       >
-        {[{ id: 0, name: 'Todos', qs: '' }, ...p.views].map((v) => {
+        {[{ id: 0, name: m.leads.list.all, qs: '' }, ...p.views].map((v) => {
           const on = canon(v.qs) === currentQs;
 
           return (
@@ -162,7 +155,7 @@ export function LeadsView(p: Props): React.JSX.Element {
               {on && v.id > 0 && (
                 <button
                   type="button"
-                  aria-label={`Excluir visão ${v.name}`}
+                  aria-label={m.leads.list.deleteView(v.name)}
                   className="rounded p-1 text-text-subtle hover:bg-surface-3 hover:text-danger"
                   onClick={async () => {
                     await deleteView(v.id);
@@ -185,8 +178,8 @@ export function LeadsView(p: Props): React.JSX.Element {
           />
           <input
             type="search"
-            aria-label="Buscar leads"
-            placeholder="Nome, telefone, Instagram ou bairro"
+            aria-label={m.leads.list.search}
+            placeholder={m.leads.list.searchPlaceholder}
             value={draft ?? f.q}
             onBlur={() => setDraft(null)}
             onChange={(e) => {
@@ -197,8 +190,8 @@ export function LeadsView(p: Props): React.JSX.Element {
           />
         </div>
         <MultiSelect
-          label="Status"
-          options={contactStatuses.map((s) => ({ value: s, label: statusLabel[s] }))}
+          label={m.leads.filter.status}
+          options={contactStatuses.map((s) => ({ value: s, label: m.labels.status[s] }))}
           value={f.status}
           onChange={(v) => setF({ status: v.length ? v : null })}
         />
@@ -209,13 +202,13 @@ export function LeadsView(p: Props): React.JSX.Element {
           onClick={() => setShowFilters((s) => !s)}
           aria-expanded={showFilters}
         >
-          <Filter className="size-4" aria-hidden /> Filtros
+          <Filter className="size-4" aria-hidden /> {m.leads.list.filters}
         </Button>
         <details className="relative">
           <summary
             className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-9 list-none')}
           >
-            <Columns3 className="size-4" aria-hidden /> Colunas
+            <Columns3 className="size-4" aria-hidden /> {m.leads.list.columns}
           </summary>
           <div className="absolute right-0 z-20 mt-1 flex min-w-48 flex-col gap-1 rounded-md border border-border-strong bg-surface-2 p-2 shadow-e2">
             {tableColumnIds.map((c: TableColumn) => (
@@ -237,21 +230,21 @@ export function LeadsView(p: Props): React.JSX.Element {
         </details>
         {hasFilters && !active && (
           <Button variant="ghost" size="sm" className="h-9" onClick={() => setSaving(true)}>
-            <Save className="size-4" aria-hidden /> Salvar visão
+            <Save className="size-4" aria-hidden /> {m.leads.list.saveView}
           </Button>
         )}
         <details className="relative">
           <summary
             className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-9 list-none')}
           >
-            <Download className="size-4" aria-hidden /> Exportar
+            <Download className="size-4" aria-hidden /> {m.leads.list.export}
           </summary>
           <div className="absolute right-0 z-20 mt-1 flex min-w-56 flex-col rounded-md border border-border-strong bg-surface-2 p-1 shadow-e2">
             <a className="rounded px-3 py-2 text-body hover:bg-surface-3" href={exportQs(';')}>
-              CSV com ponto e vírgula (Excel pt-BR)
+              {m.leads.list.csvSemicolon}
             </a>
             <a className="rounded px-3 py-2 text-body hover:bg-surface-3" href={exportQs(',')}>
-              CSV com vírgula
+              {m.leads.list.csvComma}
             </a>
           </div>
         </details>
@@ -259,21 +252,21 @@ export function LeadsView(p: Props): React.JSX.Element {
           href="/leads/import"
           className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'h-9')}
         >
-          <Upload className="size-4" aria-hidden /> Importar
+          <Upload className="size-4" aria-hidden /> {m.leads.list.import}
         </Link>
         <Button size="sm" className="h-9" onClick={() => setCreating(true)}>
-          <Plus className="size-4" aria-hidden /> Novo lead
+          <Plus className="size-4" aria-hidden /> {m.leads.list.new}
         </Button>
       </div>
 
       {showFilters && (
         <div className="grid gap-3 rounded-lg border border-border bg-surface-1 p-3 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField
-            label="Nicho"
+            label={m.leads.filter.niche}
             value={f.niche ?? ''}
             onChange={(e) => setF({ niche: e.target.value ? Number(e.target.value) : null })}
           >
-            <option value="">Todos</option>
+            <option value="">{m.leads.filter.allNiches}</option>
             {p.niches.map((n) => (
               <option key={n.id} value={n.id}>
                 {n.name}
@@ -281,11 +274,11 @@ export function LeadsView(p: Props): React.JSX.Element {
             ))}
           </SelectField>
           <SelectField
-            label="Região"
+            label={m.leads.filter.region}
             value={f.region ?? ''}
             onChange={(e) => setF({ region: e.target.value ? Number(e.target.value) : null })}
           >
-            <option value="">Todas</option>
+            <option value="">{m.leads.filter.allRegions}</option>
             {p.regions.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.label}
@@ -293,7 +286,7 @@ export function LeadsView(p: Props): React.JSX.Element {
             ))}
           </SelectField>
           <SelectField
-            label="Faixa de score"
+            label={m.leads.filter.scoreBand}
             value={bandValue}
             onChange={(e) =>
               e.target.value === 'high'
@@ -305,69 +298,69 @@ export function LeadsView(p: Props): React.JSX.Element {
                     : band(null, null)
             }
           >
-            <option value="">Todas</option>
-            <option value="high">Alto (≥ {p.thresholds.green})</option>
+            <option value="">{m.leads.filter.allBands}</option>
+            <option value="high">{m.leads.filter.bandHigh(p.thresholds.green)}</option>
             <option value="mid">
-              Médio ({p.thresholds.yellow}–{p.thresholds.green - 1})
+              {m.leads.filter.bandMid(p.thresholds.yellow, p.thresholds.green - 1)}
             </option>
-            <option value="low">Baixo (&lt; {p.thresholds.yellow})</option>
+            <option value="low">{m.leads.filter.bandLow(p.thresholds.yellow)}</option>
           </SelectField>
           <div className="flex flex-col gap-1.5">
-            <span className="text-label">Situação do site</span>
+            <span className="text-label">{m.leads.filter.site}</span>
             <MultiSelect
-              label="Escolher"
-              options={websiteStatuses.map((s) => ({ value: s, label: siteLabel[s] }))}
+              label={m.leads.filter.choose}
+              options={websiteStatuses.map((s) => ({ value: s, label: m.labels.site[s] }))}
               value={f.site}
               onChange={(v) => setF({ site: v.length ? v : null })}
             />
           </div>
           <SelectField
-            label="WhatsApp"
+            label={m.labels.leadField.hasWhatsapp}
             value={f.wa ?? ''}
             onChange={(e) => setF({ wa: (e.target.value || null) as 'no' | 'yes' | null })}
           >
-            <option value="">Tanto faz</option>
-            <option value="yes">Tem</option>
-            <option value="no">Não tem</option>
+            <option value="">{m.leads.filter.any}</option>
+            <option value="yes">{m.leads.filter.hasWhatsapp}</option>
+            <option value="no">{m.leads.filter.noWhatsapp}</option>
           </SelectField>
           <SelectField
-            label="Não contatar"
+            label={m.leads.filter.doNotContact}
             value={f.dnc}
             onChange={(e) => setF({ dnc: e.target.value as 'hide' | 'only' | 'show' })}
           >
-            <option value="hide">Ocultar</option>
-            <option value="show">Mostrar junto</option>
-            <option value="only">Só os marcados</option>
+            <option value="hide">{m.leads.filter.dncHide}</option>
+            <option value="show">{m.leads.filter.dncShow}</option>
+            <option value="only">{m.leads.filter.dncOnly}</option>
           </SelectField>
           <SelectField
-            label="Negociação"
+            label={m.leads.filter.deal}
             value={f.deal ?? ''}
             onChange={(e) => setF({ deal: (e.target.value || null) as 'none' | 'open' | null })}
           >
-            <option value="">Tanto faz</option>
-            <option value="open">Com negociação aberta</option>
-            <option value="none">Sem negociação aberta</option>
+            <option value="">{m.leads.filter.any}</option>
+            <option value="open">{m.leads.filter.dealOpen}</option>
+            <option value="none">{m.leads.filter.dealNone}</option>
           </SelectField>
           <SelectField
-            label="Origem"
+            label={m.leads.filter.origin}
             value={f.origin ?? ''}
             onChange={(e) => setF({ origin: (e.target.value || null) as LeadOrigin | null })}
           >
-            <option value="">Todas</option>
+            <option value="">{m.leads.filter.allOrigins}</option>
             {leadOrigins.map((o) => (
               <option key={o} value={o}>
-                {originLabel[o]}
+                {m.labels.origin[o]}
               </option>
             ))}
           </SelectField>
           <Field
-            label="Incluído desde"
+            label={m.leads.filter.from}
             type="date"
             value={f.from ?? ''}
             onChange={(e) => setF({ from: e.target.value || null })}
           />
           <Field
-            label="Incluído até"
+            label={m.leads.filter.to}
             type="date"
             value={f.to ?? ''}
             onChange={(e) => setF({ to: e.target.value || null })}
@@ -378,21 +371,21 @@ export function LeadsView(p: Props): React.JSX.Element {
               checked={f.overdue}
               onChange={(e) => setF({ overdue: e.target.checked || null })}
             />
-            Com lembrete atrasado
+            {m.leads.filter.overdue}
           </label>
           {hasFilters && (
             <Link
               href="/leads"
               className="self-end pb-2 text-body text-primary underline-offset-4 hover:underline"
             >
-              Limpar filtros
+              {m.leads.list.clearFilters}
             </Link>
           )}
         </div>
       )}
 
       <p className="text-label text-text-muted" aria-live="polite">
-        {p.total.toLocaleString('pt-BR')} {p.total === 1 ? 'lead' : 'leads'}
+        {m.leads.list.count(p.total, format.number(p.total))}
       </p>
 
       <LeadsTable
@@ -418,8 +411,8 @@ export function LeadsView(p: Props): React.JSX.Element {
       <Dialog
         open={saving}
         onClose={() => setSaving(false)}
-        title="Salvar visão"
-        description="Os filtros atuais viram uma aba."
+        title={m.leads.list.saveView}
+        description={m.leads.list.saveViewHint}
       >
         <form
           className="flex flex-col gap-4"
@@ -429,7 +422,7 @@ export function LeadsView(p: Props): React.JSX.Element {
             const r = await saveView(viewName, canon(search));
 
             if (r.ok) {
-              toast.success('Visão salva');
+              toast.success(m.leads.list.viewSaved);
               setSaving(false);
               setViewName('');
               router.refresh();
@@ -437,7 +430,7 @@ export function LeadsView(p: Props): React.JSX.Element {
           }}
         >
           <Field
-            label="Nome"
+            label={m.leads.list.viewName}
             value={viewName}
             onChange={(e) => setViewName(e.target.value)}
             maxLength={40}
@@ -445,9 +438,9 @@ export function LeadsView(p: Props): React.JSX.Element {
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setSaving(false)}>
-              Cancelar
+              {m.common.cancel}
             </Button>
-            <Button type="submit">Salvar</Button>
+            <Button type="submit">{m.common.save}</Button>
           </div>
         </form>
       </Dialog>

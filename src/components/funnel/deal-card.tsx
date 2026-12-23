@@ -4,10 +4,10 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowRightLeft, CalendarClock, MessageCircle, Send } from 'lucide-react';
 
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { ScoreBadge } from '@/components/ui/badge';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
 import { MenuButton } from '@/components/ui/menu';
-import { formatMoney, formatResumeDate, formatWhen } from '@/lib/format';
 import { safeUrl, whatsappUrl } from '@/lib/leads/links';
 import { type BoardCard } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,9 @@ export interface StageOption {
  * Visual only: serves both the column card and the DragOverlay.
  */
 export function CardBody({ card, today }: { card: BoardCard; today: string }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
+
   return (
     <>
       <p className="truncate text-body font-medium">{card.leadName}</p>
@@ -34,22 +37,22 @@ export function CardBody({ card, today }: { card: BoardCard; today: string }): R
       {card.snoozed && card.snoozedUntil && (
         <p className="flex items-center gap-1 text-label font-medium text-snoozed-text">
           <CalendarClock className="size-3.5 shrink-0 text-snoozed" aria-hidden />
-          Adiada até {formatResumeDate(card.snoozedUntil, today)}
+          {m.funnel.card.snoozedUntil(format.resumeDate(card.snoozedUntil, today))}
         </p>
       )}
       <div className="flex items-center justify-between gap-2">
-        <span className="tabular text-body">{formatMoney(card.value)}</span>
+        <span className="tabular text-body">{format.money(card.value)}</span>
         <ScoreBadge score={card.score} />
       </div>
       <p className="text-label text-text-muted">
         {card.nextFollowupAt ? (
           <span className={cn(card.followupOverdue && 'font-semibold text-danger-text')}>
-            Follow-up: {formatWhen(new Date(card.nextFollowupAt))}
+            {m.funnel.card.followup(format.dateTime(new Date(card.nextFollowupAt)))}
           </span>
         ) : (
-          'Follow-up: —'
+          m.funnel.card.followup('—')
         )}{' '}
-        · {card.daysInStage} {card.daysInStage === 1 ? 'dia' : 'dias'} na etapa
+        · {m.funnel.card.daysInStage(card.daysInStage)}
       </p>
     </>
   );
@@ -74,12 +77,17 @@ export function DealCard({
   onMoveTo,
   today,
 }: Props): React.JSX.Element {
+  const m = useMessages();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
-    attributes: { roleDescription: 'cartão do funil' },
+    attributes: { roleDescription: m.funnel.drag.role },
   });
   const wa = whatsappUrl(card.whatsapp);
   const session = safeUrl(card.sessionUrl);
+  const sendLabel =
+    card.nextMessage?.channel === 'whatsapp'
+      ? m.funnel.card.sendByWhatsapp(card.leadName)
+      : m.funnel.card.sendByEmail(card.leadName);
 
   return (
     <li
@@ -116,8 +124,8 @@ export function DealCard({
               href={wa}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`WhatsApp de ${card.leadName}`}
-              title={`WhatsApp de ${card.leadName}`}
+              aria-label={m.funnel.card.whatsapp(card.leadName)}
+              title={m.funnel.card.whatsapp(card.leadName)}
               className={ICON_CONTROL}
             >
               <MessageCircle className="size-4" aria-hidden />
@@ -129,8 +137,8 @@ export function DealCard({
               {...(card.nextMessage.channel === 'whatsapp'
                 ? { target: '_blank', rel: 'noopener noreferrer' }
                 : {})}
-              aria-label={`Enviar mensagem pronta por ${card.nextMessage.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} a ${card.leadName}`}
-              title={`Enviar mensagem pronta por ${card.nextMessage.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} a ${card.leadName}`}
+              aria-label={sendLabel}
+              title={sendLabel}
               className={ICON_CONTROL}
             >
               <Send className="size-4" aria-hidden />
@@ -141,8 +149,8 @@ export function DealCard({
               href={session}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Sessão do Claude de ${card.leadName}`}
-              title={`Sessão do Claude de ${card.leadName}`}
+              aria-label={m.funnel.card.session(card.leadName)}
+              title={m.funnel.card.session(card.leadName)}
               className={ICON_CONTROL}
             >
               <ClaudeIcon />
@@ -150,8 +158,8 @@ export function DealCard({
           ) : null}
         </div>
         <MenuButton
-          label={`Mover ${card.leadName} para…`}
-          title="Mover para…"
+          label={m.funnel.card.moveLead(card.leadName)}
+          title={m.funnel.card.move}
           icon={<ArrowRightLeft className="size-4" aria-hidden />}
           className={ICON_CONTROL}
           items={stages

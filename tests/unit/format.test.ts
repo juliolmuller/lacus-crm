@@ -10,6 +10,12 @@ const plain = (s: string): string => s.replaceAll(/[\u00A0\u202F]/g, ' ');
 describe('dates', () => {
   const at = new Date('2026-12-19T17:30:00Z'); // 14:30 in São Paulo
 
+  it('keeps one decimal place in ratings', () => {
+    expect(createFormat('pt-BR').rating('4.50')).toBe('4,5');
+    expect(createFormat('en').rating('4.50')).toBe('4.5');
+    expect(createFormat('en').rating(5)).toBe('5.0');
+  });
+
   it('date and time follow the language', () => {
     expect(pt.dateTime(at)).toBe('19/12/2026, 14:30');
     expect(en.dateTime(at)).toBe('12/19/2026, 2:30 PM');

@@ -27,7 +27,7 @@ import {
 } from '@/app/(app)/calendar/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
 import { InteractionFields, readInteraction } from '@/components/funnel/interaction-form';
-import { useMessages } from '@/components/i18n/i18n-provider';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { BackdatedBadge } from '@/components/ui/backdated-badge';
 import { Button } from '@/components/ui/button';
 import { ClaudeIcon } from '@/components/ui/claude-icon';
@@ -35,7 +35,6 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, TextareaField } from '@/components/ui/field';
 import { spInputValue } from '@/lib/followups/business-days';
 import { snoozePresets } from '@/lib/followups/snooze';
-import { formatWhen } from '@/lib/format';
 import { safeUrl } from '@/lib/leads/links';
 import { cn } from '@/lib/utils';
 import { type InteractionDecision } from '@/lib/validation/settings';
@@ -89,17 +88,11 @@ export interface ReminderView {
   whatsapp: null | string;
 }
 
-const channelLabel = { whatsapp: 'WhatsApp', email: 'E-mail', other: 'Outro' } as const;
-const sourceLabel = { manual: 'Manual', rule: 'Regra', mcp: 'MCP' } as const;
 const syncMeta = {
-  synced: {
-    Icon: CheckCircle2,
-    text: 'Sincronizado com o Google Calendar',
-    cls: 'text-success-text',
-  },
-  pending: { Icon: Clock, text: 'Sincronização pendente', cls: 'text-text-muted' },
-  error: { Icon: AlertTriangle, text: 'Erro de sincronização', cls: 'text-danger-text' },
-  disabled: { Icon: CloudOff, text: 'Sem Google Calendar conectado', cls: 'text-text-muted' },
+  synced: { Icon: CheckCircle2, cls: 'text-success-text' },
+  pending: { Icon: Clock, cls: 'text-text-muted' },
+  error: { Icon: AlertTriangle, cls: 'text-danger-text' },
+  disabled: { Icon: CloudOff, cls: 'text-text-muted' },
 } as const;
 
 function SyncIcon({
@@ -109,7 +102,9 @@ function SyncIcon({
   error: null | string;
   status: ReminderView['syncStatus'];
 }): React.JSX.Element {
-  const { Icon, text, cls } = syncMeta[status];
+  const m = useMessages();
+  const { Icon, cls } = syncMeta[status];
+  const text = m.calendar.reminder.sync[status];
   const label = error ? `${text}: ${error}` : text;
 
   return (
@@ -148,6 +143,7 @@ export function ReminderItem({
   r: ReminderView;
   showLead?: boolean;
 }): React.JSX.Element {
+  const format = useFormat();
   const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -170,8 +166,8 @@ export function ReminderItem({
     if (!msg) return;
 
     navigator.clipboard.writeText(msg.body).then(
-      () => toast.success('Mensagem copiada'),
-      () => toast.error('Não foi possível copiar'),
+      () => toast.success(m.calendar.message.copied),
+      () => toast.error(m.calendar.message.copyFailed),
     );
   };
 
@@ -180,7 +176,7 @@ export function ReminderItem({
       const res = await fn();
 
       if (!res.ok) {
-        toast.error(res.error ?? 'Erro');
+        toast.error(res.error ?? m.errors.unknown);
 
         return;
       }
@@ -217,19 +213,16 @@ export function ReminderItem({
       close();
 
       if (res.suggestion)
-        toast('Último follow-up concluído sem resposta.', {
+        toast(m.calendar.reminder.lastFollowup, {
           duration: 15000,
           action: {
-            label: 'Marcar como Sem resposta',
+            label: m.calendar.reminder.markNoResponse,
             onClick: () => {
               markNoResponseAction(r.leadId).then(() => router.refresh());
             },
           },
         });
-      else
-        toast.success(
-          res.created ? `Concluído. ${res.created} lembrete(s) novo(s).` : 'Lembrete concluído',
-        );
+      else toast.success(m.calendar.reminder.completed(res.created));
 
       router.refresh();
     });
@@ -243,7 +236,7 @@ export function ReminderItem({
 
     if (moved > SWIPE) complete(null);
     else if (moved < -SWIPE)
-      run(() => snoozeReminderAction(r.id, 'tomorrow'), 'Adiado para amanhã, 9h30');
+      run(() => snoozeReminderAction(r.id, 'tomorrow'), m.calendar.reminder.snoozedTomorrow);
   };
 
   return (
@@ -288,16 +281,20 @@ export function ReminderItem({
           </div>
           <div className="flex items-center gap-2 text-label text-text-muted">
             <span className={cn('tabular', overdue && 'font-semibold text-danger-text')}>
-              {overdue && 'Atrasado · '}
-              {formatWhen(due)}
+              {overdue && `${m.calendar.reminder.overdue} · `}
+              {format.dateTime(due)}
             </span>
             {r.status === 'done' && r.recordedAt && (
               <>
-                {r.completedAt && <span>· Concluído em {formatWhen(new Date(r.completedAt))}</span>}
+                {r.completedAt && (
+                  <span>
+                    · {m.calendar.reminder.completedAt(format.dateTime(new Date(r.completedAt)))}
+                  </span>
+                )}
                 <BackdatedBadge recordedAt={r.recordedAt} />
               </>
             )}
-            <span>· {sourceLabel[r.source]}</span>
+            <span>· {m.calendar.reminder.source[r.source]}</span>
             <SyncIcon status={r.syncStatus} error={r.syncError} />
           </div>
         </div>
@@ -312,7 +309,7 @@ export function ReminderItem({
                 onClick={() => setShowMessage((v) => !v)}
                 className="inline-flex min-h-11 items-center gap-1 rounded-md text-text-muted hover:text-text"
               >
-                Mensagem pronta
+                {m.calendar.message.ready}
                 <ChevronDown
                   className={cn(
                     'size-4 motion-safe:transition-transform',
@@ -329,8 +326,8 @@ export function ReminderItem({
                   href={waMessage}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Enviar por WhatsApp"
-                  title="Enviar por WhatsApp"
+                  aria-label={m.calendar.message.sendWhatsapp}
+                  title={m.calendar.message.sendWhatsapp}
                   className={MESSAGE_LINK}
                 >
                   <MessageCircle className="size-4" aria-hidden />
@@ -339,21 +336,21 @@ export function ReminderItem({
               ) : open && msg.channel === 'email' && msg.url ? (
                 <a
                   href={msg.url}
-                  aria-label="Enviar por e-mail"
-                  title="Enviar por e-mail"
+                  aria-label={m.calendar.message.sendEmail}
+                  title={m.calendar.message.sendEmail}
                   className={MESSAGE_LINK}
                 >
                   <Mail className="size-4" aria-hidden />
-                  E-mail
+                  {m.calendar.message.channels.email}
                 </a>
               ) : (
-                <span className="text-text-muted">{channelLabel[msg.channel]}</span>
+                <span className="text-text-muted">{m.calendar.message.channels[msg.channel]}</span>
               )}
               {open && (
                 <button
                   type="button"
-                  aria-label="Copiar mensagem"
-                  title="Copiar mensagem"
+                  aria-label={m.calendar.message.copy}
+                  title={m.calendar.message.copy}
                   onClick={copyMessage}
                   className="grid size-11 place-items-center rounded-md text-text-muted hover:bg-surface-3 hover:text-text"
                 >
@@ -368,12 +365,13 @@ export function ReminderItem({
               >
                 {msg.channel === 'email' && msg.subject && (
                   <p>
-                    <span className="text-text-muted">Assunto:</span> {msg.subject}
+                    <span className="text-text-muted">{m.calendar.message.subject}:</span>{' '}
+                    {msg.subject}
                   </p>
                 )}
                 {msg.channel === 'email' && msg.bcc && (
                   <p>
-                    <span className="text-text-muted">Cco:</span> {msg.bcc}
+                    <span className="text-text-muted">{m.calendar.message.bcc}:</span> {msg.bcc}
                   </p>
                 )}
                 <p className="whitespace-pre-wrap">{msg.body}</p>
@@ -389,24 +387,27 @@ export function ReminderItem({
               start(async () => {
                 const s = await syncNowAction();
 
-                if (s.ok) toast(s.errors ? 'Ainda com erro.' : 'Sincronizado.');
+                if (s.ok)
+                  toast(
+                    s.errors ? m.calendar.reminder.stillFailing : m.calendar.reminder.syncedNow,
+                  );
 
                 router.refresh();
               })
             }
           >
-            Tentar sincronizar de novo
+            {m.calendar.reminder.retrySync}
           </button>
         )}
         {open && (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setDlg('complete')} loading={pending}>
               <Check className="size-4" aria-hidden />
-              Concluir
+              {m.calendar.reminder.complete}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setDlg('snooze')}>
               <Clock className="size-4" aria-hidden />
-              Adiar
+              {m.calendar.reminder.snooze}
             </Button>
             <Button
               size="sm"
@@ -417,14 +418,14 @@ export function ReminderItem({
               }}
             >
               <Pencil className="size-4" aria-hidden />
-              Editar
+              {m.calendar.reminder.edit}
             </Button>
             {msg?.missing && (
               <p className="inline-flex min-h-8 items-center gap-2 text-label text-text-muted">
                 <AlertTriangle className="size-4" aria-hidden />
                 {msg.missing === 'phone'
-                  ? 'Sem telefone no lead para abrir o WhatsApp.'
-                  : 'Sem e-mail no lead para abrir o e-mail.'}
+                  ? m.calendar.reminder.noPhone
+                  : m.calendar.reminder.noEmail}
               </p>
             )}
             {r.whatsapp && !waMessage && (
@@ -443,19 +444,23 @@ export function ReminderItem({
                 href={session}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Sessão do Claude de ${r.leadName}`}
-                title={`Sessão do Claude de ${r.leadName}`}
+                aria-label={m.calendar.reminder.sessionOf(r.leadName)}
+                title={m.calendar.reminder.sessionOf(r.leadName)}
                 className={SHORTCUT_LINK}
               >
                 <ClaudeIcon />
-                Sessão
+                {m.calendar.reminder.session}
               </a>
             )}
           </div>
         )}
       </div>
 
-      <Dialog open={dlg === 'complete'} onClose={close} title={`Concluir: ${r.title}`}>
+      <Dialog
+        open={dlg === 'complete'}
+        onClose={close}
+        title={m.calendar.reminder.completeTitle(r.title)}
+      >
         <form
           className="grid gap-3 sm:grid-cols-2"
           onSubmit={(e) => {
@@ -469,15 +474,15 @@ export function ReminderItem({
               checked={withInteraction}
               onChange={(e) => setWithInteraction(e.target.checked)}
             />
-            Registrar uma interação junto
+            {m.calendar.reminder.withInteraction}
           </label>
           {withInteraction && <InteractionFields />}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancelar
+              {m.common.cancel}
             </Button>
             <Button type="submit" loading={pending}>
-              Concluir
+              {m.calendar.reminder.complete}
             </Button>
           </div>
         </form>
@@ -485,7 +490,11 @@ export function ReminderItem({
 
       {effectsDialog}
 
-      <Dialog open={dlg === 'snooze'} onClose={close} title={`Adiar: ${r.title}`}>
+      <Dialog
+        open={dlg === 'snooze'}
+        onClose={close}
+        title={m.calendar.reminder.snoozeTitle(r.title)}
+      >
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -493,7 +502,7 @@ export function ReminderItem({
 
             const at = String(new FormData(e.currentTarget).get('at'));
 
-            run(() => snoozeReminderAction(r.id, { at }), 'Lembrete adiado');
+            run(() => snoozeReminderAction(r.id, { at }), m.calendar.reminder.snoozed);
           }}
         >
           <div className="flex flex-wrap gap-2">
@@ -503,14 +512,16 @@ export function ReminderItem({
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => run(() => snoozeReminderAction(r.id, p), 'Lembrete adiado')}
+                onClick={() =>
+                  run(() => snoozeReminderAction(r.id, p), m.calendar.reminder.snoozed)
+                }
               >
                 {m.labels.reminderSnooze[p]}
               </Button>
             ))}
           </div>
           <Field
-            label="Escolher data e hora"
+            label={m.calendar.reminder.pickDate}
             name="at"
             type="datetime-local"
             required
@@ -518,16 +529,16 @@ export function ReminderItem({
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close}>
-              Cancelar
+              {m.common.cancel}
             </Button>
             <Button type="submit" loading={pending}>
-              Adiar
+              {m.calendar.reminder.snooze}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={dlg === 'edit'} onClose={close} title="Editar lembrete">
+      <Dialog open={dlg === 'edit'} onClose={close} title={m.calendar.reminder.editTitle}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -543,35 +554,45 @@ export function ReminderItem({
                   at: f.get('at'),
                   message: draftToMessage(draft),
                 }),
-              'Lembrete atualizado',
+              m.calendar.reminder.updated,
             );
           }}
         >
-          <Field label="Título" name="title" required defaultValue={r.title} maxLength={200} />
           <Field
-            label="Data e hora"
+            label={m.calendar.reminder.title}
+            name="title"
+            required
+            defaultValue={r.title}
+            maxLength={200}
+          />
+          <Field
+            label={m.calendar.reminder.when}
             name="at"
             type="datetime-local"
             required
             defaultValue={spInputValue(due)}
           />
-          <TextareaField label="Notas" name="notes" defaultValue={r.notes ?? ''} />
+          <TextareaField
+            label={m.calendar.reminder.notes}
+            name="notes"
+            defaultValue={r.notes ?? ''}
+          />
           <ReminderMessageFields value={draft} onChange={setDraft} />
           <div className="flex justify-between gap-2">
             <Button
               type="button"
               variant="ghost"
               className="text-danger-text"
-              onClick={() => run(() => cancelReminderAction(r.id), 'Lembrete cancelado')}
+              onClick={() => run(() => cancelReminderAction(r.id), m.calendar.reminder.canceled)}
             >
-              Cancelar lembrete
+              {m.calendar.reminder.cancel}
             </Button>
             <div className="flex gap-2">
               <Button type="button" variant="ghost" onClick={close}>
-                Fechar
+                {m.common.close}
               </Button>
               <Button type="submit" loading={pending}>
-                Salvar
+                {m.common.save}
               </Button>
             </div>
           </div>

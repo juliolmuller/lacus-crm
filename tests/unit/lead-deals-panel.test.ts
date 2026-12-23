@@ -1,8 +1,10 @@
-import { createElement } from 'react';
+import { type ComponentProps, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { I18nProvider } from '@/components/i18n/i18n-provider';
 import { LeadDealsPanel } from '@/components/leads/lead-deals-panel';
+import { type Locale } from '@/lib/i18n/config';
 import { type LeadDetail } from '@/lib/services/lead-detail';
 
 // The button pulls in Server Actions (`server-only`), which cannot load outside Next; it is not under test.
@@ -18,9 +20,16 @@ function entry(id: string, title: string): LeadDetail['deals'][number] {
 const deals = [entry('deal-a', 'Site novo'), entry('deal-b', 'Manutenção')];
 const lead = { id: 'lead-1', doNotContact: true };
 
-function render(currentDealId?: string): string {
-  return renderToStaticMarkup(createElement(LeadDealsPanel, { lead, deals, currentDealId }));
+function renderPanel(
+  props: ComponentProps<typeof LeadDealsPanel>,
+  locale: Locale = 'pt-BR',
+): string {
+  return renderToStaticMarkup(
+    createElement(I18nProvider, { locale }, createElement(LeadDealsPanel, props)),
+  );
 }
+
+const render = (currentDealId?: string): string => renderPanel({ lead, deals, currentDealId });
 
 describe('LeadDealsPanel', () => {
   it('links every deal and marks none as current by default', () => {
@@ -49,24 +58,25 @@ describe('LeadDealsPanel', () => {
 
       return { ...e, deal: { ...e.deal, status: 'lost' } } as LeadDetail['deals'][number];
     };
-    const html = renderToStaticMarkup(
-      createElement(LeadDealsPanel, {
-        lead,
-        deals: [
-          lost('deal-x', 'Perdida X'),
-          lost('deal-y', 'Perdida Y'),
-          entry('deal-o', 'Aberta'),
-        ],
-      }),
-    );
+    const html = renderPanel({
+      lead,
+      deals: [lost('deal-x', 'Perdida X'), lost('deal-y', 'Perdida Y'), entry('deal-o', 'Aberta')],
+    });
 
     expect(html.indexOf('Aberta')).toBeLessThan(html.indexOf('Perdida X'));
     expect(html.indexOf('Perdida X')).toBeLessThan(html.indexOf('Perdida Y'));
   });
 
   it('keeps the empty state when there are no deals', () => {
-    const html = renderToStaticMarkup(createElement(LeadDealsPanel, { lead, deals: [] }));
+    const html = renderPanel({ lead, deals: [] });
 
     expect(html).toContain('Sem negociação para este lead.');
+  });
+
+  it('follows the language of the provider', () => {
+    const html = renderPanel({ lead, deals, currentDealId: 'deal-a' }, 'en');
+
+    expect(html).toContain('Abordado · open · this deal'); // the stage name is data
+    expect(html).not.toContain('esta negociação');
   });
 });

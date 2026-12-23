@@ -5,6 +5,7 @@ import { useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { updateDealAction } from '@/app/(app)/funnel/actions';
+import { useInputHint, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Field, TextareaField } from '@/components/ui/field';
 
@@ -24,6 +25,8 @@ interface Props {
  * Editable deal data (SPEC 6.3).
  */
 export function DealForm({ id, deal }: Props): React.JSX.Element {
+  const m = useMessages();
+  const hint = useInputHint();
   const router = useRouter();
   const [pending, start] = useTransition();
 
@@ -44,13 +47,13 @@ export function DealForm({ id, deal }: Props): React.JSX.Element {
             return;
           }
 
-          toast.success('Negociação salva');
+          toast.success(m.funnel.form.saved);
           router.refresh();
         });
       }}
     >
       <Field
-        label="Título"
+        label={m.funnel.form.title}
         name="title"
         defaultValue={deal.title}
         required
@@ -58,15 +61,17 @@ export function DealForm({ id, deal }: Props): React.JSX.Element {
         className="sm:col-span-2"
       />
       <Field
-        label="Valor (R$)"
+        label={m.funnel.form.value}
         name="value"
         inputMode="decimal"
+        help={hint.money}
+        // typed and parsed in the Brazilian format in every language (DECISIONS "Runtime language")
         defaultValue={
           deal.value ? Number(deal.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''
         }
       />
       <Field
-        label="Probabilidade (%)"
+        label={m.funnel.form.probability}
         name="probability"
         type="number"
         min={0}
@@ -74,26 +79,26 @@ export function DealForm({ id, deal }: Props): React.JSX.Element {
         defaultValue={deal.probability ?? ''}
       />
       <Field
-        label="Tipo de serviço"
+        label={m.funnel.form.serviceType}
         name="serviceType"
         defaultValue={deal.serviceType ?? ''}
         maxLength={100}
       />
       <Field
-        label="Previsão de fechamento"
+        label={m.funnel.form.expectedCloseOn}
         name="expectedCloseOn"
         type="date"
         defaultValue={deal.expectedCloseOn ?? ''}
       />
       <TextareaField
-        label="Observações"
+        label={m.funnel.form.notes}
         name="notes"
         defaultValue={deal.notes ?? ''}
         className="sm:col-span-2"
       />
       <div className="flex justify-end sm:col-span-2">
         <Button type="submit" loading={pending}>
-          Salvar alterações
+          {m.funnel.form.submit}
         </Button>
       </div>
     </form>

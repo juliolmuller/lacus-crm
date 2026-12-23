@@ -6,69 +6,68 @@ import { ReminderItem } from '@/components/reminders/reminder-item';
 import { rowToView } from '@/components/reminders/view';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getDb } from '@/lib/db';
+import { getMessages } from '@/lib/i18n/server';
 import { listReminders, type ReminderTab, whatsappLinks } from '@/lib/services/reminders';
 import { cn } from '@/lib/utils';
 
-export const metadata: Metadata = { title: 'Calendário' };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
 
-const tabs: Array<{ empty: string; id: ReminderTab; label: string }> = [
-  { id: 'overdue', label: 'Atrasados', empty: 'Nada atrasado. Bom trabalho!' },
-  { id: 'today', label: 'Hoje', empty: 'Nenhum lembrete para o resto de hoje.' },
-  { id: 'upcoming', label: 'Próximos', empty: 'Nada agendado para os próximos dias.' },
-  { id: 'done', label: 'Concluídos', empty: 'Nenhum lembrete concluído ainda.' },
-];
+  return { title: m.calendar.title };
+}
+
+const tabs = ['overdue', 'today', 'upcoming', 'done'] as const satisfies ReminderTab[];
 
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }): Promise<React.JSX.Element> {
+  const m = await getMessages();
   const { tab: raw } = await searchParams;
-  const tab = tabs.find((t) => t.id === raw)?.id ?? 'today';
+  const tab = tabs.find((t) => t === raw) ?? 'today';
   const db = getDb();
   const now = new Date();
   const { rows, counts } = await listReminders(db, tab, now);
   const links = await whatsappLinks(db, rows, now);
-  const current = tabs.find((t) => t.id === tab)!;
 
   return (
     <section className="flex max-w-4xl flex-col gap-4">
-      <h1 className="text-page">Calendário</h1>
+      <h1 className="text-page">{m.calendar.title}</h1>
       <nav
-        aria-label="Filtro de lembretes"
+        aria-label={m.calendar.filter}
         className="flex gap-1 overflow-x-auto border-b border-border pb-px"
       >
         {tabs.map((t) => (
           <Link
-            key={t.id}
-            href={`/calendar?tab=${t.id}`}
-            aria-current={t.id === tab ? 'page' : undefined}
+            key={t}
+            href={`/calendar?tab=${t}`}
+            aria-current={t === tab ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 px-3 py-2 text-body whitespace-nowrap',
-              t.id === tab
+              t === tab
                 ? 'border-primary text-text'
                 : 'border-transparent text-text-muted hover:text-text',
             )}
           >
-            {t.label}
-            {(t.id === 'overdue' || t.id === 'today') && counts[t.id] > 0 && (
+            {m.calendar.tabs[t]}
+            {(t === 'overdue' || t === 'today') && counts[t] > 0 && (
               <span className="tabular ml-1.5 rounded-full bg-surface-3 px-1.5 text-label">
-                {counts[t.id]}
+                {counts[t]}
               </span>
             )}
           </Link>
         ))}
       </nav>
       {rows.length ? (
-        <ul className="flex flex-col gap-2" aria-label={current.label}>
+        <ul className="flex flex-col gap-2" aria-label={m.calendar.tabs[tab]}>
           {rows.map((r) => (
             <ReminderItem key={r.id} r={rowToView(r, now, links.get(r.id) ?? null)} />
           ))}
         </ul>
       ) : (
-        <EmptyState icon={BellOff} title={current.empty}>
-          Os lembretes nascem das regras de follow-up, ao registrar interações, e do botão “Novo
-          lembrete” no lead ou na negociação.
+        <EmptyState icon={BellOff} title={m.calendar.empty[tab]}>
+          {m.calendar.emptyHint}
         </EmptyState>
       )}
     </section>

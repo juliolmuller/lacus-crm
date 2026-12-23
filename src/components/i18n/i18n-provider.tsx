@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, use, useEffect, useMemo, useState } from 'react';
 
-import { type Locale, LOCALE_COOKIE, LOCALES } from '@/lib/i18n/config';
+import { DEFAULT_LOCALE, type Locale, LOCALE_COOKIE, LOCALES } from '@/lib/i18n/config';
 import { createFormat, type Format } from '@/lib/i18n/format';
 import { catalogs, type Messages } from '@/lib/i18n/messages';
 
@@ -37,7 +37,7 @@ export function I18nProvider({
   locale: serverLocale,
   children,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   locale: Locale;
 }): React.JSX.Element {
   const [locale, setLocale] = useState(serverLocale);
@@ -89,3 +89,15 @@ export const useMessages = (): Messages => useI18n().m;
  * `getFormat`).
  */
 export const useFormat = (): Format => useI18n().format;
+
+/**
+ * Help text of the fields typed in the Brazilian format whatever the language
+ * (docs/DECISIONS.md "Runtime language"). In pt-BR they need none.
+ */
+export function useInputHint(): { date?: string; money?: string } {
+  const { locale, m } = useI18n();
+
+  return locale === DEFAULT_LOCALE
+    ? {}
+    : { date: m.common.dateInputHint, money: m.common.moneyInputHint };
+}

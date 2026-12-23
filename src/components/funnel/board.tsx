@@ -31,8 +31,8 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { applyStageLeadStatusAction, moveDealAction } from '@/app/(app)/funnel/actions';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { EmptyState } from '@/components/ui/empty-state';
-import { formatMoney } from '@/lib/format';
 import { useRefreshOnFocus } from '@/lib/hooks/use-refresh-on-focus';
 import { type BoardCard, type BoardStage } from '@/lib/services/deals';
 import { cn } from '@/lib/utils';
@@ -151,13 +151,15 @@ function Column({
   stages: Array<{ id: number; name: string }>;
   today: string;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
   const { setNodeRef, isOver } = useDroppable({ id: colId(stage.id) });
   const closed = stage.isWon || stage.isLost;
 
   return (
     <section
       id={colId(stage.id)}
-      aria-label={`${stage.name}, ${stage.count} negociações`}
+      aria-label={m.funnel.board.column(stage.name, stage.count)}
       tabIndex={-1} // focus target when the card is not in the list (see the pending focus on the board)
       className={cn(
         'flex w-[85vw] shrink-0 snap-center flex-col rounded-lg border border-border bg-surface-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary md:w-72',
@@ -175,12 +177,12 @@ function Column({
             {stage.count}
           </span>
         </h2>
-        <p className="tabular text-label text-text-muted">{formatMoney(stage.total)}</p>
+        <p className="tabular text-label text-text-muted">{format.money(stage.total)}</p>
       </header>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <ul
           ref={setNodeRef}
-          aria-label={`Cartões de ${stage.name}`}
+          aria-label={m.funnel.board.cards(stage.name)}
           className="flex max-h-[calc(100dvh-17rem)] min-h-24 flex-col gap-2 overflow-y-auto p-2"
         >
           {ids
@@ -199,14 +201,14 @@ function Column({
             ))}
           {!ids.length && (
             <li className="grid flex-1 place-items-center p-4 text-center text-label text-text-muted">
-              {closed ? 'Solte aqui para encerrar' : 'Nenhuma negociação'}
+              {closed ? m.funnel.board.dropToClose : m.funnel.board.columnEmpty}
             </li>
           )}
         </ul>
       </SortableContext>
       {closed && stage.count > ids.length && (
         <p className="border-t border-border p-2 text-center text-label text-text-muted">
-          Mostrando as {ids.length} mais recentes de {stage.count}
+          {m.funnel.board.showingLatest(ids.length, stage.count)}
         </p>
       )}
     </section>
@@ -224,6 +226,7 @@ export function FunnelBoard({
   stages: Stage[];
   today: string;
 }): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { ask, dialog: statusDialog, open: statusOpen } = useStageLeadStatusConfirm();
@@ -298,7 +301,7 @@ export function FunnelBoard({
 
   /**
    * ← → go straight to the neighboring column (the dnd-kit default picks the
-   * coluna primeiro); ↑ ↓ reordenam.
+   * column first); ↑ ↓ reorder.
    */
   const coordinateGetter: KeyboardCoordinateGetter = (event, args) => {
     if (event.code !== 'ArrowLeft' && event.code !== 'ArrowRight')
@@ -327,26 +330,26 @@ export function FunnelBoard({
 
   const containerOf = (c: Cols, id: UniqueIdentifier): string | undefined =>
     String(id) in c ? String(id) : Object.keys(c).find((k) => c[k]!.includes(String(id)));
-  const nameOf = (id: UniqueIdentifier): string => byId.get(String(id))?.leadName ?? 'cartão';
+  const nameOf = (id: UniqueIdentifier): string =>
+    byId.get(String(id))?.leadName ?? m.funnel.drag.card;
   const where = (id: UniqueIdentifier): string => {
     const k = containerOf(cols, id);
 
-    if (!k) return 'fora das colunas';
+    if (!k) return m.funnel.drag.outside;
 
     const idx = String(id) in cols ? cols[k]!.length + 1 : cols[k]!.indexOf(String(id)) + 1;
 
-    return `coluna ${stageById.get(k)?.name}, posição ${idx} de ${cols[k]!.length}`;
+    return m.funnel.drag.where(stageById.get(k)?.name ?? '', idx, cols[k]!.length);
   };
   const announcements: Announcements = {
-    onDragStart: ({ active: a }) => `Pegou o cartão ${nameOf(a.id)}, na ${where(a.id)}.`,
+    onDragStart: ({ active: a }) => m.funnel.drag.start(nameOf(a.id), where(a.id)),
     onDragOver: ({ active: a, over }) =>
-      over ? `Cartão ${nameOf(a.id)} sobre a ${where(over.id)}.` : undefined,
+      over ? m.funnel.drag.over(nameOf(a.id), where(over.id)) : undefined,
     onDragEnd: ({ active: a, over }) =>
       over
-        ? `Cartão ${nameOf(a.id)} solto na ${where(a.id)}.`
-        : `Cartão ${nameOf(a.id)} solto fora das colunas.`,
-    onDragCancel: ({ active: a }) =>
-      `Movimento cancelado. O cartão ${nameOf(a.id)} voltou ao lugar.`,
+        ? m.funnel.drag.dropped(nameOf(a.id), where(a.id))
+        : m.funnel.drag.droppedOutside(nameOf(a.id)),
+    onDragCancel: ({ active: a }) => m.funnel.drag.canceled(nameOf(a.id)),
   };
 
   const open = (id: string): void => {
@@ -380,7 +383,7 @@ export function FunnelBoard({
       stageId: stageOf(to),
       prevId: list[i - 1] ?? null,
       nextId: list[i + 1] ?? null,
-    }).catch(() => ({ ok: false as const, error: 'Sem conexão. A negociação voltou ao lugar.' }));
+    }).catch(() => ({ ok: false as const, error: m.funnel.board.moveFailed }));
 
     setSaving((n) => n - 1);
 
@@ -410,17 +413,17 @@ export function FunnelBoard({
           dealId: id,
           stageId: stageOf(to),
           decision,
-        }).catch(() => ({ ok: false as const, error: 'Sem conexão. O status do lead não mudou.' }));
+        }).catch(() => ({ ok: false as const, error: m.funnel.board.statusFailed }));
 
         if (!s.ok) toast.error(s.error);
       }
     }
 
     if (undo)
-      toast(`${nameOf(id)}: movida para ${stageById.get(to)?.name}`, {
+      toast(m.funnel.board.moved(nameOf(id), stageById.get(to)?.name ?? ''), {
         duration: 8000,
         action: {
-          label: 'Desfazer',
+          label: m.funnel.board.undo,
           onClick: () => {
             const back = place(next, id, undo.to, undo.prevId, undo.nextId);
             const had = focusedPart(id); // with the focus on the toast, nothing moves
@@ -571,14 +574,14 @@ export function FunnelBoard({
 
   if (!stages.length || (!total && !snoozedCount && stages.every((s) => !s.count)))
     return (
-      <EmptyState icon={Handshake} title="Nenhuma negociação ainda">
-        Abra um lead em Leads e use “Criar negociação” para começar o funil.
+      <EmptyState icon={Handshake} title={m.funnel.board.empty}>
+        {m.funnel.board.emptyHint}
       </EmptyState>
     );
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
-      <nav aria-label="Etapas" className="flex gap-2 overflow-x-auto pb-1 md:hidden">
+      <nav aria-label={m.funnel.board.stages} className="flex gap-2 overflow-x-auto pb-1 md:hidden">
         {stages.map((s, i) => (
           <button
             key={s.id}
@@ -604,8 +607,7 @@ export function FunnelBoard({
         accessibility={{
           announcements,
           screenReaderInstructions: {
-            draggable:
-              'Para mover o cartão, pressione espaço. Use as setas para mudar de posição ou de coluna, espaço para soltar e Esc para cancelar. Enter abre os detalhes.',
+            draggable: m.funnel.drag.instructions,
           },
         }}
         onDragStart={onDragStart}

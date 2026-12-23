@@ -1,4 +1,4 @@
-import { formatWhen } from '@/lib/format';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { leadToRow } from '@/lib/leads/csv';
 import { formatCityNeighborhood } from '@/lib/normalize';
 import { type LeadDetail } from '@/lib/services/lead-detail';
@@ -8,7 +8,7 @@ import { LeadDataForm } from './lead-data-form';
 /**
  * Lead "Dados" panel: the editable form plus the read-only metadata.
  */
-export function LeadDataPanel({
+export async function LeadDataPanel({
   lead,
   niche,
   region,
@@ -20,7 +20,9 @@ export function LeadDataPanel({
   niches: string[];
   region: LeadDetail['region'];
   regions: string[];
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const m = await getMessages();
+  const format = await getFormat();
   const row = leadToRow(lead, niche, formatCityNeighborhood(region));
 
   return (
@@ -30,14 +32,14 @@ export function LeadDataPanel({
       niches={niches}
       regions={regions}
       meta={[
-        { label: 'Planilha de origem', value: lead.sourceSheet ?? '' },
-        { label: 'Criado em', value: formatWhen(lead.createdAt) },
-        { label: 'Atualizado em', value: formatWhen(lead.updatedAt) },
+        { label: m.leads.data.sourceSheet, value: lead.sourceSheet ?? '' },
+        { label: m.leads.data.createdAt, value: format.dateTime(lead.createdAt) },
+        { label: m.leads.data.updatedAt, value: format.dateTime(lead.updatedAt) },
         {
-          label: 'Score calculado em',
-          value: lead.scoreComputedAt ? formatWhen(lead.scoreComputedAt) : '',
+          label: m.leads.data.scoredAt,
+          value: lead.scoreComputedAt ? format.dateTime(lead.scoreComputedAt) : '',
         },
-        { label: 'Prioridade', value: lead.priority?.toString() ?? '' },
+        { label: m.leads.data.priority, value: lead.priority?.toString() ?? '' },
       ]}
     />
   );
