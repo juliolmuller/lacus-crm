@@ -91,8 +91,9 @@ jobs:
             3. Look for real problems: bugs, regressions, security or privacy
                issues, broken AGENTS.md rules (including the Language rule: a PR
                title or body, commit subject, new code comment, identifier, route,
-               test name or doc text in Portuguese, outside the UI strings and
-               lead-facing content AGENTS.md exempts), missing or wrong tests, migrations
+               test name or doc text in Portuguese, outside the pt-BR catalogs,
+               data and lead-facing content AGENTS.md exempts; a UI string
+               hardcoded or missing in one of the two languages), missing or wrong tests, migrations
                without a `drizzle/down` rollback, accessibility regressions, docs that
                should have changed with the code. Skip style nits that the
                linter already enforces and anything you are not confident about.

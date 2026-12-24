@@ -1,5 +1,8 @@
 /**
- * Pt-BR labels of the lead enums (SPEC 4.2 and the spreadsheet).
+ * Pt-BR labels of the lead enums (SPEC 4.2 and the spreadsheet). They are data:
+ * the CSV and the form values use them. The screen shows `m.labels`
+ * (src/lib/i18n/messages/labels.ts), whose pt-BR side is built from these
+ * maps.
  */
 export const statusLabel = {
   new: 'Novo',

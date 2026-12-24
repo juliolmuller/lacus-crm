@@ -4,6 +4,8 @@
 
 The app is installable and opens offline at `/~offline`, with the latest snapshot (today's and overdue reminders, the top 50 leads). The service worker only exists in a production build (`next build`); it is off in `next dev`.
 
+The offline page follows the language chosen in Configurações > Aparência, also when it changed after the page was stored: the page reads the `lacus-locale` cookie on the device. The app name, description and icon shortcuts come from the manifest and are always in Portuguese.
+
 ### Quick check on desktop (Chrome)
 
 1. Open the production site, sign in and browse around a bit.
