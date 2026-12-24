@@ -30,7 +30,14 @@ export function LanguageSelector(): React.JSX.Element {
     if (pending || (next === locale && next === cookieLocale())) return;
 
     const failed = (error: string): void => {
-      setLocale(locale);
+      // back to the cookie, which another tab may have changed during the request
+      const saved = cookieLocale();
+
+      setLocale(saved);
+
+      // offline, a refresh would replace the page with the offline one
+      if (saved !== locale && navigator.onLine) router.refresh();
+
       toast.error(error);
     };
 

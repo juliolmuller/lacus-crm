@@ -179,7 +179,7 @@ describe('parseLeadRow', () => {
 });
 
 describe('numbers typed in a form', () => {
-  it.each(['1,500.00', 'R$1,500.00', '1,500', '1,250', '12,345,678', '-1,500'])(
+  it.each(['1,500.00', 'R$1,500.00', '1,500', '1,250', '12,345,678', '-1,500', '+1,500'])(
     'refuses %s, which the Brazilian format would read about 1000 times smaller',
     (raw) => {
       expect(() => parseTypedNumber(raw)).toThrow(/formato brasileiro/);
@@ -197,11 +197,16 @@ describe('numbers typed in a form', () => {
     expect(parseTypedNumber(raw)).toBe(n);
   });
 
-  it('applies to the money and integer fields of a typed row, not to a spreadsheet', () => {
-    const row = { 'Valor da proposta (R$)': '1,500.00', 'Nº de avaliações no Maps': '1,250' };
+  it('applies to the money, integer and rating fields of a typed row, not to a spreadsheet', () => {
+    const row = {
+      'Valor da proposta (R$)': '1,500.00',
+      'Nº de avaliações no Maps': '1,250',
+      'Nota no Maps': '4,500',
+    };
     const typed = parseLeadRow(row, { typed: true });
 
     expect(typed.issues.map((i) => [i.field, i.code])).toEqual([
+      ['mapsRating', 'englishNumber'],
       ['mapsReviews', 'englishNumber'],
       ['proposalValue', 'englishNumber'],
     ]);

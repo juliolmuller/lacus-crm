@@ -265,7 +265,8 @@ export function parseNumber(raw: string): number {
 export function parseTypedNumber(raw: string): number {
   const v = raw.replace(/R\$|\s/g, '');
 
-  if (/,.*\./.test(v) || /^-?\d{1,3}(?:,\d{3})+$/.test(v)) throw new RowError('englishNumber', raw);
+  if (/,.*\./.test(v) || /^[+-]?\d{1,3}(?:,\d{3})+$/.test(v))
+    throw new RowError('englishNumber', raw);
 
   return parseNumber(raw);
 }
@@ -393,7 +394,7 @@ export function parseLeadRow(
           out.place = raw;
           break;
         case 'rating': {
-          const n = raw ? parseNumber(raw) : null;
+          const n = raw ? toNumber(raw) : null;
 
           if (n !== null && (n < 0 || n > 5)) throw new RowError('ratingOutOfRange', raw);
 

@@ -80,7 +80,8 @@ const ptBR = {
       deal_stage_entered: 'Entrou numa etapa',
       interaction_logged: 'Interação registrada',
     },
-    offset: (days: number) => (days < 0 ? `${-days} d.u. antes da data` : `+${days} d.u.`),
+    offset: (days: number) =>
+      days < 0 ? `${ptNumber(-days)} d.u. antes da data` : `+${ptNumber(days)} d.u.`,
     active: 'Ativa',
     inactive: 'Desativada',
     edit: 'Editar',
@@ -354,7 +355,7 @@ const en = {
       const n = Math.abs(days);
       const unit = n === 1 ? 'business day' : 'business days';
 
-      return days < 0 ? `${n} ${unit} before the date` : `+${n} ${unit}`;
+      return days < 0 ? `${enNumber(n)} ${unit} before the date` : `+${enNumber(n)} ${unit}`;
     },
     active: 'Active',
     inactive: 'Disabled',

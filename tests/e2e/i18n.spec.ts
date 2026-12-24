@@ -73,6 +73,31 @@ test('the language stays as it was, with a warning, when it cannot be saved', as
   await expect(h1(page, 'Configurações')).toBeVisible();
 });
 
+test('a failed save keeps the language another tab saved meanwhile', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto('/api/e2e/login?next=/settings');
+  await page.route('**/settings', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+
+    await setLocale(context, baseURL, 'en'); // the other tab, while this request is on its way
+
+    return route.abort();
+  });
+
+  const english = page.getByRole('radio', { name: 'English' });
+
+  await expect(async () => {
+    await english.click(); // before hydration the click may be lost
+    await expect(page.getByText('Não foi possível trocar o idioma')).toBeVisible({ timeout: 3000 });
+  }).toPass();
+  await expect(english).toBeChecked();
+  await expect(html(page)).toHaveAttribute('lang', 'en');
+  await expect(h1(page, 'Settings')).toBeVisible();
+});
+
 test('the arrow keys choose the language, with a single Tab stop', async ({ page }) => {
   await page.goto('/api/e2e/login?next=/settings');
 

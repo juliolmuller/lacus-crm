@@ -46,7 +46,7 @@ const ptBR = {
   card: {
     snoozedUntil: (date: string) => `Adiada até ${date}`,
     followup: (when: string) => `Follow-up: ${when}`,
-    daysInStage: (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'} na etapa`,
+    daysInStage: (n: number) => `${ptNumber(n)} ${n === 1 ? 'dia' : 'dias'} na etapa`,
     whatsapp: (lead: string) => `WhatsApp de ${lead}`,
     sendByWhatsapp: (lead: string) => `Enviar mensagem pronta por WhatsApp a ${lead}`,
     sendByEmail: (lead: string) => `Enviar mensagem pronta por e-mail a ${lead}`,
@@ -88,7 +88,7 @@ const ptBR = {
           ? 'Nenhum lembrete movido.'
           : moved === 1
             ? '1 lembrete movido.'
-            : `${moved} lembretes movidos.`
+            : `${ptNumber(moved)} lembretes movidos.`
       }`,
     until: (date: string) => `Adiada até ${date}`,
     reactivate: 'Reativar agora',
@@ -141,7 +141,7 @@ const ptBR = {
     saved: (reminders: number) =>
       reminders === 0
         ? 'Interação registrada'
-        : `Interação registrada. ${reminders} ${reminders === 1 ? 'lembrete criado' : 'lembretes criados'}.`,
+        : `Interação registrada. ${ptNumber(reminders)} ${reminders === 1 ? 'lembrete criado' : 'lembretes criados'}.`,
   },
   effects: {
     title: 'Aplicar as mudanças desta interação?',
@@ -233,7 +233,7 @@ const en = {
   card: {
     snoozedUntil: (date) => `Snoozed until ${date}`,
     followup: (when) => `Follow-up: ${when}`,
-    daysInStage: (n) => `${n} ${n === 1 ? 'day' : 'days'} in this stage`,
+    daysInStage: (n) => `${enNumber(n)} ${n === 1 ? 'day' : 'days'} in this stage`,
     whatsapp: (lead) => `WhatsApp ${lead}`,
     sendByWhatsapp: (lead) => `Send the prepared message to ${lead} on WhatsApp`,
     sendByEmail: (lead) => `Send the prepared message to ${lead} by email`,
@@ -275,7 +275,7 @@ const en = {
           ? 'No reminders moved.'
           : moved === 1
             ? '1 reminder moved.'
-            : `${moved} reminders moved.`
+            : `${enNumber(moved)} reminders moved.`
       }`,
     until: (date) => `Snoozed until ${date}`,
     reactivate: 'Reactivate now',
@@ -328,7 +328,7 @@ const en = {
     saved: (reminders) =>
       reminders === 0
         ? 'Interaction logged'
-        : `Interaction logged. ${reminders} ${reminders === 1 ? 'reminder' : 'reminders'} created.`,
+        : `Interaction logged. ${enNumber(reminders)} ${reminders === 1 ? 'reminder' : 'reminders'} created.`,
   },
   effects: {
     title: 'Apply the changes from this interaction?',

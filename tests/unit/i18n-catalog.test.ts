@@ -1,4 +1,4 @@
-import { isValidElement, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -38,6 +38,11 @@ const call = (message: unknown, n: number): unknown => {
 };
 const textOf = (out: unknown): string =>
   typeof out === 'string' ? out : renderToStaticMarkup(out as ReactElement);
+// what is on the screen: an empty fragment or an element with no text is nothing
+const visible = (out: unknown): string =>
+  textOf(out)
+    .replace(/<[^>]*>/g, '')
+    .trim();
 
 describe('catalogs', () => {
   it('have the same keys', () => {
@@ -63,13 +68,7 @@ describe('catalogs', () => {
       if (typeof v === 'string') expect(v.trim(), k).not.toBe('');
       else
         // 1 and 2 cover the singular and the plural
-        for (const n of [1, 2]) {
-          const out = call(v, n);
-
-          expect((typeof out === 'string' && out.trim() !== '') || isValidElement(out), k).toBe(
-            true,
-          );
-        }
+        for (const n of [1, 2]) expect(visible(call(v, n)), k).not.toBe('');
     }
   });
 
@@ -87,6 +86,14 @@ describe('catalogs', () => {
     expect(catalogs['pt-BR'].settings.score.recalculated(1500)).toBe('1.500 leads recalculados');
     expect(catalogs['pt-BR'].nav.google.unsynced(1500)).toMatch(/^1\.500 lembretes/);
     expect(catalogs.en.nav.google.unsynced(1500)).toMatch(/^1,500 reminders/);
+    expect(catalogs['pt-BR'].funnel.card.daysInStage(1000)).toBe('1.000 dias na etapa');
+    expect(catalogs.en.funnel.card.daysInStage(1000)).toBe('1,000 days in this stage');
+    expect(catalogs['pt-BR'].settings.followups.offset(1500)).toBe('+1.500 d.u.');
+    expect(catalogs['pt-BR'].settings.followups.offset(-1500)).toBe('1.500 d.u. antes da data');
+    expect(catalogs.en.settings.followups.offset(1500)).toBe('+1,500 business days');
+    expect(catalogs.en.settings.followups.offset(-1)).toBe('1 business day before the date');
+    expect(catalogs['pt-BR'].funnel.snooze.done('HOJE', 1500)).toMatch(/1\.500 lembretes movidos/);
+    expect(catalogs.en.funnel.snooze.done('TODAY', 1500)).toMatch(/1,500 reminders moved/);
     expect(textOf(catalogs['pt-BR'].dashboard.prospecting.requestsToday('1.250', 1500))).toBe(
       '1.250 / 1.500 requisições hoje',
     );

@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Calendar page and reminders (list, lead and deal).
  */
@@ -35,7 +37,7 @@ const ptBR = {
     completed: (created: number) =>
       created === 0
         ? 'Lembrete concluído'
-        : `Concluído. ${created} ${created === 1 ? 'lembrete novo' : 'lembretes novos'}.`,
+        : `Concluído. ${ptNumber(created)} ${created === 1 ? 'lembrete novo' : 'lembretes novos'}.`,
     lastFollowup: 'Último follow-up concluído sem resposta.',
     markNoResponse: 'Marcar como Sem resposta',
     snooze: 'Adiar',
@@ -118,7 +120,7 @@ const en = {
     completed: (created) =>
       created === 0
         ? 'Reminder completed'
-        : `Completed. ${created} new ${created === 1 ? 'reminder' : 'reminders'}.`,
+        : `Completed. ${enNumber(created)} new ${created === 1 ? 'reminder' : 'reminders'}.`,
     lastFollowup: 'Last follow-up completed without a reply.',
     markNoResponse: 'Mark as No reply',
     snooze: 'Snooze',

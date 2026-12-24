@@ -781,14 +781,18 @@ describe('dashboard: settings and crm_dashboard_summary', () => {
 
   it('the tool answers for {}, 30, "30" and "all"; {} and "30" are equivalent to 30', async () => {
     await inTx(async (tx) => {
+      await world(tx); // a queue item with an error: there is an alert to project
+
       const run = (x: object) =>
         dashboardSummary.run(dashboardSummary.input.parse(x), { db: tx, actor: 'test' });
       const base = await run({ period: 30 });
 
       expect(base).toHaveProperty('kpis');
 
-      for (const a of (base as { alerts: object[] }).alerts)
-        expect(Object.keys(a)).toEqual(['kind', 'message', 'href']);
+      const { alerts } = base as { alerts: object[] };
+
+      expect(alerts).not.toEqual([]);
+      for (const a of alerts) expect(Object.keys(a)).toEqual(['kind', 'message', 'href']);
 
       expect(await run({})).toEqual(base);
       expect(await run({ period: '30' })).toEqual(base);
