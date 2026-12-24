@@ -135,7 +135,9 @@ export function TemplateSettings({
                   {x.active ? t.active : t.inactive}
                 </Badge>
               </p>
-              <p className="line-clamp-2 text-label text-text-muted">{x.body}</p>
+              <p lang="pt-BR" className="line-clamp-2 text-label text-text-muted">
+                {x.body}
+              </p>
             </div>
             <Button
               variant="secondary"
