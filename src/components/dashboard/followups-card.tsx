@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { ReminderItem } from '@/components/reminders/reminder-item';
 import { type FollowupItem } from '@/lib/dashboard/followup-items';
-import { getMessages } from '@/lib/i18n/server';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 
 import { Empty, Panel } from './panel';
 import { ResumeDealItem } from './resume-deal-item';
@@ -37,7 +37,7 @@ export async function FollowupsCard({
   bands: Band[];
   today: string;
 }): Promise<React.JSX.Element> {
-  const m = await getMessages();
+  const [m, format] = await Promise.all([getMessages(), getFormat()]);
   const total = bands.reduce((s, b) => s + b.count, 0);
 
   return (
@@ -71,7 +71,7 @@ export async function FollowupsCard({
                 {b.id === 'overdue' && b.count > 0 && (
                   <AlertTriangle className="size-4" aria-hidden />
                 )}
-                {b.title} <span className="tabular">({b.count})</span>
+                {b.title} <span className="tabular">({format.number(b.count)})</span>
               </h3>
               {b.items.length ? (
                 <ul className="flex flex-col gap-2">

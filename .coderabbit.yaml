@@ -1,15 +1,22 @@
 # Temporary: splits the review of PR #169 (over 200 files) under the 100-file limit.
-# Removed before the merge. Batch 2 of 3: routes and feature components.
+# Removed before the merge. Batch 3 of 3: tests, docs, configuration and what changed after its batch.
 inheritance: true
 reviews:
   auto_review:
     enabled: false
   path_filters:
-    - 'src/app/**'
-    - 'src/components/brand/**'
-    - 'src/components/dashboard/**'
-    - 'src/components/design-system/**'
-    - 'src/components/funnel/**'
-    - 'src/components/leads/**'
-    - 'src/components/queue/**'
-    - 'src/components/reminders/**'
+    - 'tests/**'
+    - 'docs/**'
+    - '.github/**'
+    - '*.md'
+    - '*.mjs'
+    - '*.ts'
+    - 'src/app/layout.tsx'
+    - 'src/components/i18n/**'
+    - 'src/components/pwa/**'
+    - 'src/components/ui/**'
+    - 'src/components/settings/**'
+    - 'src/components/leads/leads-table.tsx'
+    - 'src/lib/i18n/*.ts'
+    - 'src/lib/leads/**'
+    - 'src/lib/services/**'

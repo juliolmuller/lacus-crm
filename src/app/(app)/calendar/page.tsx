@@ -6,7 +6,7 @@ import { ReminderItem } from '@/components/reminders/reminder-item';
 import { rowToView } from '@/components/reminders/view';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getDb } from '@/lib/db';
-import { getMessages } from '@/lib/i18n/server';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { listReminders, type ReminderTab, whatsappLinks } from '@/lib/services/reminders';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +23,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }): Promise<React.JSX.Element> {
-  const m = await getMessages();
+  const [m, format] = await Promise.all([getMessages(), getFormat()]);
   const { tab: raw } = await searchParams;
   const tab = tabs.find((t) => t === raw) ?? 'today';
   const db = getDb();
@@ -53,7 +53,7 @@ export default async function Page({
             {m.calendar.tabs[t]}
             {(t === 'overdue' || t === 'today') && counts[t] > 0 && (
               <span className="tabular ml-1.5 rounded-full bg-surface-3 px-1.5 text-label">
-                {counts[t]}
+                {format.number(counts[t])}
               </span>
             )}
           </Link>

@@ -174,7 +174,7 @@ function Column({
           />
           <span className="truncate">{stage.name}</span>
           <span className="ml-auto rounded-full bg-surface-3 px-2 text-label text-text-muted">
-            {stage.count}
+            {format.number(stage.count)}
           </span>
         </h2>
         <p className="tabular text-label text-text-muted">{format.money(stage.total)}</p>
@@ -227,6 +227,7 @@ export function FunnelBoard({
   today: string;
 }): React.JSX.Element {
   const m = useMessages();
+  const format = useFormat();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { ask, dialog: statusDialog, open: statusOpen } = useStageLeadStatusConfirm();
@@ -596,7 +597,7 @@ export function FunnelBoard({
             )}
           >
             {s.name}
-            <span className="tabular">{s.count}</span>
+            <span className="tabular">{format.number(s.count)}</span>
           </button>
         ))}
       </nav>

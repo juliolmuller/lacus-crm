@@ -36,7 +36,8 @@ export async function DataSettings({
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="text-label text-text">
-          {t.suppression} <span className="text-text-muted">({suppression.total})</span>
+          {t.suppression}{' '}
+          <span className="text-text-muted">({format.number(suppression.total)})</span>
         </h3>
         {suppression.rows.length ? (
           <div className="overflow-x-auto">

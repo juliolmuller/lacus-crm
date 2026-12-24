@@ -27,7 +27,7 @@ export function LanguageSelector(): React.JSX.Element {
 
   const choose = (next: Locale): void => {
     // the cookie decides: another tab may have changed it since this one rendered
-    if (pending || (next === locale && next === (cookieLocale() ?? next))) return;
+    if (pending || (next === locale && next === cookieLocale())) return;
 
     const failed = (error: string): void => {
       setLocale(locale);

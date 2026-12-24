@@ -26,7 +26,7 @@ export function LocaleSync(): null {
     const follow = (): void => {
       const saved = cookieLocale();
 
-      if (document.visibilityState !== 'visible' || !saved || saved === locale) return;
+      if (document.visibilityState !== 'visible' || saved === locale) return;
 
       setLocale(saved);
       staleRef.current = true;

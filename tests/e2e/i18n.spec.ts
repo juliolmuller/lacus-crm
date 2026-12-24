@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { removeLeads, seedDeals } from './db';
+import { query, removeLeads, seedDeals } from './db';
 import { setLocale, watchErrors } from './locale';
 
 const html = (page: Page): ReturnType<Page['locator']> => page.locator('html');
@@ -157,6 +157,28 @@ test('every screen opens in English', async ({ page, context, baseURL }) => {
 
     await expect(page.getByRole('button', { name: 'Log interaction', exact: true })).toBeVisible();
     expect(errors).toEqual([]);
+  } finally {
+    await removeLeads([lead!.id]);
+  }
+});
+
+test('the review count of the leads table follows the language', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const name = `E2E Reviews ${Date.now()}`;
+  const [lead] = await seedDeals([name], null);
+
+  try {
+    await query('update leads set maps_rating = 4.8, maps_reviews = 1234 where id = $1', [
+      lead!.id,
+    ]);
+    await page.goto(`/api/e2e/login?next=${encodeURIComponent(`/leads?q=${name}`)}`);
+    await expect(page.getByText('4,8 (1.234)')).toBeVisible();
+    await setLocale(context, baseURL, 'en');
+    await page.reload();
+    await expect(page.getByText('4.8 (1,234)')).toBeVisible();
   } finally {
     await removeLeads([lead!.id]);
   }

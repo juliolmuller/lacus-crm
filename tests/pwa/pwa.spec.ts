@@ -120,12 +120,26 @@ test('the service worker registers and the app opens offline at /~offline with t
   }
 });
 
-// The precached /~offline page carries the language of the day it was stored; the cookie wins.
-for (const [stored, chosen, heading, stamp] of [
-  ['pt-BR', 'en', 'You are offline', /^You are offline: data from \d\d\/\d\d \d{1,2}:\d\d [AP]M$/],
-  ['en', 'pt-BR', 'Você está offline', /^Você está offline: dados de \d\d\/\d\d \d\d:\d\d$/],
+// The precached /~offline page carries the language of the day it was stored; the cookie wins, and
+// without a cookie the page goes back to the default language, as on the server.
+for (const [stored, cookie, chosen, heading, stamp] of [
+  [
+    'pt-BR',
+    'en',
+    'en',
+    'You are offline',
+    /^You are offline: data from \d\d\/\d\d \d{1,2}:\d\d [AP]M$/,
+  ],
+  [
+    'en',
+    'pt-BR',
+    'pt-BR',
+    'Você está offline',
+    /^Você está offline: dados de \d\d\/\d\d \d\d:\d\d$/,
+  ],
+  ['en', null, 'pt-BR', 'Você está offline', /^Você está offline: dados de \d\d\/\d\d \d\d:\d\d$/],
 ] as const) {
-  test(`offline page stored in ${stored} opens in ${chosen} when the cookie says so`, async ({
+  test(`offline page stored in ${stored} opens in ${chosen} when the cookie is ${cookie ?? 'gone'}`, async ({
     page,
     context,
     baseURL,
@@ -153,7 +167,9 @@ for (const [stored, chosen, heading, stamp] of [
 
       expect(lang).toBe(stored); // otherwise the test would prove nothing
 
-      await setLocale(context, baseURL, chosen);
+      if (cookie) await setLocale(context, baseURL, cookie);
+      else await context.clearCookies({ name: 'lacus-locale' });
+
       await context.setOffline(true);
       await page.goto('/leads');
       await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();

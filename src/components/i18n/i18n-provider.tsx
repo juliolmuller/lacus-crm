@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, use, useEffect, useMemo, useState } from 'react';
 
-import { DEFAULT_LOCALE, type Locale, LOCALE_COOKIE, LOCALES } from '@/lib/i18n/config';
+import { DEFAULT_LOCALE, type Locale, LOCALE_COOKIE, parseLocale } from '@/lib/i18n/config';
 import { createFormat, type Format } from '@/lib/i18n/format';
 import { catalogs, type Messages } from '@/lib/i18n/messages';
 
@@ -16,16 +16,16 @@ interface I18n {
 const I18nContext = createContext<I18n | null>(null);
 
 /**
- * Supported locale in the cookie, if any.
+ * Locale in the cookie, or the default without a supported one, as on the
+ * server.
  */
-export const cookieLocale = (): Locale | undefined => {
-  const value = document.cookie
-    .split('; ')
-    .find((c) => c.startsWith(`${LOCALE_COOKIE}=`))
-    ?.slice(LOCALE_COOKIE.length + 1);
-
-  return LOCALES.find((l) => l === value);
-};
+export const cookieLocale = (): Locale =>
+  parseLocale(
+    document.cookie
+      .split('; ')
+      .find((c) => c.startsWith(`${LOCALE_COOKIE}=`))
+      ?.slice(LOCALE_COOKIE.length + 1),
+  );
 
 /**
  * Language of the client tree. It hydrates with the locale the server rendered
@@ -50,10 +50,8 @@ export function I18nProvider({
   }
 
   useEffect(() => {
-    const saved = cookieLocale();
-
     // eslint-disable-next-line @eslint-react/set-state-in-effect -- the cookie is only readable on the client, after hydration
-    if (saved) setLocale(saved);
+    setLocale(cookieLocale());
   }, []);
 
   useEffect(() => {

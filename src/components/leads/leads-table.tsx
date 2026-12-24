@@ -294,7 +294,9 @@ function Cell({
     case 'rating':
       return (
         <span className="tabular">
-          {row.mapsRating ? `${format.rating(row.mapsRating)} (${row.mapsReviews ?? 0})` : '—'}
+          {row.mapsRating
+            ? `${format.rating(row.mapsRating)} (${format.number(row.mapsReviews ?? 0)})`
+            : '—'}
         </span>
       );
     case 'region':
