@@ -58,7 +58,7 @@ Commits follow Conventional Commits (commitlint + husky). In-app shortcut: `Ctrl
 
 ## Interface language
 
-Configurações > Aparência > **Idioma** (Settings > Appearance > Language) switches the interface between Brazilian Portuguese and English. The choice is stored in the `lacus-locale` cookie (`pt-BR` or `en`) of that browser and never appears in the URL. Texts live in `src/lib/i18n/messages`, one file per feature with both languages; a key missing in one of them fails the typecheck. Stored data, message templates, CSV files and API responses do not change with the setting (`docs/DECISIONS.md`, "Runtime language").
+Configurações > Aparência > **Idioma** (Settings > Appearance > Language) switches the interface between Brazilian Portuguese and English. The choice is stored in the `lacus-locale` cookie (`pt-BR` or `en`) of that browser and never appears in the URL. Texts live in `src/lib/i18n/messages`, one file per feature with both languages; a key missing in one of them fails the typecheck. Stored data, message templates, the leads CSV cells and API responses do not change with the setting; the downloadable import report does (`docs/DECISIONS.md`, "Runtime language").
 
 In the e2e tests, `setLocale(context, baseURL, 'en')` from `tests/e2e/locale.ts` opens the app in English.
 
