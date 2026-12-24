@@ -1,11 +1,13 @@
-# Temporary: splits the review of PR #169 (208 files) under the 100-file limit.
-# Removed before the merge. Batch 1 of 3: libraries and shared components.
+# Temporary: splits the review of PR #169 (over 200 files) under the 100-file limit.
+# Removed before the merge. Batch 2 of 3: routes and feature components.
 inheritance: true
 reviews:
   path_filters:
-    - 'src/lib/**'
-    - 'src/components/i18n/**'
-    - 'src/components/layout/**'
-    - 'src/components/pwa/**'
-    - 'src/components/settings/**'
-    - 'src/components/ui/**'
+    - 'src/app/**'
+    - 'src/components/brand/**'
+    - 'src/components/dashboard/**'
+    - 'src/components/design-system/**'
+    - 'src/components/funnel/**'
+    - 'src/components/leads/**'
+    - 'src/components/queue/**'
+    - 'src/components/reminders/**'
