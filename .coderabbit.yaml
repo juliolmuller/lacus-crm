@@ -1,0 +1,11 @@
+# Temporary: splits the review of PR #169 (208 files) under the 100-file limit.
+# Removed before the merge. Batch 1 of 3: libraries and shared components.
+inheritance: true
+reviews:
+  path_filters:
+    - 'src/lib/**'
+    - 'src/components/i18n/**'
+    - 'src/components/layout/**'
+    - 'src/components/pwa/**'
+    - 'src/components/settings/**'
+    - 'src/components/ui/**'
