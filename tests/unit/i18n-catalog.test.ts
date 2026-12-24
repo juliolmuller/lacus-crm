@@ -80,6 +80,7 @@ describe('catalogs', () => {
   });
 
   it('writes counts in the format of the language', () => {
+    expect(catalogs['pt-BR'].dashboard.kpis.openHint('R$ 5,00', 1)).toMatch(/1 negociação$/);
     expect(catalogs['pt-BR'].leadImport.created(1500)).toBe('Criar: 1.500');
     expect(catalogs.en.leadImport.created(1500)).toBe('Create: 1,500');
     expect(catalogs['pt-BR'].settings.score.recalculated(1)).toBe('1 lead recalculado');

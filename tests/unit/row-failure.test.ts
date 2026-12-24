@@ -29,11 +29,18 @@ describe('rowFailure', () => {
 
 describe('leadFieldName', () => {
   it('names the changed columns of an import, the ids included', () => {
-    const names = ['name', 'nicheId', 'regionId', 'cnpjOpenedAt'].map((k) =>
-      leadFieldName(catalogs.en, k),
+    const names = ['name', 'nicheId', 'regionId', 'cnpjOpenedAt', 'priority', 'sessionUrl'].map(
+      (k) => leadFieldName(catalogs.en, k),
     );
 
-    expect(names).toEqual(['Business name', 'Niche', 'City / neighborhood', 'Opening date (CNPJ)']);
+    expect(names).toEqual([
+      'Business name',
+      'Niche',
+      'City / neighborhood',
+      'Opening date (CNPJ)',
+      'Priority',
+      'Session link',
+    ]);
   });
 
   it('keeps a key without a name', () => {

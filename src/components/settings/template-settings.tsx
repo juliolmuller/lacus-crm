@@ -210,6 +210,7 @@ export function TemplateSettings({
               <TextareaField
                 id="template-body"
                 label={t.message}
+                lang="pt-BR"
                 value={tpl.body}
                 onChange={(e) => set({ body: e.target.value })}
                 required

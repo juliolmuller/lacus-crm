@@ -9,7 +9,7 @@ const h1 = (page: Page, name: string): ReturnType<Page['getByRole']> =>
 
 // interface words that never appear in stored data
 const PT_UI_WORDS =
-  /\b(?:Salvar|Cancelar|Fechar|Editar|Excluir|Adicionar|Buscar|Nenhuma?|Carregando|Voltar|Configurações|Negociações|Lembretes|Etapas?|Situação|Prioridade|Hoje|Ontem|Amanhã)\b/;
+  /(?<!\p{L})(?:Salvar|Cancelar|Fechar|Editar|Excluir|Adicionar|Buscar|Nenhuma?|Carregando|Voltar|Configurações|Negociações|Lembretes|Etapas?|Situação|Prioridade|Hoje|Ontem|Amanhã)(?!\p{L})/u;
 
 test('the language changes in Settings, stays after a reload and changes back, without a URL change', async ({
   page,
@@ -87,6 +87,8 @@ test('the arrow keys choose the language, with a single Tab stop', async ({ page
   }).toPass();
   await expect(english).toBeFocused();
   await expect(english).toHaveAttribute('tabindex', '0');
+  await english.press('Control+ArrowRight'); // a shortcut of the browser, not a choice
+  await expect(english).toBeChecked();
   await expect(h1(page, 'Settings')).toBeVisible();
 });
 
@@ -104,6 +106,27 @@ test('another tab follows the language on coming back to it', async ({
   }).toPass();
   await expect(h1(page, 'Settings')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
+test('a tab that follows the language offline brings the server text when it reconnects', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto('/api/e2e/login?next=/settings');
+  await expect(async () => {
+    // the group only answers after hydration
+    await page.getByRole('radio', { name: 'Português (Brasil)' }).press('End');
+    await expect(page.getByRole('radio', { name: 'English' })).toBeChecked({ timeout: 3000 });
+  }).toPass();
+  await expect(h1(page, 'Settings')).toBeVisible();
+  await context.setOffline(true);
+  await setLocale(context, baseURL, 'pt-BR');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('radiogroup', { name: 'Idioma' })).toBeVisible();
+  await expect(h1(page, 'Settings')).toBeVisible();
+  await context.setOffline(false);
+  await expect(h1(page, 'Configurações')).toBeVisible();
 });
 
 test('every screen opens in English', async ({ page, context, baseURL }) => {

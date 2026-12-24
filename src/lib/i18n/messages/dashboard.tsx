@@ -48,7 +48,7 @@ const ptBR = {
       `${ptNumber(won)} ${won === 1 ? 'ganho' : 'ganhos'} · ${ptNumber(lost)} ${lost === 1 ? 'perdido' : 'perdidos'}`,
     openValue: 'Valor em aberto',
     openHint: (weighted: string, deals: number) =>
-      `Ponderado ${weighted} · ${ptNumber(deals)} negociações`,
+      `Ponderado ${weighted} · ${ptNumber(deals)} ${deals === 1 ? 'negociação' : 'negociações'}`,
     avgScore: 'Score médio',
     avgScoreHint: 'novos e a abordar',
   },

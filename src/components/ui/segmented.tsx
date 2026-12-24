@@ -30,6 +30,8 @@ export function Segmented<T extends string>({
   value: T;
 }): React.JSX.Element {
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // browser shortcuts, like Alt+Left
+
     const last = options.length - 1;
     const step = STEP[e.key];
     const next =
@@ -42,9 +44,15 @@ export function Segmented<T extends string>({
     if (next === undefined) return;
 
     e.preventDefault();
+
+    if (busy) return; // the choice would be ignored, and the focus would leave it
+
     e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
     onChange(options[next]!.value);
   };
+
+  // an unknown value leaves the group reachable through its first option
+  const tabStop = options.some((o) => o.value === value) ? value : options[0]?.value;
 
   return (
     <div
@@ -60,7 +68,7 @@ export function Segmented<T extends string>({
           role="radio"
           lang={o.lang}
           aria-checked={value === o.value}
-          tabIndex={value === o.value ? 0 : -1}
+          tabIndex={tabStop === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
           onKeyDown={(e) => onKeyDown(e, i)}
           className={cn(

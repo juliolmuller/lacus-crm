@@ -63,7 +63,7 @@ const changedKeys = (cur: object, next: object): string[] =>
 
 /**
  * Niches: creates the missing ones and updates the fields that changed. Never
- * invents a ticket or an opening.
+ * invents a ticket or an openness.
  */
 export async function importNiches(
   db: Db,

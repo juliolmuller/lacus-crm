@@ -80,11 +80,11 @@ test('dashboard: postponed deals only count with the toggle, which persists in t
 
   const card = page.getByTestId('kpis').getByText('Valor em aberto', { exact: true }).locator('..');
   const count = async (): Promise<number> =>
-    Number(/(\d+) negociações/.exec((await card.textContent()) ?? '')?.[1] ?? NaN);
+    Number(/(\d+) negocia/.exec((await card.textContent()) ?? '')?.[1] ?? NaN);
   const toggle = page.getByTestId('dashboard-filters').getByLabel('Incluir negociações adiadas');
 
   await expect(toggle).not.toBeChecked();
-  await expect(card).toContainText('negociações');
+  await expect(card).toContainText(/\d+ negocia/);
 
   // other specs seed and delete open deals in the same database in parallel, so
   // compare relative movement instead of exact counts (the int tests cover those)

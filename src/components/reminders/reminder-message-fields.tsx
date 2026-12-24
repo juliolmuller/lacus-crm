@@ -81,6 +81,7 @@ export function ReminderMessageFields({
         <>
           <TextareaField
             label={m.calendar.message.body}
+            lang="pt-BR"
             value={value.body}
             onChange={(e) => set({ body: e.target.value })}
             maxLength={MESSAGE_BODY_MAX}
@@ -92,6 +93,7 @@ export function ReminderMessageFields({
             <>
               <Field
                 label={m.calendar.message.subject}
+                lang="pt-BR"
                 value={value.subject}
                 onChange={(e) => set({ subject: e.target.value })}
                 maxLength={MESSAGE_SUBJECT_MAX}

@@ -111,6 +111,9 @@ const ptBR = {
     businessSummary: 'Resumo do negócio',
     pitch: 'Argumento de abordagem',
     origin: 'Origem',
+    // columns of the other files
+    priority: 'Prioridade',
+    sessionUrl: 'Link da sessão',
   },
 };
 
@@ -242,6 +245,8 @@ const en = {
     businessSummary: 'Business summary',
     pitch: 'Approach pitch',
     origin: 'Origin',
+    priority: 'Priority',
+    sessionUrl: 'Session link',
   },
 } satisfies typeof ptBR;
 

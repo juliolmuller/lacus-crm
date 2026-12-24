@@ -1207,7 +1207,7 @@ _(Placement of the interaction trigger superseded by #148.)_
 12. **Offline.** The precached `/~offline` page carries the language of the day the service worker stored it. The `<head>` script fixes `<html lang>` before paint and the provider switches the text after hydration, so the service worker did not change.
 13. **Guard for interface text.** `tests/unit/i18n-hardcoded.test.ts` reads the syntax tree of `src/components` and `src/app` and fails on literals with Portuguese diacritics outside a short list of exceptions, each with its reason. This is narrower than the guard rejected in "Codebase and docs in English" (item 3), which was about comments. Text without diacritics still depends on review.
 14. **The English legal pages are a translation.** `/privacy` and `/terms` keep the Portuguese text and its dates unchanged.
-15. **`lang` on Portuguese content.** Lead-facing text (message subject and body, template preview) carries `lang="pt-BR"`, so a screen reader in English pronounces it right. Free text typed by the owner (summaries, notes, pitch) carries none: its language is unknown.
+15. **`lang` on Portuguese content.** Lead-facing text (message subject and body, template body and preview, shown or being typed) carries `lang="pt-BR"`, so a screen reader in English pronounces it right. Free text typed by the owner (summaries, notes, pitch) carries none: its language is unknown.
 
 **Consequences.**
 
