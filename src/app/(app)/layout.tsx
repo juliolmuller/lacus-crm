@@ -9,12 +9,15 @@ import { Sidebar } from '@/components/layout/sidebar';
 import { IosInstallHint } from '@/components/pwa/ios-install-hint';
 import { SnapshotWarmer } from '@/components/pwa/snapshot-warmer';
 import { requireOwner } from '@/lib/auth/dal';
+import { getMessages } from '@/lib/i18n/server';
 
 export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }): Promise<React.JSX.Element> {
+  const m = await getMessages();
+
   await requireOwner();
 
   return (
@@ -22,7 +25,7 @@ export default async function AppLayout({
       <Sidebar footer={<Copyright />} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center border-b border-border px-4 pt-(--safe-top) lg:hidden">
-          <Link href="/" aria-label="Lacus CRM, início">
+          <Link href="/" aria-label={m.common.homeLink}>
             <Logo variant="mark" size={24} />
           </Link>
         </header>

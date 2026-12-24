@@ -16,6 +16,12 @@ export default defineConfig([
     files: ['src/lib/services/**', 'src/lib/db/**', 'src/lib/auth/**', 'tests/**'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
   },
+  {
+    // A message is a one-line function that returns text: the pt-BR catalog is itself the
+    // type the English one is checked against (`satisfies`).
+    files: ['src/lib/i18n/messages/**', 'src/lib/i18n/content/**'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
+  },
   globalIgnores([
     '.next/**',
     '.vercel/**',

@@ -3,8 +3,9 @@
 import { useQueryStates } from 'nuqs';
 import { useTransition } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { SelectField } from '@/components/ui/field';
-import { dashboardSearchParams, periodLabel, PERIODS } from '@/lib/dashboard/filters';
+import { dashboardSearchParams, PERIODS } from '@/lib/dashboard/filters';
 import { cn } from '@/lib/utils';
 
 /**
@@ -18,6 +19,7 @@ export function DashboardFilters({
   niches: Array<{ id: number; name: string }>;
   regions: Array<{ id: number; label: string }>;
 }): React.JSX.Element {
+  const m = useMessages();
   const [pending, start] = useTransition();
   const [f, set] = useQueryStates(dashboardSearchParams, {
     shallow: false,
@@ -32,7 +34,7 @@ export function DashboardFilters({
     >
       <div
         role="group"
-        aria-label="Período"
+        aria-label={m.dashboard.filters.period}
         className="flex rounded-md border border-border-strong"
       >
         {PERIODS.map((p) => (
@@ -46,17 +48,17 @@ export function DashboardFilters({
               f.period === p ? 'bg-primary text-primary-fg' : 'text-text-muted hover:bg-surface-3',
             )}
           >
-            {periodLabel[p]}
+            {m.labels.period[p]}
           </button>
         ))}
       </div>
       <SelectField
-        label="Nicho"
+        label={m.dashboard.filters.niche}
         className="w-full sm:w-48"
         value={f.niche ?? ''}
         onChange={(e) => set({ niche: e.target.value ? Number(e.target.value) : null })}
       >
-        <option value="">Todos</option>
+        <option value="">{m.dashboard.filters.allNiches}</option>
         {niches.map((n) => (
           <option key={n.id} value={n.id}>
             {n.name}
@@ -64,12 +66,12 @@ export function DashboardFilters({
         ))}
       </SelectField>
       <SelectField
-        label="Região"
+        label={m.dashboard.filters.region}
         className="w-full sm:w-56"
         value={f.region ?? ''}
         onChange={(e) => set({ region: e.target.value ? Number(e.target.value) : null })}
       >
-        <option value="">Todas</option>
+        <option value="">{m.dashboard.filters.allRegions}</option>
         {regions.map((r) => (
           <option key={r.id} value={r.id}>
             {r.label}
@@ -83,10 +85,10 @@ export function DashboardFilters({
           checked={f.includeSnoozed}
           onChange={(e) => set({ includeSnoozed: e.target.checked })}
         />
-        Incluir negociações adiadas
+        {m.dashboard.filters.includeSnoozed}
       </label>
       <p role="status" className="text-label text-text-muted">
-        {pending ? 'Atualizando…' : ''}
+        {pending ? m.dashboard.filters.updating : ''}
       </p>
     </div>
   );

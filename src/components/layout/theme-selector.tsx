@@ -3,19 +3,21 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { cn } from '@/lib/utils';
+import { useMessages } from '@/components/i18n/i18n-provider';
+import { Segmented } from '@/components/ui/segmented';
 
 type Theme = 'dark' | 'light' | 'system';
 const options = [
-  { value: 'system', label: 'Sistema', Icon: Monitor },
-  { value: 'dark', label: 'Escuro', Icon: Moon },
-  { value: 'light', label: 'Claro', Icon: Sun },
+  { value: 'system', Icon: Monitor },
+  { value: 'dark', Icon: Moon },
+  { value: 'light', Icon: Sun },
 ] as const;
 
 const resolve = (t: Theme): 'dark' | 'light' =>
   t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
 
 export function ThemeSelector(): React.JSX.Element {
+  const m = useMessages();
   const [theme, setTheme] = useState<Theme>('system');
 
   useEffect(() => {
@@ -52,27 +54,19 @@ export function ThemeSelector(): React.JSX.Element {
   };
 
   return (
-    <div
-      role="radiogroup"
-      aria-label="Tema"
-      className="inline-flex rounded-md border border-border-strong bg-surface-3 p-0.5"
-    >
-      {options.map(({ value, label, Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={theme === value}
-          onClick={() => choose(value)}
-          className={cn(
-            'flex min-h-9 items-center gap-1.5 rounded-sm px-2.5 text-label transition-colors duration-(--duration-fast)',
-            theme === value ? 'bg-primary text-primary-fg' : 'text-text-muted hover:text-text',
-          )}
-        >
-          <Icon className="size-4" aria-hidden />
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={m.common.theme.label}
+      value={theme}
+      options={options.map(({ value, Icon }) => ({
+        value,
+        content: (
+          <>
+            <Icon className="size-4" aria-hidden />
+            {m.common.theme[value]}
+          </>
+        ),
+      }))}
+      onChange={choose}
+    />
   );
 }

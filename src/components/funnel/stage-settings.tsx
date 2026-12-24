@@ -27,10 +27,12 @@ import {
   reorderStagesAction,
   saveStageAction,
 } from '@/app/(app)/settings/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { bareControl } from '@/components/ui/field';
+import { sortableAccessibility } from '@/components/ui/sortable-accessibility';
 import { stageColors } from '@/lib/funnel/status-sync';
-import { contactStatuses, statusLabel } from '@/lib/leads/labels';
+import { contactStatuses } from '@/lib/leads/labels';
 import { cn } from '@/lib/utils';
 
 export interface StageRow {
@@ -61,9 +63,10 @@ const dot: Record<string, string> = {
  * reorder.
  */
 function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JSX.Element {
+  const m = useMessages();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: s.id,
-    attributes: { roleDescription: 'etapa reordenável' },
+    attributes: { roleDescription: m.funnel.stages.role },
   });
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ error?: string; ok: boolean }>, ok: string): void =>
@@ -71,7 +74,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
       const r = await fn();
 
       if (!r.ok) {
-        toast.error(r.error ?? 'Erro');
+        toast.error(r.error ?? m.errors.unknown);
 
         return;
       }
@@ -79,7 +82,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
       toast.success(ok);
       onChanged();
     });
-  const tag = s.isWon ? 'Ganho' : s.isLost ? 'Perdido' : null;
+  const tag = s.isWon ? m.funnel.stages.wonStage : s.isLost ? m.funnel.stages.lostStage : null;
 
   return (
     <li
@@ -107,7 +110,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
                 defaultProbability: prob ? Number(prob) : null,
                 leadStatus: f.get('leadStatus') || null,
               }),
-            'Etapa salva',
+            m.funnel.stages.saved,
           );
         }}
       >
@@ -115,7 +118,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Reordenar ${s.name}`}
+          aria-label={m.funnel.stages.reorder(s.name)}
           className="grid size-9 cursor-grab place-items-center rounded-md text-text-muted hover:bg-surface-3"
         >
           <GripVertical className="size-4" aria-hidden />
@@ -125,7 +128,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           className={cn('mb-3 size-3 rounded-full', dot[s.color] ?? 'bg-stage-1')}
         />
         <label className="flex min-w-40 flex-1 flex-col gap-1 text-label">
-          Nome
+          {m.funnel.stages.name}
           <input
             name="name"
             defaultValue={s.name}
@@ -135,7 +138,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           />
         </label>
         <label className="flex flex-col gap-1 text-label">
-          Cor
+          {m.funnel.stages.color}
           <select name="color" defaultValue={s.color} className={bareControl}>
             {stageColors.map((c) => (
               <option key={c} value={c}>
@@ -145,7 +148,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           </select>
         </label>
         <label className="flex w-24 flex-col gap-1 text-label">
-          Prob. (%)
+          {m.funnel.stages.probability}
           <input
             name="prob"
             type="number"
@@ -156,18 +159,18 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           />
         </label>
         <label className="flex flex-col gap-1 text-label">
-          Status do lead
+          {m.funnel.stages.leadStatus}
           <select name="leadStatus" defaultValue={s.leadStatus ?? ''} className={bareControl}>
-            <option value="">Não altera</option>
+            <option value="">{m.funnel.stages.unchanged}</option>
             {contactStatuses.map((c) => (
               <option key={c} value={c}>
-                {statusLabel[c]}
+                {m.labels.status[c]}
               </option>
             ))}
           </select>
         </label>
         <Button type="submit" size="sm" loading={pending}>
-          Salvar
+          {m.common.save}
         </Button>
         <Button
           type="button"
@@ -176,7 +179,7 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           onClick={() =>
             run(
               () => archiveStageAction(s.id, !s.archived),
-              s.archived ? 'Etapa restaurada' : 'Etapa arquivada',
+              s.archived ? m.funnel.stages.restored : m.funnel.stages.archived,
             )
           }
         >
@@ -185,19 +188,20 @@ function Row({ s, onChanged }: { onChanged: () => void; s: StageRow }): React.JS
           ) : (
             <Archive className="size-4" aria-hidden />
           )}
-          {s.archived ? 'Restaurar' : 'Arquivar'}
+          {s.archived ? m.funnel.stages.restore : m.funnel.stages.archive}
         </Button>
       </form>
       <p className="mt-2 text-label text-text-muted">
-        {tag ? `Etapa de ${tag}. ` : ''}
-        {s.open} {s.open === 1 ? 'negociação' : 'negociações'}
-        {s.archived ? ' · arquivada (some do quadro)' : ''}
+        {tag ? `${tag} ` : ''}
+        {m.funnel.stages.deals(s.open)}
+        {s.archived ? ` · ${m.funnel.stages.archivedNote}` : ''}
       </p>
     </li>
   );
 }
 
 export function StageSettings({ stages }: { stages: StageRow[] }): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [rows, setRows] = useState(stages);
   const [prev, setPrev] = useState(stages);
@@ -227,7 +231,7 @@ export function StageSettings({ stages }: { stages: StageRow[] }): React.JSX.Ele
 
     const r = await reorderStagesAction(next.map((x) => x.id)).catch(() => ({
       ok: false as const,
-      error: 'Sem conexão',
+      error: m.errors.offlineShort,
     }));
 
     if (!r.ok) {
@@ -247,6 +251,7 @@ export function StageSettings({ stages }: { stages: StageRow[] }): React.JSX.Ele
         id="etapas"
         sensors={sensors}
         collisionDetection={closestCenter}
+        accessibility={sortableAccessibility(m.common.sortable, rows)}
         onDragEnd={onDragEnd}
       >
         <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>
@@ -283,25 +288,25 @@ export function StageSettings({ stages }: { stages: StageRow[] }): React.JSX.Ele
               return;
             }
 
-            toast.success('Etapa criada antes de Ganho');
+            toast.success(m.funnel.stages.created);
             form.reset();
             router.refresh();
           });
         }}
       >
         <label className="flex min-w-48 flex-1 flex-col gap-1 text-label">
-          Nova etapa
+          {m.funnel.stages.newStage}
           <input
             name="name"
             required
             maxLength={40}
-            placeholder="Ex.: Proposta enviada"
+            placeholder={m.funnel.stages.placeholder}
             className={bareControl}
           />
         </label>
         <Button type="submit" size="sm" variant="secondary" loading={adding}>
           <Plus className="size-4" aria-hidden />
-          Adicionar etapa
+          {m.funnel.stages.add}
         </Button>
       </form>
     </div>

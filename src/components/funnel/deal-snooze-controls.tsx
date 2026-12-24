@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { unsnoozeDealAction } from '@/app/(app)/funnel/actions';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
-import { formatResumeDate } from '@/lib/format';
 import { isDealActive } from '@/lib/funnel/deal-snooze';
 
 import { SnoozeDealDialog } from './snooze-dialog';
@@ -28,6 +28,8 @@ export function DealSnoozeControls({
   title: string;
   today: string;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [dialog, setDialog] = useState(false);
@@ -55,7 +57,7 @@ export function DealSnoozeControls({
     start(async () => {
       const r = await unsnoozeDealAction(dealId).catch(() => ({
         ok: false as const,
-        error: 'Sem conexão. Tente de novo.',
+        error: m.errors.offline,
       }));
 
       if (!r.ok) {
@@ -65,7 +67,7 @@ export function DealSnoozeControls({
       }
 
       actedRef.current = true;
-      toast.success('Negociação reativada.');
+      toast.success(m.funnel.snooze.reactivated);
       router.refresh();
     });
 
@@ -88,7 +90,7 @@ export function DealSnoozeControls({
             onClick={() => setDialog(true)}
           >
             <CalendarClock className="size-4" aria-hidden />
-            Adiar negociação
+            {m.funnel.snooze.action}
           </Button>
         </div>
       ) : (
@@ -98,7 +100,7 @@ export function DealSnoozeControls({
         >
           <PauseCircle className="size-5 shrink-0 text-text-muted" aria-hidden />
           <p className="text-body font-medium">
-            Adiada até {formatResumeDate(snoozedUntil ?? today, today)}
+            {m.funnel.snooze.until(format.resumeDate(snoozedUntil ?? today, today))}
           </p>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button
@@ -108,10 +110,10 @@ export function DealSnoozeControls({
               size="lg"
               onClick={() => setDialog(true)}
             >
-              Alterar data
+              {m.funnel.snooze.change}
             </Button>
             <Button type="button" variant="ghost" size="lg" loading={pending} onClick={reactivate}>
-              Reativar agora
+              {m.funnel.snooze.reactivate}
             </Button>
           </div>
         </div>

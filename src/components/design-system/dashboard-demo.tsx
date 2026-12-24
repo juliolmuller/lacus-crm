@@ -1,23 +1,26 @@
+'use client';
+
 import { ArrowRightLeft, Bot, MessageSquare } from 'lucide-react';
 
 import { HBarChart, Sparkline } from '@/components/dashboard/charts';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { ResumeDealItem } from '@/components/dashboard/resume-deal-item';
 import { Timeline } from '@/components/dashboard/timeline';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { BottomNavBar } from '@/components/layout/bottom-nav';
 import { ReminderItem, type ReminderView } from '@/components/reminders/reminder-item';
 
 const funnel = [
-  { name: 'A diagnosticar', value: 18, text: '18 · R$ 4.500,00' },
-  { name: 'A abordar', value: 11, text: '11 · R$ 6.200,00' },
-  { name: 'Abordado', value: 7, text: '7 · R$ 5.100,00' },
-  { name: 'Em conversa', value: 4, text: '4 · R$ 7.800,00' },
-  { name: 'Em negociação', value: 2, text: '2 · R$ 9.000,00' },
-  { name: 'Ganho', value: 1, text: '1 · R$ 3.000,00', fill: 'var(--success)' },
-  { name: 'Perdido', value: 0, text: '0 · R$ 0,00', fill: 'var(--danger)' },
+  { name: 'A diagnosticar', value: 18, amount: 4500 },
+  { name: 'A abordar', value: 11, amount: 6200 },
+  { name: 'Abordado', value: 7, amount: 5100 },
+  { name: 'Em conversa', value: 4, amount: 7800 },
+  { name: 'Em negociação', value: 2, amount: 9000 },
+  { name: 'Ganho', value: 1, amount: 3000, fill: 'var(--success)' },
+  { name: 'Perdido', value: 0, amount: 0, fill: 'var(--danger)' },
 ];
 const usage = [4, 12, 30, 28, 0, 0, 22, 30, 18, 9, 30, 25, 31, 15].map((requests, i) => ({
-  name: `${String(i + 6).padStart(2, '0')}/11`,
+  day: `2026-11-${String(i + 6).padStart(2, '0')}`,
   requests,
 }));
 const reminderBase: ReminderView = {
@@ -64,61 +67,70 @@ const at = (h: number): Date => new Date(Date.UTC(2026, 10, 19, h));
  * 7.3).
  */
 export function DashboardDemo(): React.JSX.Element {
+  const t = useMessages().designSystem.dashboard;
+  const format = useFormat();
+
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="flex flex-col gap-3">
-        <h3 className="text-label font-semibold text-text-muted">KPI card</h3>
+        <h3 className="text-label font-semibold text-text-muted">{t.kpi}</h3>
         <div className="grid grid-cols-2 gap-3">
-          <KpiCard label="Leads novos" value={52} hint="nos últimos 30 dias" />
-          <KpiCard label="Taxa de resposta" value="38%" hint="5 de 13 abordados" />
-          <KpiCard label="Valor em aberto" value="R$ 28.600,00" hint="Ponderado R$ 9.240,00" />
+          <KpiCard label={t.newLeads} value={52} hint={t.last30} />
+          <KpiCard label={t.replyRate} value={format.percent(0.38)} hint={t.replyHint} />
           <KpiCard
-            label="Follow-ups atrasados"
-            value={3}
-            hint="vencidos antes de agora"
-            tone="danger"
+            label={t.openValue}
+            value={format.money(28_600)}
+            hint={t.weighted(format.money(9240))}
           />
+          <KpiCard label={t.overdue} value={3} hint={t.overdueHint} tone="danger" />
         </div>
       </div>
       <div className="flex flex-col gap-3">
-        <h3 className="text-label font-semibold text-text-muted">Gráfico (barras e linha)</h3>
+        <h3 className="text-label font-semibold text-text-muted">{t.charts}</h3>
         <div className="rounded-lg border border-border bg-surface-1 p-4">
           <HBarChart
-            data={funnel}
-            label="Negociações por etapa (dados fictícios)"
+            data={funnel.map(({ amount, ...s }) => ({
+              ...s,
+              text: `${s.value} · ${format.money(amount)}`,
+            }))}
+            label={t.dealsByStage}
             labelWidth={150}
             nameWidth={112}
           />
         </div>
         <div className="rounded-lg border border-border bg-surface-1 p-4">
-          <Sparkline data={usage} budget={30} label="Requisições por dia (dados fictícios)" />
-          <p className="text-label text-text-muted">Tracejado: orçamento diário (30)</p>
+          <Sparkline
+            data={usage.map(({ day, requests }) => ({ name: format.dayMonth(day), requests }))}
+            budget={30}
+            label={t.requestsPerDay}
+          />
+          <p className="text-label text-text-muted">{t.budget}</p>
         </div>
       </div>
       <div className="flex flex-col gap-3">
-        <h3 className="text-label font-semibold text-text-muted">Linha do tempo</h3>
+        <h3 className="text-label font-semibold text-text-muted">{t.timeline}</h3>
         <div className="rounded-lg border border-border bg-surface-1 p-4">
           <Timeline
-            label="Atividade fictícia"
+            label={t.activity}
             items={[
               {
                 id: 'a',
                 Icon: MessageSquare,
                 title: 'WhatsApp · Clínica Exemplo',
-                detail: 'Enviada por mim: primeiro contato',
+                detail: t.firstContact,
                 at: at(15),
               },
               {
                 id: 'b',
                 Icon: ArrowRightLeft,
                 title: 'Clínica Exemplo',
-                detail: 'A abordar → Abordado (por regra)',
+                detail: `A abordar → Abordado ${t.byRule}`,
                 at: at(14),
               },
               {
                 id: 'c',
                 Icon: Bot,
-                title: 'Lead da prospecção automática: Estúdio Modelo',
+                title: t.prospected('Estúdio Modelo'),
                 at: at(12),
               },
             ]}
@@ -126,16 +138,14 @@ export function DashboardDemo(): React.JSX.Element {
         </div>
       </div>
       <div className="flex flex-col gap-3">
-        <h3 className="text-label font-semibold text-text-muted">Lembrete (follow-up)</h3>
+        <h3 className="text-label font-semibold text-text-muted">{t.reminder}</h3>
         <ul className="flex flex-col gap-2">
           <ReminderItem r={reminderBase} />
           <ReminderItem r={reminderPlain} />
         </ul>
       </div>
       <div className="flex flex-col gap-3">
-        <h3 className="text-label font-semibold text-text-muted">
-          Retomada de negociação (item calculado)
-        </h3>
+        <h3 className="text-label font-semibold text-text-muted">{t.resume}</h3>
         <ul className="flex flex-col gap-2">
           <ResumeDealItem
             d={{
@@ -150,9 +160,9 @@ export function DashboardDemo(): React.JSX.Element {
         </ul>
       </div>
       <div className="flex flex-col gap-3">
-        <h3 className="text-label font-semibold text-text-muted">Navegação inferior (mobile)</h3>
+        <h3 className="text-label font-semibold text-text-muted">{t.bottomNav}</h3>
         <div className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-border">
-          <BottomNavBar pathname="/funnel" label="Principal (demonstração)" />
+          <BottomNavBar pathname="/funnel" label={t.navLabel} />
         </div>
       </div>
     </div>

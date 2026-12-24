@@ -12,12 +12,8 @@ import {
   YAxis,
 } from 'recharts';
 
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from '@/components/ui/chart';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 
 export interface BarDatum {
   /**
@@ -31,11 +27,6 @@ export interface BarDatum {
   text: string;
   value: number;
 }
-
-const barConfig = { value: { label: 'Total', color: 'var(--chart-1)' } } satisfies ChartConfig;
-const lineConfig = {
-  requests: { label: 'Requisições', color: 'var(--chart-1)' },
-} satisfies ChartConfig;
 
 /**
  * Summary for screen readers: the chart is an image and the table carries the
@@ -106,12 +97,17 @@ export function HBarChart({
   labelWidth?: number;
   nameWidth?: number;
 }): React.JSX.Element {
+  const m = useMessages();
   const height = data.length * 34 + 8;
 
   return (
     <figure className="flex flex-col">
       <div role="img" aria-label={label} className="w-full">
-        <ChartContainer config={barConfig} className="aspect-auto w-full" style={{ height }}>
+        <ChartContainer
+          config={{ value: { label: m.dashboard.charts.total, color: 'var(--chart-1)' } }}
+          className="aspect-auto w-full"
+          style={{ height }}
+        >
           <BarChart
             data={data}
             layout="vertical"
@@ -176,7 +172,7 @@ export function HBarChart({
       </div>
       <DataTable
         caption={label}
-        head={['Item', 'Valor']}
+        head={[m.dashboard.charts.item, m.dashboard.charts.value]}
         rows={data.map((d) => [d.name, d.text])}
       />
     </figure>
@@ -195,12 +191,19 @@ export function Sparkline({
   data: Array<{ name: string; requests: number }>;
   label: string;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
   const top = Math.max(budget, ...data.map((d) => d.requests), 1);
 
   return (
     <figure className="flex flex-col">
       <div role="img" aria-label={label} className="w-full">
-        <ChartContainer config={lineConfig} className="aspect-auto h-16 w-full">
+        <ChartContainer
+          config={{
+            requests: { label: m.dashboard.charts.requests, color: 'var(--chart-1)' },
+          }}
+          className="aspect-auto h-16 w-full"
+        >
           <LineChart
             data={data}
             accessibilityLayer={false}
@@ -227,8 +230,8 @@ export function Sparkline({
       </div>
       <DataTable
         caption={label}
-        head={['Dia', 'Requisições']}
-        rows={data.map((d) => [d.name, String(d.requests)])}
+        head={[m.dashboard.charts.day, m.dashboard.charts.requests]}
+        rows={data.map((d) => [d.name, format.number(d.requests)])}
       />
     </figure>
   );

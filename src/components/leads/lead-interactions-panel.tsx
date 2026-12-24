@@ -1,17 +1,20 @@
 import { InteractionForm } from '@/components/funnel/interaction-form';
 import { InteractionItem } from '@/components/funnel/timeline';
+import { getMessages } from '@/lib/i18n/server';
 import { type LeadDetail } from '@/lib/services/lead-detail';
 
 /**
  * Lead "Interações" panel: quick creation form plus the interaction list.
  */
-export function LeadInteractionsPanel({
+export async function LeadInteractionsPanel({
   leadId,
   interactions,
 }: {
   interactions: LeadDetail['interactions'];
   leadId: string;
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const m = await getMessages();
+
   return (
     <div className="flex flex-col gap-4">
       <InteractionForm leadId={leadId} />
@@ -22,7 +25,7 @@ export function LeadInteractionsPanel({
           ))}
         </ol>
       ) : (
-        <p className="text-body text-text-muted">Nenhuma interação registrada ainda.</p>
+        <p className="text-body text-text-muted">{m.leads.noInteractions}</p>
       )}
     </div>
   );

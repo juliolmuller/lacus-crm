@@ -72,7 +72,7 @@ test('settings: score with preview, appearance (density), data and about', async
   await page.getByLabel('Verde a partir de').fill('70'); // saves nothing: the database stays as it was
 
   await page.getByRole('button', { name: 'Recalcular' }).click();
-  await expect(page.getByText(/lead\(s\) recalculado\(s\)/)).toBeVisible();
+  await expect(page.getByText(/leads? recalculados?/)).toBeVisible();
 
   await page.getByRole('radio', { name: 'Compacto' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');

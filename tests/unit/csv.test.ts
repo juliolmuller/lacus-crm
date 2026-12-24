@@ -11,6 +11,7 @@ import {
   parseDate,
   parseLeadRow,
   parseNumber,
+  parseTypedNumber,
 } from '@/lib/leads/csv';
 import { normalizeName } from '@/lib/normalize';
 
@@ -174,6 +175,45 @@ describe('parseLeadRow', () => {
 
     expect(bad.errors).toEqual(['Origem: origem desconhecida "Panfleto"']);
     expect('origin' in bad.values).toBe(false);
+  });
+});
+
+describe('numbers typed in a form', () => {
+  it.each(['1,500.00', 'R$1,500.00', '1,500', '1,250', '12,345,678', '-1,500', '+1,500'])(
+    'refuses %s, which the Brazilian format would read about 1000 times smaller',
+    (raw) => {
+      expect(() => parseTypedNumber(raw)).toThrow(/formato brasileiro/);
+    },
+  );
+
+  it.each([
+    ['1.500,00', 1500],
+    ['R$ 1.500,00', 1500],
+    ['1.500', 1500],
+    ['+1.500', 1500],
+    ['-1.500', -1500],
+    ['R$ +1.500.000', 1500000],
+    ['1500.00', 1500],
+    ['4,5', 4.5],
+    ['1500,50', 1500.5],
+  ])('accepts %s', (raw, n) => {
+    expect(parseTypedNumber(raw)).toBe(n);
+  });
+
+  it('applies to the money, integer and rating fields of a typed row, not to a spreadsheet', () => {
+    const row = {
+      'Valor da proposta (R$)': '1,500.00',
+      'Nº de avaliações no Maps': '1,250',
+      'Nota no Maps': '4,500',
+    };
+    const typed = parseLeadRow(row, { typed: true });
+
+    expect(typed.issues.map((i) => [i.field, i.code])).toEqual([
+      ['mapsRating', 'ratingOutOfRange'], // 4500 in English: "use 1.500,00" would not help
+      ['mapsReviews', 'englishNumber'],
+      ['proposalValue', 'englishNumber'],
+    ]);
+    expect(parseLeadRow(row).issues).toEqual([]);
   });
 });
 

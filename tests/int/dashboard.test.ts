@@ -619,6 +619,26 @@ describe('dashboard: numbers match the hand-written SQL', () => {
 
       expect(base).toEqual(['queue_errors', 'over_budget']);
 
+      // the numbers let the interface write its own text; `message` stays pt-BR for the APIs
+      const own = (await getDashboard(tx, all, NOW)).alerts;
+      const { requestsToday, budget } = (await getDashboard(tx, all, NOW)).prospecting;
+
+      expect(own).toEqual([
+        {
+          kind: 'queue_errors',
+          count: 1,
+          message: '1 item da fila de prospecção está com erro.',
+          href: '/automation',
+        },
+        {
+          kind: 'over_budget',
+          requestsToday,
+          budget,
+          message: `O uso da API de Places hoje (${requestsToday}) passou do orçamento diário (${budget}).`,
+          href: '/automation',
+        },
+      ]);
+
       const [g] = await tx
         .insert(googleConnections)
         .values({ googleEmail: 'a@b.c', refreshTokenEnc: 'x', status: 'active' })
@@ -761,11 +781,19 @@ describe('dashboard: settings and crm_dashboard_summary', () => {
 
   it('the tool answers for {}, 30, "30" and "all"; {} and "30" are equivalent to 30', async () => {
     await inTx(async (tx) => {
+      await world(tx); // a queue item with an error: there is an alert to project
+
       const run = (x: object) =>
         dashboardSummary.run(dashboardSummary.input.parse(x), { db: tx, actor: 'test' });
       const base = await run({ period: 30 });
 
       expect(base).toHaveProperty('kpis');
+
+      const { alerts } = base as { alerts: object[] };
+
+      expect(alerts).not.toEqual([]);
+      for (const a of alerts) expect(Object.keys(a)).toEqual(['kind', 'message', 'href']);
+
       expect(await run({})).toEqual(base);
       expect(await run({ period: '30' })).toEqual(base);
       expect(await run({ period: 'all' })).toHaveProperty('kpis');

@@ -2,32 +2,35 @@ import Link from 'next/link';
 
 import { Copyright } from '@/components/brand/copyright';
 import { Logo } from '@/components/brand/logo';
+import { getMessages } from '@/lib/i18n/server';
 
 import { CONTACT_EMAIL } from './site';
 
 const LINKS = [
-  { href: '/about', label: 'Sobre' },
-  { href: '/privacy', label: 'Política de Privacidade' },
-  { href: '/terms', label: 'Termos de Uso' },
-];
+  { href: '/about', key: 'about' },
+  { href: '/privacy', key: 'privacy' },
+  { href: '/terms', key: 'terms' },
+] as const;
 
 /**
  * Public pages (no login): home page, privacy and terms.
  */
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const t = (await getMessages()).publicPages;
+
   return (
     <div className="flex min-h-dvh flex-col pt-(--safe-top)">
       <header className="border-b border-border">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Link href="/about" aria-label="Lacus CRM, página inicial">
+          <Link href="/about" aria-label={t.home}>
             <Logo variant="lockup" size={28} />
           </Link>
           <Link href="/login" className="text-body text-text-muted hover:text-text">
-            Entrar
+            {t.signIn}
           </Link>
         </div>
       </header>
@@ -36,14 +39,14 @@ export default function PublicLayout({
       </main>
       <footer className="border-t border-border pb-(--safe-bottom)">
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-6">
-          <nav aria-label="Páginas públicas" className="flex flex-wrap gap-x-5 gap-y-2 text-body">
+          <nav aria-label={t.nav} className="flex flex-wrap gap-x-5 gap-y-2 text-body">
             {LINKS.map((l) => (
               <Link key={l.href} href={l.href} className="text-text-muted hover:text-text">
-                {l.label}
+                {t[l.key]}
               </Link>
             ))}
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-text-muted hover:text-text">
-              Contato: {CONTACT_EMAIL}
+              {t.contact(CONTACT_EMAIL)}
             </a>
           </nav>
           <Copyright />

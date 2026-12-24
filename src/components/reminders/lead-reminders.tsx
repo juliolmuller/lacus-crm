@@ -5,10 +5,11 @@ import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createReminderAction } from '@/app/(app)/calendar/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Disclosure, useDisclosure } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
-import { snoozeLabel, type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
+import { type SnoozePreset, snoozePresets } from '@/lib/followups/snooze';
 
 import { ReminderItem, type ReminderView } from './reminder-item';
 import {
@@ -29,10 +30,11 @@ function NewReminderForm({
   dealId?: null | string;
   leadId: string;
 }): React.JSX.Element {
+  const m = useMessages();
   const disclosure = useDisclosure();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [title, setTitle] = useState('Follow-up');
+  const [title, setTitle] = useState('Follow-up'); // stored title: the same in both languages
   const [custom, setCustom] = useState('');
   const [withMessage, setWithMessage] = useState(false);
   const [draft, setDraft] = useState<MessageDraft>(emptyDraft);
@@ -55,7 +57,7 @@ function NewReminderForm({
         return;
       }
 
-      toast.success('Lembrete criado');
+      toast.success(m.calendar.create.done);
       setCustom('');
       setDraft(emptyDraft);
       setWithMessage(false);
@@ -66,7 +68,7 @@ function NewReminderForm({
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-surface-1 p-3">
       <Field
-        label="Novo lembrete"
+        label={m.calendar.create.label}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         maxLength={200}
@@ -80,7 +82,7 @@ function NewReminderForm({
           aria-controls="new-reminder-message"
           onClick={() => setWithMessage((v) => !v)}
         >
-          {withMessage ? 'Sem mensagem pronta' : 'Adicionar mensagem pronta'}
+          {withMessage ? m.calendar.create.removeMessage : m.calendar.create.addMessage}
         </Button>
       </div>
       {withMessage && (
@@ -98,11 +100,11 @@ function NewReminderForm({
             loading={pending}
             onClick={() => create(p)}
           >
-            {snoozeLabel[p]}
+            {m.labels.reminderSnooze[p]}
           </Button>
         ))}
         <Field
-          label="Outra data"
+          label={m.calendar.create.otherDate}
           type="datetime-local"
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
@@ -114,7 +116,7 @@ function NewReminderForm({
           loading={pending}
           onClick={() => create({ at: custom })}
         >
-          Criar
+          {m.calendar.create.submit}
         </Button>
         {disclosure && (
           <Button
@@ -124,7 +126,7 @@ function NewReminderForm({
             disabled={pending}
             onClick={disclosure.close}
           >
-            Fechar
+            {m.common.close}
           </Button>
         )}
       </div>
@@ -150,6 +152,8 @@ export function LeadReminders({
   leadId: string;
   reminders: ReminderView[];
 }): React.JSX.Element {
+  const m = useMessages();
+
   return (
     <div className="flex flex-col gap-3">
       {reminders.length ? (
@@ -159,11 +163,11 @@ export function LeadReminders({
           ))}
         </ul>
       ) : (
-        <p className="text-body text-text-muted">Sem lembretes abertos.</p>
+        <p className="text-body text-text-muted">{m.calendar.create.noneOpen}</p>
       )}
       {!disabled
         && (collapsible ? (
-          <Disclosure label="Novo lembrete">
+          <Disclosure label={m.calendar.create.label}>
             <NewReminderForm leadId={leadId} dealId={dealId} />
           </Disclosure>
         ) : (

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { IosSteps } from '@/components/pwa/install-app';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ const KEY = 'ios-install-hint';
  * false = still in the browser.
  */
 export function IosInstallHint(): React.JSX.Element {
+  const m = useMessages();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -34,12 +36,12 @@ export function IosInstallHint(): React.JSX.Element {
     <Dialog
       open={open}
       onClose={() => setOpen(false)}
-      title="Instale o Lacus CRM"
-      description="Use como app, em tela cheia."
+      title={m.pwa.iosTitle}
+      description={m.pwa.iosDescription}
     >
       <div className="flex flex-col gap-4">
         <IosSteps />
-        <Button onClick={() => setOpen(false)}>Entendi</Button>
+        <Button onClick={() => setOpen(false)}>{m.pwa.gotIt}</Button>
       </div>
     </Dialog>
   );

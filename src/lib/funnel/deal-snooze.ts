@@ -1,11 +1,8 @@
 import { z } from 'zod';
 
-const YMD = /^\d{4}-\d{2}-\d{2}$/;
+import { type ErrorKey, errors } from '@/lib/i18n/messages/errors';
 
-const MSG_INVALID = 'Data inválida.';
-export const MSG_REQUIRED = 'Informe a data de retomada.';
-const MSG_PAST = 'A data de retomada precisa ser depois de hoje.';
-const MSG_FAR = 'A data de retomada pode ser no máximo daqui a um ano.';
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Active deal: not postponed, or its resume date has arrived. `today` is the
@@ -57,12 +54,6 @@ export function addDays(ymd: string, n: number): string {
 export const dealSnoozePresets = ['1w', '1m', '3m'] as const;
 export type DealSnoozePreset = (typeof dealSnoozePresets)[number];
 
-export const dealSnoozePresetLabel: Record<DealSnoozePreset, string> = {
-  '1w': 'Em 1 semana',
-  '1m': 'Em 1 mês',
-  '3m': 'Em 3 meses',
-};
-
 /**
  * Resume date for a quick choice, counted from `today` in calendar days (1
  * week) or months (clamped to the end of the month).
@@ -74,28 +65,29 @@ export function dealSnoozePresetDate(preset: DealSnoozePreset, today: string): s
 }
 
 /**
- * Error message for the resume date (pt-BR, shown to the user), or `null` when
- * valid.
+ * Catalog key (`m.errors[key]`) of what is wrong with the resume date, or
+ * `null` when valid.
  */
-export function validateSnoozeUntil(until: string, today: string): null | string {
-  if (until === '') return MSG_REQUIRED;
+export function validateSnoozeUntil(until: string, today: string): ErrorKey | null {
+  if (until === '') return 'resumeDateRequired';
 
-  if (!isRealDate(until)) return MSG_INVALID;
+  if (!isRealDate(until)) return 'invalidDate';
 
-  if (until <= today) return MSG_PAST;
+  if (until <= today) return 'resumeDatePast';
 
-  if (until > addOneYear(today)) return MSG_FAR;
+  if (until > addOneYear(today)) return 'resumeDateTooFar';
 
   return null;
 }
 
 /**
- * Zod schema for the resume date, relative to `today` (São Paulo).
+ * Zod schema for the resume date, relative to `today` (São Paulo). The issue
+ * carries the catalog key in `params` (see `firstIssueMessage`).
  */
 export function dealSnoozeUntil(today: string): z.ZodType<string> {
-  return z.string({ error: MSG_INVALID }).superRefine((v, ctx) => {
-    const msg = validateSnoozeUntil(v, today);
+  return z.string({ error: errors['pt-BR'].invalidDate }).superRefine((v, ctx) => {
+    const key = validateSnoozeUntil(v, today);
 
-    if (msg) ctx.addIssue({ code: 'custom', message: msg });
+    if (key) ctx.addIssue({ code: 'custom', message: errors['pt-BR'][key], params: { key } });
   });
 }

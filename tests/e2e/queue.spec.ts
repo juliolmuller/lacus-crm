@@ -76,13 +76,16 @@ test('reordering by keyboard persists; move to the top; skip and reactivate; mar
 
   await handle.focus();
 
-  // dnd-kit announces each step in an aria-live region: wait for the announcement before the next key
+  // the list announces each step in an aria-live region: wait for the announcement before the next key
   const live = page.locator('[aria-live]');
 
   await page.keyboard.press('Space');
-  await expect(live.first()).toContainText(`item ${pos(1)} was moved over`);
+  await expect(live.first()).toContainText(/sobre a posição \d+ de/);
+
+  const from = Number(/posição (\d+)/.exec((await live.first().textContent())!)![1]);
+
   await page.keyboard.press('ArrowDown');
-  await expect(live.first()).toContainText(`over droppable area ${pos(2)}`);
+  await expect(live.first()).toContainText(`sobre a posição ${from + 1} de`);
   await page.keyboard.press('Space');
   await expect(page.getByText('Ordem salva')).toBeVisible(); // the action finished
   await expect.poll(() => mine(page)).toEqual([pos(2), pos(1), pos(3)]);

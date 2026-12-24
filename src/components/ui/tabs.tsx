@@ -48,6 +48,8 @@ export function Tabs({
   const split = columnsFrom !== undefined;
   const plain = split && wide;
   const onKey = (e: KeyboardEvent): void => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // browser shortcuts, like Alt+Left
+
     const i = tabs.findIndex((t) => t.id === active);
     const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
 

@@ -81,7 +81,7 @@ export async function previewInteraction(
 ): Promise<InteractionEffects> {
   const [lead] = await db.select().from(leads).where(eq(leads.id, input.leadId));
 
-  if (!lead) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
+  if (!lead) throw new LeadError('NOT_FOUND', 'leadNotFound');
 
   const t = interactionTarget(input.type, input.direction);
 
@@ -123,7 +123,7 @@ export async function logInteraction(
   return db.transaction(async (tx) => {
     const [lead] = await tx.select().from(leads).where(eq(leads.id, input.leadId));
 
-    if (!lead) throw new LeadError('NOT_FOUND', 'Lead não encontrado');
+    if (!lead) throw new LeadError('NOT_FOUND', 'leadNotFound');
 
     // without a given deal, the interaction stays on the lead's open deal
     const dealId =

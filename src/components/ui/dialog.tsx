@@ -3,6 +3,7 @@
 import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -43,6 +44,7 @@ export function Dialog({
   describedBy,
   children,
 }: Props): React.JSX.Element {
+  const m = useMessages();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export function Dialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fechar"
+              aria-label={m.common.close}
               className="rounded-md p-1.5 text-text-muted hover:bg-surface-3 hover:text-text"
             >
               <X className="size-5" aria-hidden />

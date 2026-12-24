@@ -2,8 +2,9 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { query, removeLeads, seedDeals } from './db';
+import { type E2eLocale, setLocale } from './locale';
 
-// SPEC 14: axe on the main routes, in both themes. Only serious/critical fail.
+// SPEC 14: axe on the main routes, in both themes and both languages. Only serious/critical fail.
 async function scan(page: Page, include?: string): Promise<void> {
   const axe = new AxeBuilder({ page });
   const { violations } = await (include ? axe.include(include) : axe).analyze();
@@ -34,51 +35,91 @@ async function open(
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
 }
 
-const routes = [
-  ['/', 'Resumo', (p: Page): Locator => p.getByTestId('kpis')],
-  ['/leads', 'Leads', (p: Page): Locator => p.getByRole('table')],
-  ['/funnel', 'Funil', (p: Page): Locator => p.getByRole('list', { name: /^Cartões de/ }).first()],
+type Names = Record<E2eLocale, string>;
+const same = (name: string): Names => ({ 'pt-BR': name, 'en': name });
+const cards = { 'pt-BR': /^Cartões de/, 'en': /^Cards in/ };
+
+const routes: Array<[string, Names, (p: Page, locale: E2eLocale) => Locator]> = [
+  ['/', { 'pt-BR': 'Resumo', 'en': 'Overview' }, (p): Locator => p.getByTestId('kpis')],
+  ['/leads', same('Leads'), (p): Locator => p.getByRole('table')],
+  [
+    '/funnel',
+    { 'pt-BR': 'Funil', 'en': 'Pipeline' },
+    (p, l): Locator => p.getByRole('list', { name: cards[l] }).first(),
+  ],
   [
     '/calendar',
-    'Calendário',
-    (p: Page): Locator => p.getByRole('navigation', { name: 'Filtro de lembretes' }),
+    { 'pt-BR': 'Calendário', 'en': 'Calendar' },
+    (p, l): Locator =>
+      p.getByRole('navigation', { name: l === 'en' ? 'Reminder filter' : 'Filtro de lembretes' }),
   ],
-  ['/automation', 'Automação', (p: Page): Locator => p.getByRole('table')],
+  [
+    '/automation',
+    { 'pt-BR': 'Automação', 'en': 'Automation' },
+    (p): Locator => p.getByRole('table'),
+  ],
   [
     '/settings',
-    'Configurações',
-    (p: Page): Locator => p.getByRole('heading', { name: 'Perfil', level: 2 }),
+    { 'pt-BR': 'Configurações', 'en': 'Settings' },
+    (p, l): Locator =>
+      p.getByRole('heading', { name: l === 'en' ? 'Profile' : 'Perfil', level: 2 }),
   ],
-  ['/design-system', 'Design System', (p: Page): Locator => p.getByRole('heading', { level: 1 })],
-] as const;
+  ['/design-system', same('Design System'), (p): Locator => p.getByRole('heading', { level: 1 })],
+];
+const locales = ['pt-BR', 'en'] as const;
+// the pt-BR titles keep the names they always had
+const suffix = (locale: E2eLocale): string => (locale === 'en' ? ' in English' : '');
 
 for (const [route, heading, ready] of routes) {
-  for (const theme of ['light', 'dark'] as const) {
-    test(`axe: ${route} in the ${theme} theme`, async ({ page }) => {
-      await open(page, theme, route, heading);
-      await ready(page)
-        .or(page.getByRole('list', { name: /^Cartões de/ }).first())
-        .first()
-        .waitFor();
-      await scan(page);
-    });
+  for (const locale of locales) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`axe: ${route} in the ${theme} theme${suffix(locale)}`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        await setLocale(context, baseURL, locale);
+        await open(page, theme, route, heading[locale]);
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        await ready(page, locale)
+          .or(page.getByRole('list', { name: cards[locale] }).first())
+          .first()
+          .waitFor();
+        await scan(page);
+      });
+    }
   }
 }
 
 // public routes (no session)
-for (const [route, heading] of [
-  ['/login', 'Entrar'],
-  ['/~offline', 'Você está offline'],
-] as const) {
-  for (const theme of ['light', 'dark'] as const) {
-    test(`axe: ${route} in the ${theme} theme`, async ({ page }) => {
-      await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
-      await page.goto(route);
-      await expect(page.getByRole('heading', { name: heading, level: 1 }).first()).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
-      await scan(page);
-    });
+const publicRoutes: Array<[string, Names]> = [
+  ['/login', { 'pt-BR': 'Entrar', 'en': 'Sign in' }],
+  ['/~offline', { 'pt-BR': 'Você está offline', 'en': 'You are offline' }],
+  ['/about', same('Lacus CRM')],
+  ['/privacy', { 'pt-BR': 'Política de Privacidade', 'en': 'Privacy Policy' }],
+  ['/terms', { 'pt-BR': 'Termos de Uso', 'en': 'Terms of Use' }],
+];
+
+for (const [route, heading] of publicRoutes) {
+  for (const locale of locales) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`axe: ${route} in the ${theme} theme${suffix(locale)}`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        await setLocale(context, baseURL, locale);
+        await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+        await page.goto(route);
+        await expect(
+          page.getByRole('heading', { name: heading[locale], level: 1 }).first(),
+        ).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
+        await scan(page);
+      });
+    }
   }
 }
 

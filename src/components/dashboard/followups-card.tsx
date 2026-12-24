@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { ReminderItem } from '@/components/reminders/reminder-item';
 import { type FollowupItem } from '@/lib/dashboard/followup-items';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 
 import { Empty, Panel } from './panel';
 import { ResumeDealItem } from './resume-deal-item';
@@ -29,29 +30,30 @@ export interface Band {
  * resume items; resume items cut by the preview limit get their own link to the
  * funnel board with the postponed deals shown.
  */
-export function FollowupsCard({
+export async function FollowupsCard({
   bands,
   today,
 }: {
   bands: Band[];
   today: string;
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const [m, format] = await Promise.all([getMessages(), getFormat()]);
   const total = bands.reduce((s, b) => s + b.count, 0);
 
   return (
     <Panel
-      title="Follow-ups"
+      title={m.dashboard.followups.title}
       action={
         <Link
           href="/calendar"
           className="text-body text-primary underline-offset-4 hover:underline"
         >
-          Ver todos
+          {m.dashboard.followups.seeAll}
         </Link>
       }
     >
       {total === 0 ? (
-        <Empty>Nenhum follow-up pendente para os próximos 7 dias.</Empty>
+        <Empty>{m.dashboard.followups.none}</Empty>
       ) : (
         bands.map((b) => {
           const shownReminders = b.items.filter((it) => it.kind === 'reminder').length;
@@ -69,7 +71,7 @@ export function FollowupsCard({
                 {b.id === 'overdue' && b.count > 0 && (
                   <AlertTriangle className="size-4" aria-hidden />
                 )}
-                {b.title} <span className="tabular">({b.count})</span>
+                {b.title} <span className="tabular">({format.number(b.count)})</span>
               </h3>
               {b.items.length ? (
                 <ul className="flex flex-col gap-2">
@@ -82,14 +84,14 @@ export function FollowupsCard({
                   )}
                 </ul>
               ) : (
-                <Empty>Nada por aqui.</Empty>
+                <Empty>{m.dashboard.followups.bandEmpty}</Empty>
               )}
               {b.reminderCount > shownReminders && (
                 <Link
                   href={`/calendar?tab=${b.tab}`}
                   className="text-label text-primary underline-offset-4 hover:underline"
                 >
-                  Ver os {b.reminderCount} desta faixa
+                  {m.dashboard.followups.seeBand(b.reminderCount)}
                 </Link>
               )}
               {hiddenResumes > 0 && (
@@ -97,7 +99,7 @@ export function FollowupsCard({
                   href="/funnel?snoozed=true"
                   className="text-label text-primary underline-offset-4 hover:underline"
                 >
-                  Ver no funil mais {hiddenResumes} {hiddenResumes === 1 ? 'retomada' : 'retomadas'}
+                  {m.dashboard.followups.seeResumes(hiddenResumes)}
                 </Link>
               )}
             </div>

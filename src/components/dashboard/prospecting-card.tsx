@@ -1,55 +1,58 @@
 import { AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { type Prospecting } from '@/lib/services/dashboard';
 import { cn } from '@/lib/utils';
 
 import { Sparkline } from './charts';
 import { Panel } from './panel';
 
-const dm = (ymd: string): string => `${ymd.slice(8)}/${ymd.slice(5, 7)}`;
-
 /**
  * API usage today × budget (exceeded: red, icon and text), 14 days and the
  * queue.
  */
-export function ProspectingCard({ p }: { p: Prospecting }): React.JSX.Element {
+export async function ProspectingCard({ p }: { p: Prospecting }): Promise<React.JSX.Element> {
+  const m = await getMessages();
+  const format = await getFormat();
   const pct = Math.min(100, (p.requestsToday / p.budget) * 100);
 
   return (
     <Panel
-      title="Prospecção"
+      title={m.dashboard.prospecting.title}
       action={
         <Link
           href="/automation"
           className="text-body text-primary underline-offset-4 hover:underline"
         >
-          Abrir fila
+          {m.dashboard.prospecting.openQueue}
         </Link>
       }
     >
       <div className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="tabular text-body">
-            <span className={cn('text-section', p.overBudget && 'text-danger-text')}>
-              {p.requestsToday}
-            </span>{' '}
-            / {p.budget} requisições hoje
+            {m.dashboard.prospecting.requestsToday(
+              <span className={cn('text-section', p.overBudget && 'text-danger-text')}>
+                {format.number(p.requestsToday)}
+              </span>,
+              p.budget,
+            )}
           </p>
           {p.overBudget && (
             <span className="flex items-center gap-1 text-label font-semibold text-danger-text">
               <AlertTriangle className="size-4" aria-hidden />
-              Acima do orçamento
+              {m.dashboard.prospecting.overBudget}
             </span>
           )}
         </div>
         <div
           role="progressbar"
-          aria-label="Requisições de hoje"
+          aria-label={m.dashboard.prospecting.progress}
           aria-valuemin={0}
           aria-valuemax={p.budget}
           aria-valuenow={Math.min(p.requestsToday, p.budget)}
-          aria-valuetext={`${p.requestsToday} de ${p.budget}`}
+          aria-valuetext={m.dashboard.prospecting.progressValue(p.requestsToday, p.budget)}
           className="h-2 overflow-hidden rounded-full bg-surface-3"
         >
           <div
@@ -58,44 +61,39 @@ export function ProspectingCard({ p }: { p: Prospecting }): React.JSX.Element {
           />
         </div>
         <p className="tabular text-label text-text-muted">
-          {p.savedToday} {p.savedToday === 1 ? 'lead gravado' : 'leads gravados'} hoje
+          {m.dashboard.prospecting.savedToday(p.savedToday)}
         </p>
       </div>
 
       <div className="flex flex-col gap-1">
         <Sparkline
-          data={p.series.map((d) => ({ name: dm(d.day), requests: d.requests }))}
+          data={p.series.map((d) => ({ name: format.dayMonth(d.day), requests: d.requests }))}
           budget={p.budget}
-          label="Requisições por dia nos últimos 14 dias; a linha tracejada é o orçamento diário"
+          label={m.dashboard.prospecting.chart}
         />
-        <p className="text-label text-text-muted">Últimos 14 dias (tracejado: orçamento diário)</p>
+        <p className="text-label text-text-muted">{m.dashboard.prospecting.chartNote}</p>
       </div>
 
       <dl className="grid grid-cols-4 gap-2 text-center">
-        {(
-          [
-            ['Pendentes', p.queue.pending],
-            ['Feitas', p.queue.done],
-            ['Com erro', p.queue.error],
-            ['Puladas', p.queue.skipped],
-          ] as const
-        ).map(([label, n]) => (
-          <div key={label} className="rounded-md bg-surface-2 px-1 py-2">
+        {(['pending', 'done', 'error', 'skipped'] as const).map((status) => (
+          <div key={status} className="rounded-md bg-surface-2 px-1 py-2">
             <dd
               className={cn(
                 'tabular text-lead font-semibold',
-                label === 'Com erro' && n > 0 && 'text-danger-text',
+                status === 'error' && p.queue.error > 0 && 'text-danger-text',
               )}
             >
-              {n}
+              {format.number(p.queue[status])}
             </dd>
-            <dt className="text-label text-text-muted">{label}</dt>
+            <dt className="text-label text-text-muted">{m.dashboard.prospecting.queue[status]}</dt>
           </div>
         ))}
       </dl>
       <p className="text-body">
-        <span className="text-text-muted">Próximo da fila: </span>
-        {p.next ? `${p.next.niche} em ${p.next.region}` : 'fila vazia'}
+        <span className="text-text-muted">{m.dashboard.prospecting.next}</span>
+        {p.next
+          ? m.dashboard.prospecting.nextItem(p.next.niche, p.next.region)
+          : m.dashboard.prospecting.queueEmpty}
       </p>
     </Panel>
   );

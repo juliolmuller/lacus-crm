@@ -3,6 +3,7 @@
 import { type ComponentProps, createContext, type ReactNode, use, useId } from 'react';
 import { ResponsiveContainer, Tooltip, type TooltipContentProps } from 'recharts';
 
+import { useFormat } from '@/components/i18n/i18n-provider';
 import { cn } from '@/lib/utils';
 
 // Base: the shadcn/ui `chart` component (recharts 3), trimmed and using this project's tokens.
@@ -49,8 +50,6 @@ export function ChartContainer({
 
 export const ChartTooltip = Tooltip;
 
-const formatPtBr = (v: number): string => v.toLocaleString('pt-BR');
-
 /**
  * Tooltip in the project style: label, series-colored dot, value with
  * tabular-nums.
@@ -59,10 +58,11 @@ export function ChartTooltipContent({
   active,
   payload,
   label,
-  valueFormatter = formatPtBr,
+  valueFormatter,
 }: Partial<TooltipContentProps<number, string>> & {
   valueFormatter?: (v: number) => string;
 }): null | React.JSX.Element {
+  const format = useFormat();
   const config = useChartConfig();
 
   if (!active || !payload?.length) return null;
@@ -81,7 +81,9 @@ export function ChartTooltipContent({
               style={{ background: `var(--color-${key})` }}
             />
             <span className="flex-1">{config[key]?.label ?? p.name}</span>
-            <span className="tabular font-medium text-text">{valueFormatter(Number(p.value))}</span>
+            <span className="tabular font-medium text-text">
+              {(valueFormatter ?? format.number)(Number(p.value))}
+            </span>
           </div>
         );
       })}

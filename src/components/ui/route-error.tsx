@@ -2,6 +2,8 @@
 
 import { AlertTriangle } from 'lucide-react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
+
 import { Button } from './button';
 import { EmptyState } from './empty-state';
 
@@ -15,13 +17,15 @@ export function RouteError({
   reset: () => void;
   what: string;
 }): React.JSX.Element {
+  const m = useMessages();
+
   return (
     <EmptyState
       icon={AlertTriangle}
-      title={`Não foi possível carregar ${what}`}
-      action={<Button onClick={reset}>Tentar novamente</Button>}
+      title={m.common.loadFailed(what)}
+      action={<Button onClick={reset}>{m.common.tryAgain}</Button>}
     >
-      Verifique a conexão com o banco e tente novamente.
+      {m.common.loadFailedHint}
     </EmptyState>
   );
 }

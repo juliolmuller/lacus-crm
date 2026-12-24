@@ -1,10 +1,11 @@
+'use client';
+
 import Link from 'next/link';
 
 import { CreateDealButton } from '@/components/funnel/create-deal-button';
-import { formatMoney } from '@/lib/format';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { type LeadDetail } from '@/lib/services/lead-detail';
 
-const statusLabel = { open: 'aberta', won: 'ganha', lost: 'perdida' } as const;
 const titleClass = 'truncate text-body font-medium';
 
 /**
@@ -22,6 +23,8 @@ export function LeadDealsPanel({
   deals: LeadDetail['deals'];
   lead: Pick<LeadDetail['lead'], 'doNotContact' | 'id'>;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
   const hasOpenDeal = deals.some(({ deal }) => deal.status === 'open');
   const sorted = [...deals].sort(
     (a, b) => Number(b.deal.status === 'open') - Number(a.deal.status === 'open'),
@@ -52,18 +55,18 @@ export function LeadDealsPanel({
                     </Link>
                   )}
                   <p className="text-label text-text-muted">
-                    {stage.name} · {statusLabel[deal.status]}
+                    {stage.name} · {m.leads.deals.status[deal.status]}
                     {deal.lostReason ? ` (${deal.lostReason})` : ''}
-                    {current ? ' · esta negociação' : ''}
+                    {current ? ` · ${m.leads.deals.current}` : ''}
                   </p>
                 </div>
-                <span className="tabular text-body">{formatMoney(deal.value)}</span>
+                <span className="tabular text-body">{format.money(deal.value)}</span>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="text-body text-text-muted">Sem negociação para este lead.</p>
+        <p className="text-body text-text-muted">{m.leads.deals.empty}</p>
       )}
       {!hasOpenDeal && !lead.doNotContact && (
         <div>

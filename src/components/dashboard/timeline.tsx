@@ -1,7 +1,9 @@
+'use client';
+
 import { type LucideIcon } from 'lucide-react';
 import { type ReactNode } from 'react';
 
-import { formatWhen } from '@/lib/format';
+import { useFormat } from '@/components/i18n/i18n-provider';
 
 export interface TimelineEntry {
   at: Date;
@@ -21,6 +23,8 @@ export function Timeline({
   items: TimelineEntry[];
   label: string;
 }): React.JSX.Element {
+  const format = useFormat();
+
   return (
     <ol aria-label={label} className="flex flex-col">
       {items.map(({ id, Icon, title, detail, at }, i) => (
@@ -35,7 +39,7 @@ export function Timeline({
             <p className="text-body break-words">{title}</p>
             {detail ? <p className="text-label break-words text-text-muted">{detail}</p> : null}
             <time dateTime={at.toISOString()} className="text-label text-text-subtle">
-              {formatWhen(at)}
+              {format.dateTime(at)}
             </time>
           </div>
         </li>

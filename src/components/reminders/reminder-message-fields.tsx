@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
 import { MESSAGE_BODY_MAX, MESSAGE_SUBJECT_MAX } from '@/lib/validation/reminder-message';
 
@@ -57,6 +58,7 @@ export function ReminderMessageFields({
   onChange: (v: MessageDraft) => void;
   value: MessageDraft;
 }): React.JSX.Element {
+  const m = useMessages();
   const set = (patch: Partial<MessageDraft>): void => onChange({ ...value, ...patch });
 
   return (
@@ -64,41 +66,43 @@ export function ReminderMessageFields({
       disabled={disabled}
       className="flex flex-col gap-3 rounded-md border border-border p-3"
     >
-      <legend className="px-1 text-label text-text-muted">Mensagem pronta (opcional)</legend>
+      <legend className="px-1 text-label text-text-muted">{m.calendar.message.legend}</legend>
       <SelectField
-        label="Canal"
+        label={m.calendar.message.channel}
         value={value.channel}
         onChange={(e) => set({ channel: e.target.value as MessageChannelChoice })}
       >
-        <option value="">Nenhuma</option>
-        <option value="whatsapp">WhatsApp</option>
-        <option value="email">E-mail</option>
-        <option value="other">Outro</option>
+        <option value="">{m.calendar.message.none}</option>
+        <option value="whatsapp">{m.calendar.message.channels.whatsapp}</option>
+        <option value="email">{m.calendar.message.channels.email}</option>
+        <option value="other">{m.calendar.message.channels.other}</option>
       </SelectField>
       {value.channel && (
         <>
           <TextareaField
-            label="Texto da mensagem"
+            label={m.calendar.message.body}
+            lang="pt-BR"
             value={value.body}
             onChange={(e) => set({ body: e.target.value })}
             maxLength={MESSAGE_BODY_MAX}
             rows={5}
             required
-            help="O CRM só monta o link; nada é enviado sozinho."
+            help={m.calendar.message.bodyHelp}
           />
           {value.channel === 'email' && (
             <>
               <Field
-                label="Assunto"
+                label={m.calendar.message.subject}
+                lang="pt-BR"
                 value={value.subject}
                 onChange={(e) => set({ subject: e.target.value })}
                 maxLength={MESSAGE_SUBJECT_MAX}
               />
               <Field
-                label="Cco"
+                label={m.calendar.message.bcc}
                 value={value.bcc}
                 onChange={(e) => set({ bcc: e.target.value })}
-                help="Separe vários e-mails por vírgula"
+                help={m.calendar.message.bccHelp}
               />
             </>
           )}

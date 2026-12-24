@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Lacus CRM — agent guide
 
-Single-user prospecting CRM for Lacus Solutions (UI in pt-BR, everything else in English): Next.js 16 App Router on Vercel, Postgres through Drizzle (Neon in production, Docker locally), Better Auth (Sign in with Vercel plus OAuth for MCP), Google Calendar sync, an installable PWA, and MCP + REST access. This file is the single source of project rules for every agent (Claude Code reads it via `CLAUDE.md`).
+Single-user prospecting CRM for Lacus Solutions (UI in pt-BR and English, everything else in English): Next.js 16 App Router on Vercel, Postgres through Drizzle (Neon in production, Docker locally), Better Auth (Sign in with Vercel plus OAuth for MCP), Google Calendar sync, an installable PWA, and MCP + REST access. This file is the single source of project rules for every agent (Claude Code reads it via `CLAUDE.md`).
 
 ## Read before you change things
 
@@ -42,14 +42,14 @@ Run the relevant gates before saying something works; never claim an unrun check
 **Language** (applies to every agent and every channel: cloud sessions, local sessions, the issue and review workflows)
 
 - **English for everything that is not UI text**: issues, pull requests (title, body, review comments, replies), commit messages (Conventional Commit subject included), code comments and JSDoc, identifiers, route segments and file names, test names, script and log output, config comments, and docs (including new `docs/DECISIONS.md` entries).
-- **Stays in Brazilian Portuguese**: user-facing UI strings (until the i18n work in #9 lands), messages and errors shown to the user, lead-facing message templates, seeded niches and regions, and the business content of fixtures.
-- **Never translate a UI string** while editing nearby code, and do not translate lead-facing templates, seeded data or fixture business content. The full list of what stays Portuguese is in [docs/DECISIONS.md](docs/DECISIONS.md#codebase-and-docs-in-english-04122026).
+- **UI text lives in the catalogs, in both languages**: every string, message and error shown to the user is an entry of `src/lib/i18n/messages/<feature>.ts` in `pt-BR` (the default, and the source of the type) and in `en`. Never hardcode UI text in a component, page or action. Read it with `useMessages()` (client) or `getMessages()` (server), and format dates, numbers and money with `useFormat()` / `getFormat()`. Counts use plural functions, never `item(s)`.
+- **Stays in Brazilian Portuguese, never translated**: lead-facing message templates, seeded niches and regions, stage names, stored summaries and reminder titles, the leads CSV cells, the web manifest, Google Calendar event text, the business-rule text REST and MCP return, and the business content of fixtures. Do not reword an existing pt-BR string while editing nearby code. The full list is in [docs/DECISIONS.md](docs/DECISIONS.md#runtime-language-pt-br-and-english-9-23122026).
 - Never write Portuguese in a commit message, PR or issue to match the surrounding history.
 
 **Code**
 
 - TypeScript only, `strict` + `noUncheckedIndexedAccess`. No `any`, no `@ts-ignore`, no disabled lint rule without a `-- reason` comment.
-- Formatting and linting come from `eslint-config-any` (Prettier embedded; no Prettier config in the repo). `bun run lint` allows zero warnings. Explicit return types everywhere except `src/lib/services`, `src/lib/db`, `src/lib/auth` and `tests`, where Drizzle and Better Auth inference is the contract.
+- Formatting and linting come from `eslint-config-any` (Prettier embedded; no Prettier config in the repo). `bun run lint` allows zero warnings. Explicit return types everywhere except `src/lib/services`, `src/lib/db`, `src/lib/auth` and `tests`, where Drizzle and Better Auth inference is the contract, and `src/lib/i18n/messages` and `src/lib/i18n/content`, where the pt-BR catalog is the type.
 - Server Components by default; `'use client'` only on interactive leaves. Never use deprecated Next APIs (`middleware.ts` is `src/proxy.ts`).
 - Named exports (default only where Next requires). kebab-case filenames. Tests live in `tests/{unit,int,e2e,pwa}`.
 
@@ -63,7 +63,7 @@ Run the relevant gates before saying something works; never claim an unrun check
 
 **UI and accessibility**
 
-- Every user-facing string is Brazilian Portuguese, natural and direct (until the i18n work in #9 adds English).
+- Every user-facing string exists in Brazilian Portuguese and in English, natural and direct in both (see **Language**).
 - Tokens from `src/app/globals.css` (Tailwind v4 `@theme`), primitives from `src/components/ui`. Dark is the default; light comes from `data-theme="light"`.
 - WCAG 2.2 AA: 44 px touch targets, visible focus ring, information never conveyed by color alone, `prefers-reduced-motion` honored. Verify with `@axe-core/playwright` (zero violations).
 - At most one backdrop per view: a drawer or dialog never opens another dialog on top of it; prefer inline, menu, toast or a route. See [DESIGN.md](DESIGN.md#overlays).

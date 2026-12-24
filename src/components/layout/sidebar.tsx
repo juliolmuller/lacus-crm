@@ -6,13 +6,14 @@ import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { Logo } from '@/components/brand/logo';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { cn } from '@/lib/utils';
 
 import { LogoutButton } from './logout-button';
 import { desktopNav, isActive, type NavItem, settingsNav } from './nav';
 
 function SidebarLink({
-  item: { href, label, Icon },
+  item: { href, key, Icon },
   pathname,
   collapsed,
 }: {
@@ -20,7 +21,9 @@ function SidebarLink({
   item: NavItem;
   pathname: string;
 }): React.JSX.Element {
+  const m = useMessages();
   const active = isActive(href, pathname);
+  const label = m.nav.items[key];
 
   return (
     <Link
@@ -48,6 +51,7 @@ function SidebarLink({
  * above Sair.
  */
 export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
+  const m = useMessages();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -70,7 +74,7 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
     }
   };
 
-  const toggleLabel = collapsed ? 'Expandir menu' : 'Recolher menu';
+  const toggleLabel = collapsed ? m.nav.expand : m.nav.collapse;
 
   return (
     <aside
@@ -86,7 +90,7 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
           collapsed ? 'flex-col gap-1 px-2 py-2' : 'h-14 px-3',
         )}
       >
-        <Link href="/" aria-label="Lacus CRM, início">
+        <Link href="/" aria-label={m.common.homeLink}>
           <Logo variant={collapsed ? 'mark' : 'lockup'} size={24} />
         </Link>
         <button
@@ -108,26 +112,26 @@ export function Sidebar({ footer }: { footer: ReactNode }): React.JSX.Element {
         <button
           type="button"
           onClick={() => dispatchEvent(new Event('open-palette'))}
-          title={collapsed ? 'Buscar (Ctrl+K)' : undefined}
-          aria-label={collapsed ? 'Buscar (Ctrl+K)' : undefined}
+          title={collapsed ? m.nav.searchShortcut : undefined}
+          aria-label={collapsed ? m.nav.searchShortcut : undefined}
           className="flex h-11 w-full items-center gap-3 rounded-md border border-border px-3 text-body text-text-muted hover:bg-surface-3 hover:text-text"
         >
           <Search className="size-5 shrink-0" aria-hidden />
           {!collapsed && (
             <>
-              Buscar
+              {m.nav.search}
               <kbd className="ml-auto text-label">Ctrl K</kbd>
             </>
           )}
         </button>
       </div>
-      <nav aria-label="Principal" className="flex flex-1 flex-col gap-1 px-2 py-2">
+      <nav aria-label={m.nav.main} className="flex flex-1 flex-col gap-1 px-2 py-2">
         {desktopNav.map((item) => (
           <SidebarLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
         ))}
       </nav>
       <div className="flex flex-col gap-2 border-t border-border p-2">
-        <nav aria-label="Secundária" className="flex flex-col">
+        <nav aria-label={m.nav.secondary} className="flex flex-col">
           <SidebarLink item={settingsNav} pathname={pathname} collapsed={collapsed} />
         </nav>
         <LogoutButton iconOnly={collapsed} />

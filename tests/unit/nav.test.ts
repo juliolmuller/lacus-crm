@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { desktopNav, isActive, mobileNav, moreNav, settingsNav } from '@/components/layout/nav';
+import {
+  desktopNav,
+  isActive,
+  mobileNav,
+  moreNav,
+  type NavItem,
+  settingsNav,
+} from '@/components/layout/nav';
+import { catalogs } from '@/lib/i18n/messages';
 
-const labels = (items: Array<{ label: string }>): string[] => items.map((item) => item.label);
+const pt = catalogs['pt-BR'].nav.items;
+const { items: en } = catalogs.en.nav;
+const labels = (items: NavItem[], names = pt): string[] => items.map((item) => names[item.key]);
 
 describe('nav', () => {
   it('orders the desktop navigation without Configurações', () => {
@@ -18,8 +28,19 @@ describe('nav', () => {
     expect(moreNav[1]).toBe(settingsNav);
   });
 
+  it('has English names', () => {
+    expect(labels(desktopNav, en)).toEqual([
+      'Overview',
+      'Pipeline',
+      'Leads',
+      'Calendar',
+      'Automation',
+    ]);
+    expect(labels(moreNav, en)).toEqual(['Automation', 'Settings']);
+  });
+
   it('points to the renamed pages', () => {
-    const hrefs = Object.fromEntries([...desktopNav, ...moreNav].map((i) => [i.label, i.href]));
+    const hrefs = Object.fromEntries([...desktopNav, ...moreNav].map((i) => [pt[i.key], i.href]));
 
     expect(hrefs).toMatchObject({ Calendário: '/calendar', Automação: '/automation' });
   });

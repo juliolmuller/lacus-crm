@@ -30,31 +30,25 @@ describe('addOneYear', () => {
 
 describe('validateSnoozeUntil / dealSnoozeUntil', () => {
   it('rejects today and yesterday; accepts tomorrow', () => {
-    expect(validateSnoozeUntil(TODAY, TODAY)).toBe(
-      'A data de retomada precisa ser depois de hoje.',
-    );
-    expect(validateSnoozeUntil('2027-03-09', TODAY)).toBe(
-      'A data de retomada precisa ser depois de hoje.',
-    );
+    expect(validateSnoozeUntil(TODAY, TODAY)).toBe('resumeDatePast');
+    expect(validateSnoozeUntil('2027-03-09', TODAY)).toBe('resumeDatePast');
     expect(validateSnoozeUntil('2027-03-11', TODAY)).toBeNull();
   });
 
   it('one-year limit', () => {
     expect(validateSnoozeUntil('2028-03-10', TODAY)).toBeNull();
-    expect(validateSnoozeUntil('2028-03-11', TODAY)).toBe(
-      'A data de retomada pode ser no máximo daqui a um ano.',
-    );
+    expect(validateSnoozeUntil('2028-03-11', TODAY)).toBe('resumeDateTooFar');
     expect(validateSnoozeUntil('2029-02-28', '2028-02-29')).toBeNull();
     expect(validateSnoozeUntil('2029-03-01', '2028-02-29')).not.toBeNull();
   });
 
   it('rejects the format and impossible dates', () => {
     for (const v of ['12/02/2027', '2027-2-1', '2027-02-30'])
-      expect(validateSnoozeUntil(v, TODAY)).toBe('Data inválida.');
+      expect(validateSnoozeUntil(v, TODAY)).toBe('invalidDate');
   });
 
   it('an empty value asks for the date', () => {
-    expect(validateSnoozeUntil('', TODAY)).toBe('Informe a data de retomada.');
+    expect(validateSnoozeUntil('', TODAY)).toBe('resumeDateRequired');
   });
 
   it('the zod schema uses the same rules', () => {

@@ -78,11 +78,11 @@ describe('snoozeDealAction', () => {
   });
 
   it('returns a rule error as a message', async () => {
-    snoozeDeal.mockRejectedValue(new DealError('NOT_OPEN', 'Só negociações abertas.'));
+    snoozeDeal.mockRejectedValue(new DealError('NOT_OPEN', 'onlyOpenDealsSnooze'));
 
     expect(await snoozeDealAction({ dealId, until: valid })).toEqual({
       ok: false,
-      error: 'Só negociações abertas.',
+      error: 'Só negociações abertas podem ser adiadas.',
     });
     expect(syncAfterResponse).not.toHaveBeenCalled();
   });

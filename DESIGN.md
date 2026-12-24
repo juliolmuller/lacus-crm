@@ -1,6 +1,6 @@
 # Design System: Lacus CRM
 
-Living guide at `/design-system` (behind the login; outside the navigation, opened through the link in Configurações > Aparência). Token source: `src/app/globals.css` (CSS variables, mapped in the Tailwind v4 `@theme`). Dark is the default; light comes with `data-theme="light"` (selector in the same section: Sistema, Escuro, Claro). Full reference: `docs/SPEC.md` sections 7.1 to 7.3.
+Living guide at `/design-system` (behind the login; outside the navigation, opened through the link in Configurações > Aparência). Token source: `src/app/globals.css` (CSS variables, mapped in the Tailwind v4 `@theme`). Dark is the default; light comes with `data-theme="light"` (selector in the same section: Sistema, Escuro, Claro). UI labels quoted here are the pt-BR ones; the English names are in `src/lib/i18n/messages`. Full reference: `docs/SPEC.md` sections 7.1 to 7.3.
 
 Product vocabulary: see the glossary in [README.md](README.md#glossary).
 
@@ -11,6 +11,12 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 - AA contrast (4.5:1 text, 3:1 icons and focus). Focus always visible (`--focus-ring`, 2 px + 2 px offset). No text smaller than 12 px.
 - `--text-subtle` only on text of 12 px or more, never on actions.
 - With `prefers-reduced-motion`, only a 120 ms fade, no transform.
+
+### Text and formats
+
+- No text in the components: every string comes from the catalogs, in pt-BR and English (`useMessages()` / `getMessages()`), including `aria-label`, `title`, placeholders and toasts. Leave room for both languages; do not size a control to one of them.
+- Dates, numbers and money go through `useFormat()` / `getFormat()`. Never slice a formatted date or call `Intl` in a component.
+- Amounts and dates typed as text use the Brazilian format in both languages; `useInputHint()` gives the hint the English fields show.
 
 ### Interaction states (cursor)
 
@@ -33,7 +39,7 @@ Product vocabulary: see the glossary in [README.md](README.md#glossary).
 
 ## Components (phase 1)
 
-`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`; disabled shows `not-allowed`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Tabs` (WAI-ARIA: arrows with wrap, Home/End, roving tabindex, 44 px tabs, required `label`; optional split mode `columnsFrom="md"`, see Page layout), `Toaster` (sonner; 5 s, 8 s with an action), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading). The remaining items of section 7.3 arrive with the components of later phases.
+`Button` (primary, secondary, ghost, destructive, link; sm 32 / md 36 / lg 44 px; `loading` keeps the text and sets `aria-busy`; disabled shows `not-allowed`), `Field` (visible label, help and error through `aria-describedby`), `Badge`, `StatusBadge`, `ScoreBadge`, `SyncBadge`, `BackdatedBadge` ("Data retroativa": a focusable badge, icon plus text, with an accessible tooltip "Registrado em …" that opens on hover, keyboard focus and tap, closes with Escape and blur, and keeps a 44 px touch area), `Menu` (`MenuButton`: icon button plus a portaled menu, `role="menu"`, 44 px items, flips upward near the edge), `Tabs` (WAI-ARIA: arrows with wrap, Home/End, roving tabindex, 44 px tabs, required `label`; optional split mode `columnsFrom="md"`, see Page layout), `Toaster` (sonner; 5 s, 8 s with an action), `sortableAccessibility` (screen-reader text of a drag-and-drop list, by item name and in the interface language), `Logo`, `ClaudeIcon` (the Claude symbol as inline SVG, `currentColor`, for session links), `Copyright`, shell (`Sidebar`, `BottomNav`; in the `Sidebar`: the main list, then Configurações in the footer above Sair, icon-only with a `title` when collapsed; the collapse toggle is an icon-only 44 px button in the header with a `title` tooltip, next to the logo when expanded and stacked under the mark when collapsed), `Segmented` (one choice among a few, all visible: a WAI-ARIA `radiogroup` with one Tab stop, arrows with wrap, Home/End and 44 px options; the theme, density and language selectors use it), `ThemeSelector` (Sistema/Escuro/Claro, in Configurações > Aparência and in Mais on mobile; "Sistema" follows the operating system change without reloading), `LanguageSelector` (Configurações > Aparência; each language by its own name, "Português (Brasil)" and "English", with its `lang`). The remaining items of section 7.3 arrive with the components of later phases.
 
 ## Overlays
 

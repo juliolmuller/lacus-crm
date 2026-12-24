@@ -69,7 +69,10 @@ export async function rememberStageLeadStatusMode(db: Db, apply: boolean): Promi
 }
 
 export interface InteractionPrompt {
-  deal: { from: string; to: string } | null;
+  /**
+   * Stage names; null when the stage no longer exists.
+   */
+  deal: { from: null | string; to: null | string } | null;
   leadStatus: { from: ContactStatus; to: ContactStatus } | null;
 }
 
@@ -100,7 +103,7 @@ export async function interactionPrompt(
       .select({ id: dealStages.id, name: dealStages.name })
       .from(dealStages)
       .where(inArray(dealStages.id, [fromStageId, toStageId]));
-    const name = (id: number): string => rows.find((r) => r.id === id)?.name ?? 'etapa anterior';
+    const name = (id: number): null | string => rows.find((r) => r.id === id)?.name ?? null;
 
     deal = { from: name(fromStageId), to: name(toStageId) };
   }

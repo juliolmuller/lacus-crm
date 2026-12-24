@@ -1,6 +1,4 @@
-import { formatMoney } from '@/lib/format';
-import { formatDate, spDate } from '@/lib/leads/csv';
-import { originLabel, siteLabel } from '@/lib/leads/labels';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { type ScoreBreakdown as Breakdown } from '@/lib/score';
 import { type LeadDetail } from '@/lib/services/lead-detail';
 
@@ -39,13 +37,16 @@ const Block = ({
  * Lead "Resumo" panel: score breakdown, key facts and the pitch/business
  * blocks.
  */
-export function LeadSummaryPanel({
+export async function LeadSummaryPanel({
   lead,
   weights,
 }: {
   lead: LeadDetail['lead'];
   weights: LeadDetail['settings']['weights'];
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const m = await getMessages();
+  const format = await getFormat();
+
   return (
     <div className="flex flex-col gap-5">
       <ScoreBreakdown
@@ -54,29 +55,33 @@ export function LeadSummaryPanel({
         weights={weights}
       />
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Fact label="Telefone">{lead.phone}</Fact>
-        <Fact label="WhatsApp">{lead.hasWhatsapp ? 'Sim' : 'Não'}</Fact>
-        <Fact label="Site">{siteLabel[lead.websiteStatus ?? 'unknown']}</Fact>
-        <Fact label="Origem">{originLabel[lead.origin]}</Fact>
-        <Fact label="Instagram">{lead.instagram}</Fact>
-        <Fact label="Nota no Maps">
+        <Fact label={m.labels.leadField.phone}>{lead.phone}</Fact>
+        <Fact label={m.labels.leadField.hasWhatsapp}>
+          {lead.hasWhatsapp ? m.leads.yes : m.leads.no}
+        </Fact>
+        <Fact label={m.leads.summary.website}>
+          {m.labels.site[lead.websiteStatus ?? 'unknown']}
+        </Fact>
+        <Fact label={m.labels.leadField.origin}>{m.labels.origin[lead.origin]}</Fact>
+        <Fact label={m.labels.leadField.instagram}>{lead.instagram}</Fact>
+        <Fact label={m.labels.leadField.mapsRating}>
           {lead.mapsRating
-            ? `${Number(lead.mapsRating).toFixed(1)} (${lead.mapsReviews ?? 0} avaliações)`
+            ? m.leads.summary.rating(format.rating(lead.mapsRating), lead.mapsReviews ?? 0)
             : null}
         </Fact>
-        <Fact label="Próxima ação">{lead.nextAction}</Fact>
-        <Fact label="Último contato">
-          {lead.lastContactAt ? formatDate(spDate(lead.lastContactAt)) : null}
+        <Fact label={m.labels.leadField.nextAction}>{lead.nextAction}</Fact>
+        <Fact label={m.leads.summary.lastContact}>
+          {lead.lastContactAt ? format.date(lead.lastContactAt) : null}
         </Fact>
-        <Fact label="Prioridade">{lead.priority}</Fact>
-        <Fact label="Valor da proposta">
-          {lead.proposalValue ? formatMoney(lead.proposalValue) : null}
+        <Fact label={m.leads.summary.priority}>{lead.priority}</Fact>
+        <Fact label={m.leads.summary.proposalValue}>
+          {lead.proposalValue ? format.money(lead.proposalValue) : null}
         </Fact>
       </dl>
-      <Block title="Argumento de abordagem" text={lead.pitch} />
-      <Block title="Resumo do negócio" text={lead.businessSummary} />
-      <Block title="Sinais de interesse digital" text={lead.digitalSignals} />
-      <Block title="Observações" text={lead.notes} />
+      <Block title={m.labels.leadField.pitch} text={lead.pitch} />
+      <Block title={m.labels.leadField.businessSummary} text={lead.businessSummary} />
+      <Block title={m.labels.leadField.digitalSignals} text={lead.digitalSignals} />
+      <Block title={m.labels.leadField.notes} text={lead.notes} />
     </div>
   );
 }

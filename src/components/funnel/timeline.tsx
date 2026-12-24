@@ -1,7 +1,8 @@
+'use client';
+
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { BackdatedBadge } from '@/components/ui/backdated-badge';
 import { type interactions } from '@/lib/db/schema';
-import { formatWhen } from '@/lib/format';
-import { directionLabel, interactionLabel, outcomeLabel } from '@/lib/leads/labels';
 import { type TimelineItem } from '@/lib/services/deals';
 
 type Interaction = typeof interactions.$inferSelect;
@@ -9,17 +10,20 @@ type Interaction = typeof interactions.$inferSelect;
 const box = 'flex flex-col gap-0.5 rounded-md border border-border bg-surface-2 p-3';
 
 export function InteractionItem({ i }: { i: Interaction }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
+
   return (
     <li className={box}>
       <div className="flex justify-between gap-2 text-label text-text-muted">
         <span>
-          {interactionLabel[i.type]} · {directionLabel[i.direction]}
-          {i.outcome ? ` · ${outcomeLabel[i.outcome]}` : ''}
-          {i.createdBy === 'import' ? ' · importada' : ''}
+          {m.labels.interaction[i.type]} · {m.labels.direction[i.direction]}
+          {i.outcome ? ` · ${m.labels.outcome[i.outcome]}` : ''}
+          {i.createdBy === 'import' ? ` · ${m.funnel.timeline.imported}` : ''}
         </span>
         <span className="flex flex-wrap items-center justify-end gap-2">
           {i.recordedAt && <BackdatedBadge recordedAt={i.recordedAt} />}
-          <time dateTime={i.occurredAt.toISOString()}>{formatWhen(i.occurredAt)}</time>
+          <time dateTime={i.occurredAt.toISOString()}>{format.dateTime(i.occurredAt)}</time>
         </span>
       </div>
       <p className="text-body">{i.summary}</p>
@@ -28,20 +32,14 @@ export function InteractionItem({ i }: { i: Interaction }): React.JSX.Element {
   );
 }
 
-const reminderState = { open: 'aberto', done: 'feito', canceled: 'cancelado' } as const;
-const sourceLabel = {
-  ui: 'por mim',
-  mcp: 'pelo MCP',
-  rule: 'por regra',
-  import: 'importação',
-  prospecting: 'prospecção',
-} as const;
-
 /**
- * Unified deal timeline: interactions, stage changes and lembretes.
+ * Unified deal timeline: interactions, stage changes and reminders.
  */
 export function DealTimeline({ items }: { items: TimelineItem[] }): React.JSX.Element {
-  if (!items.length) return <p className="text-body text-text-muted">Nada registrado ainda.</p>;
+  const m = useMessages();
+  const format = useFormat();
+
+  if (!items.length) return <p className="text-body text-text-muted">{m.funnel.timeline.empty}</p>;
 
   return (
     <ol className="flex flex-col gap-3">
@@ -51,18 +49,22 @@ export function DealTimeline({ items }: { items: TimelineItem[] }): React.JSX.El
         ) : (
           <li key={it.id} className={box}>
             <div className="flex justify-between gap-2 text-label text-text-muted">
-              <span>{it.kind === 'stage' ? 'Etapa' : 'Lembrete'}</span>
+              <span>
+                {it.kind === 'stage' ? m.funnel.timeline.stage : m.funnel.timeline.reminder}
+              </span>
               <span className="flex flex-wrap items-center justify-end gap-2">
                 {it.kind === 'reminder' && it.row.status === 'done' && it.row.recordedAt && (
                   <BackdatedBadge recordedAt={it.row.recordedAt} />
                 )}
-                <time dateTime={it.at.toISOString()}>{formatWhen(it.at)}</time>
+                <time dateTime={it.at.toISOString()}>{format.dateTime(it.at)}</time>
               </span>
             </div>
             <p className="text-body">
               {it.kind === 'stage'
-                ? `${it.from ? `${it.from} → ` : 'Criada em '}${it.to} (${sourceLabel[it.source]})`
-                : `${it.row.title} (${reminderState[it.row.status]})`}
+                ? it.from
+                  ? m.funnel.timeline.moved(it.from, it.to, m.labels.source[it.source])
+                  : m.funnel.timeline.created(it.to, m.labels.source[it.source])
+                : `${it.row.title} (${m.funnel.timeline.reminderState[it.row.status]})`}
             </p>
           </li>
         ),

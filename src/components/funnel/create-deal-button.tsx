@@ -6,6 +6,7 @@ import { useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createDealAction } from '@/app/(app)/funnel/actions';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -18,6 +19,7 @@ export function CreateDealButton({
   leadId: string;
   variant?: 'primary' | 'secondary';
 }): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
 
@@ -36,13 +38,13 @@ export function CreateDealButton({
             return;
           }
 
-          toast.success('Negociação criada em A diagnosticar');
+          toast.success(m.funnel.create.done('A diagnosticar'));
           router.push(`/funnel/${r.id}`);
         })
       }
     >
       <Handshake className="size-4" aria-hidden />
-      Criar negociação
+      {m.funnel.create.action}
     </Button>
   );
 }

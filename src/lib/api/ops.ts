@@ -318,8 +318,18 @@ export const dashboardSummary = op({
       .default(false)
       .describe('true: also counts the snoozed deals (default false)'),
   }),
-  run: (a, { db }) =>
-    getDashboard(db, { period: toPeriod(a.period), includeSnoozed: a.include_snoozed }),
+  run: async (a, { db }) => {
+    const d = await getDashboard(db, {
+      period: toPeriod(a.period),
+      includeSnoozed: a.include_snoozed,
+    });
+
+    return {
+      ...d,
+      // the numbers of an alert are for the interface, which writes its own text
+      alerts: d.alerts.map(({ kind, message, href }) => ({ kind, message, href })),
+    };
+  },
 });
 
 export const nichesList = op({

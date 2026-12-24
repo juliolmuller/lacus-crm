@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth/client';
 
 export function LoginButton({ disabled }: { disabled?: boolean }): React.JSX.Element {
+  const m = useMessages();
   const [loading, setLoading] = useState(false);
 
   return (
@@ -27,7 +29,7 @@ export function LoginButton({ disabled }: { disabled?: boolean }): React.JSX.Ele
         if (error) setLoading(false);
       }}
     >
-      Entrar com Vercel
+      {m.auth.signIn}
     </Button>
   );
 }

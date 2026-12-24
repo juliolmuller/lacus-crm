@@ -6,12 +6,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { bareControl } from '@/components/ui/field';
-import { formatDate, spDate } from '@/lib/leads/csv';
-import { type SORTS, TABLE_COLUMNS, type TableColumn } from '@/lib/leads/filters';
-import { type ContactStatus, contactStatuses, siteLabel, statusLabel } from '@/lib/leads/labels';
+import { type SORTS, type TableColumn, tableColumnIds } from '@/lib/leads/filters';
+import { type ContactStatus, contactStatuses } from '@/lib/leads/labels';
 import { type LeadListRow } from '@/lib/services/lead-list';
 import { cn } from '@/lib/utils';
 
@@ -71,13 +71,12 @@ const ROW_H = 44;
  * scroll asks for the next page (cursor).
  */
 export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
+  const m = useMessages();
   const [rows, setRows] = useState(p.initialRows);
   const [cursor, setCursor] = useState(p.initialCursor);
   const [loading, setLoading] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const cols: TableColumn[] = ['name', ...p.columns.filter((c) => c !== 'name')].sort(
-    (a, b) => Object.keys(TABLE_COLUMNS).indexOf(a) - Object.keys(TABLE_COLUMNS).indexOf(b),
-  ) as TableColumn[];
+  const cols: TableColumn[] = tableColumnIds.filter((c) => c === 'name' || p.columns.includes(c));
   const template = cols.map((c) => `${WIDTH[c]}px`).join(' ');
   const minWidth = cols.reduce((s, c) => s + WIDTH[c], 0);
 
@@ -100,16 +99,16 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
         setRows((r) => [...r, ...page.rows.filter((n) => !r.some((o) => o.id === n.id))]);
         setCursor(page.nextCursor);
       })
-      .catch(() => toast.error('Não foi possível carregar mais leads.'))
+      .catch(() => toast.error(m.leads.list.loadMoreFailed))
       .finally(() => setLoading(false));
-  }, [cursor, loading, lastIndex, rows.length, p]);
+  }, [cursor, loading, lastIndex, rows.length, p, m.leads.list.loadMoreFailed]);
 
   async function edit(row: LeadListRow, input: Inline): Promise<void> {
     const before = row[input.field];
     const patch = (value: unknown): void =>
       setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, [input.field]: value } : r)));
 
-    patch(input.field === 'nextAction' ? input.value || null : input.value); // otimista
+    patch(input.field === 'nextAction' ? input.value || null : input.value); // optimistic
 
     const res = await p.update(row.id, input);
 
@@ -123,14 +122,14 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
     return (
       <EmptyState
         icon={SearchX}
-        title="Nenhum lead encontrado"
+        title={m.leads.list.empty}
         action={
           <Link href="/leads" className="text-primary underline-offset-4 hover:underline">
-            Limpar filtros
+            {m.leads.list.clearFilters}
           </Link>
         }
       >
-        Ajuste a busca ou os filtros. Leads marcados como Não contatar ficam ocultos por padrão.
+        {m.leads.list.emptyHint}
       </EmptyState>
     );
 
@@ -162,7 +161,7 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
                     onClick={() => p.onSort(s)}
                     className="inline-flex items-center gap-1 hover:text-text"
                   >
-                    {TABLE_COLUMNS[c]}
+                    {m.labels.tableColumn[c]}
                     {active
                       && (p.dir === 'asc' ? (
                         <ArrowUp className="size-3.5" aria-hidden />
@@ -171,7 +170,7 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
                       ))}
                   </button>
                 ) : (
-                  TABLE_COLUMNS[c]
+                  m.labels.tableColumn[c]
                 )}
               </div>
             );
@@ -210,7 +209,7 @@ export function LeadsTable(p: LeadsTableProps): React.JSX.Element {
       </div>
       {loading && (
         <p role="status" className="p-3 text-center text-label text-text-muted">
-          Carregando mais…
+          {m.leads.list.loadingMore}
         </p>
       )}
     </div>
@@ -228,12 +227,13 @@ function Cell({
   onOpen: (id: string) => void;
   row: LeadListRow;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
+
   switch (col) {
     case 'contact':
       return (
-        <span className="tabular">
-          {row.lastContactAt ? formatDate(spDate(row.lastContactAt)) : '—'}
-        </span>
+        <span className="tabular">{row.lastContactAt ? format.date(row.lastContactAt) : '—'}</span>
       );
     case 'name':
       return (
@@ -249,7 +249,7 @@ function Cell({
           {row.doNotContact && (
             <>
               <Ban aria-hidden className="mr-1 inline size-3.5 align-[-2px] text-danger-text" />
-              <span className="sr-only">Não contatar: </span>
+              <span className="sr-only">{m.leads.list.dncPrefix}</span>
             </>
           )}
           {row.name}
@@ -258,7 +258,7 @@ function Cell({
     case 'nextAction':
       return (
         <input
-          aria-label={`Próxima ação de ${row.name}`}
+          aria-label={m.leads.list.nextActionOf(row.name)}
           defaultValue={row.nextAction ?? ''}
           key={row.nextAction ?? ''}
           maxLength={300}
@@ -279,7 +279,7 @@ function Cell({
           type="number"
           min={0}
           max={999}
-          aria-label={`Prioridade de ${row.name}`}
+          aria-label={m.leads.list.priorityOf(row.name)}
           defaultValue={row.priority ?? ''}
           key={row.priority ?? ''}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -294,7 +294,9 @@ function Cell({
     case 'rating':
       return (
         <span className="tabular">
-          {row.mapsRating ? `${Number(row.mapsRating).toFixed(1)} (${row.mapsReviews ?? 0})` : '—'}
+          {row.mapsRating
+            ? `${format.rating(row.mapsRating)} (${format.number(row.mapsReviews ?? 0)})`
+            : '—'}
         </span>
       );
     case 'region':
@@ -302,13 +304,15 @@ function Cell({
     case 'score':
       return <ScoreBadge score={row.score} />;
     case 'site':
-      return <span className="block truncate">{siteLabel[row.websiteStatus ?? 'unknown']}</span>;
+      return (
+        <span className="block truncate">{m.labels.site[row.websiteStatus ?? 'unknown']}</span>
+      );
     case 'status':
       return row.doNotContact ? (
         <StatusBadge status={row.contactStatus} />
       ) : (
         <select
-          aria-label={`Status de ${row.name}`}
+          aria-label={m.leads.list.statusOf(row.name)}
           value={row.contactStatus}
           onChange={(e) =>
             edit(row, { field: 'contactStatus', value: e.target.value as ContactStatus })
@@ -317,12 +321,12 @@ function Cell({
         >
           {contactStatuses.map((s) => (
             <option key={s} value={s}>
-              {statusLabel[s]}
+              {m.labels.status[s]}
             </option>
           ))}
         </select>
       );
     case 'whatsapp':
-      return <span>{row.hasWhatsapp ? 'Sim' : 'Não'}</span>;
+      return <span>{row.hasWhatsapp ? m.leads.yes : m.leads.no}</span>;
   }
 }

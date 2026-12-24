@@ -4,10 +4,12 @@ import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth/client';
 
 export function LogoutButton({ iconOnly }: { iconOnly?: boolean }): React.JSX.Element {
+  const m = useMessages();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -16,8 +18,8 @@ export function LogoutButton({ iconOnly }: { iconOnly?: boolean }): React.JSX.El
       variant="ghost"
       size="lg"
       loading={loading}
-      aria-label="Sair"
-      title="Sair"
+      aria-label={m.nav.signOut}
+      title={m.nav.signOut}
       className="w-full justify-start"
       onClick={async () => {
         setLoading(true);
@@ -28,7 +30,7 @@ export function LogoutButton({ iconOnly }: { iconOnly?: boolean }): React.JSX.El
       }}
     >
       {!loading && <LogOut className="size-4" aria-hidden />}
-      {!iconOnly && 'Sair'}
+      {!iconOnly && m.nav.signOut}
     </Button>
   );
 }

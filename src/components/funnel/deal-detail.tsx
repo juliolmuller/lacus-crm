@@ -10,6 +10,7 @@ import { ScoreBadge, StatusBadge } from '@/components/ui/badge';
 import { Disclosure } from '@/components/ui/disclosure';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
+import { getMessages } from '@/lib/i18n/server';
 import { type DealDetail } from '@/lib/services/deals';
 import { type LeadDetail } from '@/lib/services/lead-detail';
 
@@ -19,13 +20,15 @@ import { InteractionForm } from './interaction-form';
 import { SessionLink } from './session-link';
 import { DealTimeline } from './timeline';
 
-export const DealNotFound = (): React.JSX.Element => (
-  <EmptyState icon={SearchX} title="Negociação não encontrada">
-    Ela pode ter sido excluída junto com o lead.
-  </EmptyState>
-);
+export async function DealNotFound(): Promise<React.JSX.Element> {
+  const m = await getMessages();
 
-const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
+  return (
+    <EmptyState icon={SearchX} title={m.funnel.detail.notFound}>
+      {m.funnel.detail.notFoundHint}
+    </EmptyState>
+  );
+}
 
 /**
  * Deal page content: the header on top (with the interaction trigger and its
@@ -36,7 +39,7 @@ const statusLabel = { open: 'Aberta', won: 'Ganha', lost: 'Perdida' } as const;
  * tempo"); the timeline is rendered once. Lead interactions and reminders are
  * not repeated: the timeline and the reminders section already cover them.
  */
-export function DealDetailView({
+export async function DealDetailView({
   d,
   lead: leadDetail,
   niches,
@@ -51,7 +54,8 @@ export function DealDetailView({
    * São Paulo date ("YYYY-MM-DD") the postpone controls are relative to.
    */
   today: string;
-}): React.JSX.Element {
+}): Promise<React.JSX.Element> {
+  const m = await getMessages();
   const { deal, stage, lead, niche } = d;
   const { region } = leadDetail;
 
@@ -62,7 +66,7 @@ export function DealDetailView({
           <ScoreBadge score={lead.score} />
           <StatusBadge status={lead.contactStatus} />
           <span className="text-label text-text-muted">
-            {stage.name} · {statusLabel[deal.status]}
+            {stage.name} · {m.funnel.detail.status[deal.status]}
             {deal.lostReason ? ` (${deal.lostReason})` : ''}
           </span>
         </div>
@@ -73,11 +77,11 @@ export function DealDetailView({
           href={`/leads/${lead.id}`}
           className="inline-flex min-h-11 items-center self-start text-label text-primary underline-offset-4 hover:underline"
         >
-          Abrir ficha completa
+          {m.funnel.detail.openLead}
         </Link>
         <SessionLink leadId={lead.id} url={lead.sessionUrl} />
         <Disclosure
-          label="Registrar interação"
+          label={m.funnel.interaction.log}
           disabled={lead.doNotContact}
           className="max-w-3xl"
           actions={
@@ -94,30 +98,30 @@ export function DealDetailView({
           <InteractionForm
             leadId={lead.id}
             disabled={lead.doNotContact}
-            submitLabel="Salvar interação"
+            submitLabel={m.funnel.interaction.save}
           />
         </Disclosure>
       </header>
       <Tabs
-        label="Seções da negociação"
+        label={m.funnel.detail.sections}
         columnsFrom="md"
         className="md:gap-6"
         tabs={[
           {
             id: 'deal',
-            label: 'Negociação',
+            label: m.funnel.deal,
             className: 'flex max-w-3xl min-w-0 flex-col gap-5',
             panel: (
               <>
                 <section aria-labelledby="deal-data" className="flex flex-col gap-3">
                   <h2 id="deal-data" className="text-section">
-                    Dados
+                    {m.funnel.detail.data}
                   </h2>
                   <DealForm key={String(deal.updatedAt)} id={deal.id} deal={deal} />
                 </section>
                 <section aria-labelledby="deal-reminders" className="flex flex-col gap-3">
                   <h2 id="deal-reminders" className="text-section">
-                    Lembretes
+                    {m.funnel.detail.reminders}
                   </h2>
                   <LeadReminders
                     collapsible
@@ -132,19 +136,19 @@ export function DealDetailView({
           },
           {
             id: 'lead',
-            label: 'Lead',
+            label: m.funnel.detail.lead,
             className: 'flex max-w-3xl min-w-0 flex-col gap-3',
             panel: (
               <section aria-labelledby="deal-lead" className="flex flex-col gap-3">
                 <h2 id="deal-lead" className="text-section">
-                  Lead
+                  {m.funnel.detail.lead}
                 </h2>
                 <Tabs
-                  label="Seções do lead"
+                  label={m.funnel.detail.leadSections}
                   tabs={[
                     {
                       id: 'resumo',
-                      label: 'Resumo',
+                      label: m.funnel.detail.summary,
                       panel: (
                         <LeadSummaryPanel
                           lead={leadDetail.lead}
@@ -154,7 +158,7 @@ export function DealDetailView({
                     },
                     {
                       id: 'dados',
-                      label: 'Dados',
+                      label: m.funnel.detail.data,
                       panel: (
                         <LeadDataPanel
                           lead={leadDetail.lead}
@@ -167,7 +171,7 @@ export function DealDetailView({
                     },
                     {
                       id: 'negociacoes',
-                      label: 'Negociações',
+                      label: m.funnel.detail.deals,
                       panel: (
                         <LeadDealsPanel
                           lead={leadDetail.lead}
@@ -183,7 +187,7 @@ export function DealDetailView({
           },
           {
             id: 'timeline',
-            label: 'Linha do tempo',
+            label: m.funnel.detail.timeline,
             // Fixed from `md`, anchored to the content area of the shell in
             // src/app/(app)/layout.tsx: top 4.5rem = mobile header (h-14) + main p-4,
             // bottom 5rem + safe area = main bottom padding that clears the bottom nav,
@@ -194,7 +198,7 @@ export function DealDetailView({
             panel: (
               <>
                 <h2 id="deal-timeline" className="text-section">
-                  Linha do tempo
+                  {m.funnel.detail.timeline}
                 </h2>
                 <div
                   role="region"

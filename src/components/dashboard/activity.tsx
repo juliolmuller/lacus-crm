@@ -1,18 +1,12 @@
+'use client';
+
 import { ArrowRightLeft, Bot, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 
-import { directionLabel, interactionLabel } from '@/lib/leads/labels';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { type ActivityItem } from '@/lib/services/dashboard';
 
 import { Timeline, type TimelineEntry } from './timeline';
-
-const sourceLabel = {
-  ui: 'por mim',
-  mcp: 'pelo MCP',
-  rule: 'por regra',
-  import: 'importação',
-  prospecting: 'prospecção',
-} as const;
 
 const leadLink = (a: ActivityItem): React.JSX.Element => (
   <Link
@@ -27,6 +21,7 @@ const leadLink = (a: ActivityItem): React.JSX.Element => (
  * Latest interactions, deal moves and leads from the automatic prospecting.
  */
 export function ActivityTimeline({ items }: { items: ActivityItem[] }): React.JSX.Element {
+  const m = useMessages();
   const entries: TimelineEntry[] = items.map((a, i) => {
     const id = `${a.kind}-${a.leadId}-${a.at.getTime()}-${i}`;
 
@@ -36,24 +31,29 @@ export function ActivityTimeline({ items }: { items: ActivityItem[] }): React.JS
         Icon: MessageSquare,
         title: (
           <>
-            {interactionLabel[a.type as keyof typeof interactionLabel]} · {leadLink(a)}
+            {m.labels.interaction[a.type as keyof typeof m.labels.interaction]} · {leadLink(a)}
           </>
         ),
-        detail: `${directionLabel[a.direction as keyof typeof directionLabel]}: ${a.summary}`,
+        detail: `${m.labels.direction[a.direction as keyof typeof m.labels.direction]}: ${a.summary}`,
         at: a.at,
       };
 
-    if (a.kind === 'move')
+    if (a.kind === 'move') {
+      const source = m.labels.source[a.source as keyof typeof m.labels.source];
+
       return {
         id,
         Icon: ArrowRightLeft,
         title: <>{leadLink(a)}</>,
-        detail: `${a.from ? `${a.from} → ` : 'Entrou em '}${a.to} (${sourceLabel[a.source as keyof typeof sourceLabel]})`,
+        detail: a.from
+          ? m.dashboard.activity.moved(a.from, a.to, source)
+          : m.dashboard.activity.entered(a.to, source),
         at: a.at,
       };
+    }
 
-    return { id, Icon: Bot, title: <>Lead da prospecção automática: {leadLink(a)}</>, at: a.at };
+    return { id, Icon: Bot, title: m.dashboard.activity.autoLead(leadLink(a)), at: a.at };
   });
 
-  return <Timeline items={entries} label="Atividade recente" />;
+  return <Timeline items={entries} label={m.dashboard.activity.title} />;
 }

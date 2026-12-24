@@ -64,7 +64,7 @@ Business rules that apply to the whole app:
 5. **Do not invent credentials, IDs or URLs.** Use placeholders in `.env.example`. Never commit `.env*`, tokens or secrets, and never print secrets in logs.
 6. **Ask only when there is a real blocker**: a missing credential, an action in the Vercel or Google dashboard, or an ambiguous business decision. For everything else, decide, record it in `docs/DECISIONS.md` and move on.
 7. **Test each phase**: `typecheck`, `lint`, unit tests and the phase's e2e tests must pass before the phase's final commit.
-8. **Language**: code, database and API identifiers in English; interface texts and error messages shown to the user in pt-BR. _(Documentation, commits, issues and PRs became English on 2026-12-03: see `docs/DECISIONS.md`, "Language: English outside the UI". The old Portuguese docs will be translated by issue #8.)_ Fixed time zone `America/Sao_Paulo`, dates displayed as `dd/mm/aaaa`, currency `R$ 1.234,56`.
+8. **Language**: code, database and API identifiers in English; interface texts and error messages shown to the user in pt-BR (default) or English, chosen in Configurações > Aparência; stored data, message templates, the leads CSV cells and API messages stay in pt-BR, while the downloadable import report follows the interface language (`docs/DECISIONS.md`, "Runtime language"). _(Documentation, commits, issues and PRs became English on 2026-12-03: see `docs/DECISIONS.md`, "Language: English outside the UI". The old Portuguese docs will be translated by issue #8.)_ Fixed time zone `America/Sao_Paulo`, dates displayed as `dd/mm/aaaa` and currency as `R$ 1.234,56` in pt-BR (`mm/dd/yyyy` and `R$1,234.56` in English, always BRL).
 
 ## 3. Stack and fixed decisions
 
@@ -308,7 +308,7 @@ Period filter (7/30/90 days/all) and niche and region filters, plus the "Incluir
 - **Interaction effects confirmation** (`ask` mode): when logging an outbound or inbound interaction that would change the deal's stage and/or the lead's status, a dialog lists the changes in text ("Mover a negociação de X para Y", "Alterar o status do lead de A para B") and offers **Aplicar mudanças** (initial focus), **Só registrar a interação** and **Cancelar** (Esc, the backdrop and ✕ also cancel; nothing is saved). The "Não mostrar esta mensagem novamente" checkbox saves `auto` (with Aplicar) or `off` (with Só registrar) for the interaction's direction. With no change to propose (a note, internal, a deal already further ahead), there is no dialog. It applies in the interaction form of the deal page and the lead drawer, in "Registrar como abordado?" and when completing a reminder with an interaction.
 - **Status confirmation when moving the deal** (`ask` mode): when moving a deal between open stages (drag, keyboard or "Mover para…"), the move is saved and, if the lead's status would change, a dialog "Atualizar o status do lead?" shows "Alterar o status do lead de X para Y" with **Atualizar status do lead** (initial focus) and **Só mover a negociação** (Esc, the backdrop and ✕ also only move). The "Não mostrar esta mensagem novamente" checkbox saves `auto` or `off` in `stageLeadStatus`. The "Desfazer" toast appears after the answer. Won, Lost and reopening keep updating the status without asking.
 - **Refresh when returning to the tab**: the board calls `router.refresh()` when the tab becomes visible again or the window regains focus, at most once every 5 s and never twice at the same time. It waits while there is a drag, a move being saved, a Won/Lost or status confirmation dialog, and runs once when that clears. The deal page has no refresh on focus. Offline or on error, it stays silent. There is no polling and no indicator.
-- **Accessibility**: move a card with the keyboard (Space picks up, arrows move, Esc cancels), with announcements in pt-BR. An icon button "Mover para…" on every card (footer, right side), which opens a menu with the other stages; it works with mouse, touch and keyboard (Enter/Space open, arrows and Home/End navigate, Esc closes and returns focus).
+- **Accessibility**: move a card with the keyboard (Space picks up, arrows move, Esc cancels), with announcements in the interface language. An icon button "Mover para…" on every card (footer, right side), which opens a menu with the other stages; it works with mouse, touch and keyboard (Enter/Space open, arrows and Home/End navigate, Esc closes and returns focus).
 
 ### 6.4 Calendar (`/calendar`)
 
@@ -339,7 +339,7 @@ The page is named "Automação" in the navigation (#140) and shows the prospecti
 7. **Tokens de API/MCP**: create (name, scopes, expiry), copy once, revoke, see last use, and ready-made `claude mcp add` and `curl` snippets. It also lists the OAuth authorizations (claude.ai connectors) with an option to revoke.
 8. **Perfil**: name, signature and portfolio link (template variables).
 9. **Dados**: CSV import/export, the suppression list and an explanation of LGPD/opt-out.
-10. **Sobre**: version and copyright footer. The theme selector (Sistema/Escuro/Claro) and density live under "Aparência".
+10. **Sobre**: version and copyright footer. The theme selector (Sistema/Escuro/Claro), density and language (Português (Brasil)/English) live under "Aparência".
 
 ## 7. Design System
 

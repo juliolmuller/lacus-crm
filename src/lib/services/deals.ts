@@ -15,6 +15,7 @@ import { type ContactStatus } from '@/lib/leads/labels';
 import { reminderMessageLink } from '@/lib/leads/links';
 
 import { dealActiveSql } from './deal-active';
+import { DomainError } from './domain-error';
 import { setDoNotContact } from './leads';
 import { nextDueByLead, nextMessageByLead } from './reminders';
 import { applyRules } from './rules';
@@ -26,21 +27,15 @@ type Source = (typeof schema.actorSource.enumValues)[number];
 export type Deal = typeof deals.$inferSelect;
 export type Stage = typeof dealStages.$inferSelect;
 
-export class DealError extends Error {
-  public constructor(
-    public code:
-      | 'DO_NOT_CONTACT'
-      | 'INVALID_DATE'
-      | 'NOT_FOUND'
-      | 'NOT_OPEN'
-      | 'OPEN_EXISTS'
-      | 'STAGE_NOT_FOUND'
-      | 'USE_CLOSE',
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class DealError extends DomainError<
+  | 'DO_NOT_CONTACT'
+  | 'INVALID_DATE'
+  | 'NOT_FOUND'
+  | 'NOT_OPEN'
+  | 'OPEN_EXISTS'
+  | 'STAGE_NOT_FOUND'
+  | 'USE_CLOSE'
+> {}
 
 /**
  * PLAN D4: stage equivalent to the lead status. `discarded` does not become a
@@ -74,10 +69,9 @@ const pgMessage = (e: unknown): string =>
  */
 function translate(e: unknown): never {
   if (pgMessage(e).includes('LEAD_DO_NOT_CONTACT'))
-    throw new DealError('DO_NOT_CONTACT', 'Este lead está marcado como Não contatar.');
+    throw new DealError('DO_NOT_CONTACT', 'leadDnc');
 
-  if (pgCode(e) === '23505')
-    throw new DealError('OPEN_EXISTS', 'Este lead já tem uma negociação aberta.');
+  if (pgCode(e) === '23505') throw new DealError('OPEN_EXISTS', 'openDealExists');
 
   throw e;
 }
@@ -85,7 +79,7 @@ function translate(e: unknown): never {
 async function stageBy(db: Db, where: ReturnType<typeof eq>) {
   const [s] = await db.select().from(dealStages).where(where);
 
-  if (!s) throw new DealError('STAGE_NOT_FOUND', 'Etapa não encontrada.');
+  if (!s) throw new DealError('STAGE_NOT_FOUND', 'stageNotFound');
 
   return s;
 }
@@ -103,7 +97,7 @@ const closedStage = async (db: Db, kind: 'lost' | 'won') => {
     .orderBy(asc(dealStages.sort))
     .limit(1);
 
-  if (!s) throw new DealError('STAGE_NOT_FOUND', 'Etapa não encontrada.');
+  if (!s) throw new DealError('STAGE_NOT_FOUND', 'stageNotFound');
 
   return s;
 };
@@ -111,7 +105,7 @@ const closedStage = async (db: Db, kind: 'lost' | 'won') => {
 export async function lockDeal(tx: Db, id: string) {
   const [d] = await tx.select().from(deals).where(eq(deals.id, id)).for('update');
 
-  if (!d) throw new DealError('NOT_FOUND', 'Negociação não encontrada.');
+  if (!d) throw new DealError('NOT_FOUND', 'dealNotFound');
 
   return d;
 }
@@ -250,10 +244,9 @@ export async function createDeal(
     const stage = await stageBy(tx, eq(dealStages.key, input.stageKey ?? DIAGNOSE_STAGE_KEY));
     const [lead] = await tx.select().from(leads).where(eq(leads.id, input.leadId));
 
-    if (!lead) throw new DealError('NOT_FOUND', 'Lead não encontrado.');
+    if (!lead) throw new DealError('NOT_FOUND', 'leadNotFoundForDeal');
 
-    if (lead.doNotContact)
-      throw new DealError('DO_NOT_CONTACT', 'Este lead está marcado como Não contatar.');
+    if (lead.doNotContact) throw new DealError('DO_NOT_CONTACT', 'leadDnc');
 
     const closed = stage.isWon || stage.isLost;
 
@@ -264,7 +257,7 @@ export async function createDeal(
         .where(and(eq(deals.leadId, lead.id), eq(deals.status, 'open')))
         .limit(1);
 
-      if (open) throw new DealError('OPEN_EXISTS', 'Este lead já tem uma negociação aberta.');
+      if (open) throw new DealError('OPEN_EXISTS', 'openDealExists');
     }
 
     const now = new Date();
@@ -324,8 +317,7 @@ export async function moveDeal(
   return db.transaction(async (tx) => {
     const to = await stageBy(tx, eq(dealStages.id, input.stageId));
 
-    if (to.isWon || to.isLost)
-      throw new DealError('USE_CLOSE', 'Use o diálogo de Ganho ou Perdido.');
+    if (to.isWon || to.isLost) throw new DealError('USE_CLOSE', 'useCloseDialog');
 
     const deal = await lockDeal(tx, input.dealId);
 
@@ -557,7 +549,7 @@ export async function updateDeal(
 ) {
   const [d] = await db.update(deals).set(patch).where(eq(deals.id, id)).returning();
 
-  if (!d) throw new DealError('NOT_FOUND', 'Negociação não encontrada.');
+  if (!d) throw new DealError('NOT_FOUND', 'dealNotFound');
 
   return d;
 }

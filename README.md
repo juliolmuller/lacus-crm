@@ -2,7 +2,7 @@ Copyright (c) 2026 Lacus Solutions
 
 # Lacus CRM
 
-Personal prospecting CRM for Lacus Solutions (Curitiba/PR). It brings together leads (imported from the spreadsheet or created by the prospecting routine), a funnel of deals, reminders synced with Google Calendar, follow-ups that **never send anything on their own**, a prospecting queue, and MCP and REST access. It is a single-user app (the owner), installable as a PWA.
+Personal prospecting CRM for Lacus Solutions (Curitiba/PR). It brings together leads (imported from the spreadsheet or created by the prospecting routine), a funnel of deals, reminders synced with Google Calendar, follow-ups that **never send anything on their own**, a prospecting queue, and MCP and REST access. It is a single-user app (the owner), installable as a PWA, with the interface in Brazilian Portuguese (default) and English.
 
 Specification in `docs/SPEC.md`; decisions and deviations per phase in `docs/DECISIONS.md` and `docs/PLAN.md`; design in `DESIGN.md`.
 
@@ -56,6 +56,12 @@ The seed reads `.data/nichos.csv` (outside git), exported from the "Nichos" tab 
 
 Commits follow Conventional Commits (commitlint + husky). In-app shortcut: `Ctrl+K` / `⌘K` opens the palette (lead search and quick actions) on desktop.
 
+## Interface language
+
+Configurações > Aparência > **Idioma** (Settings > Appearance > Language) switches the interface between Brazilian Portuguese and English. The choice is stored in the `lacus-locale` cookie (`pt-BR` or `en`) of that browser and never appears in the URL. Texts live in `src/lib/i18n/messages`, one file per feature with both languages; a key missing in one of them fails the typecheck. Stored data, message templates, the leads CSV cells and API responses do not change with the setting; the downloadable import report does (`docs/DECISIONS.md`, "Runtime language").
+
+In the e2e tests, `setLocale(context, baseURL, 'en')` from `tests/e2e/locale.ts` opens the app in English.
+
 ## Architecture map
 
 | Folder                                  | What's there                                                                                              |
@@ -68,12 +74,13 @@ Commits follow Conventional Commits (commitlint + husky). In-app shortcut: `Ctrl
 | `src/lib/auth/`, `src/proxy.ts`         | Better Auth (Vercel + MCP OAuth), the `requireOwner` DAL, CSP and the optimistic session check            |
 | `src/lib/db/`, `drizzle/`               | Drizzle schema, migrations and `down/` for rollback                                                       |
 | `src/lib/followups/`, `src/lib/google/` | rules engine and business days; Google Calendar (outbox)                                                  |
+| `src/lib/i18n/`                         | interface texts (pt-BR and English), formats, and the language cookie                                     |
 | `src/components/`                       | UI per area; `src/components/ui` holds the design system primitives                                       |
 | `tests/`                                | `unit`, `int` (`_test` database), `e2e` and `pwa` (`_e2e` database)                                       |
 
 ## Glossary
 
-Recurring product terms, so every doc translates them the same way. The UI term is what the screen shows (Brazilian Portuguese); a dash means there is no matching UI label.
+Recurring product terms, so every doc translates them the same way. The UI term is what the screen shows in Brazilian Portuguese (the default language; the English interface uses the terms in `src/lib/i18n/messages`); a dash means there is no matching UI label.
 
 | Term                      | UI term             | Notes                                                                                                    |
 | ------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------- |

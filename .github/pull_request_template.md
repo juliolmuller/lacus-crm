@@ -1,6 +1,6 @@
 ## What changed
 
-<!-- What and why. English only (see "Language" in AGENTS.md); UI strings stay in Brazilian Portuguese. -->
+<!-- What and why. English only (see "Language" in AGENTS.md); UI strings live in the catalogs (`src/lib/i18n/messages`), in pt-BR and English; data and lead-facing text stay in Brazilian Portuguese. -->
 
 ## Decisions
 

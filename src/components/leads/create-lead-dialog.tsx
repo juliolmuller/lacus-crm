@@ -5,9 +5,11 @@ import { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createLeadAction } from '@/app/(app)/leads/actions';
+import { useInputHint, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, SelectField } from '@/components/ui/field';
+import { textOf } from '@/lib/i18n/text-of';
 import { leadOrigins, originLabel, siteLabel, websiteStatuses } from '@/lib/leads/labels';
 
 interface Dup {
@@ -18,8 +20,12 @@ interface Dup {
 }
 
 /**
- * SPEC 6.2: server-side validation, duplicate check before saving and "Abrir
- * existente".
+ * SPEC 6.2: server-side validation, duplicate check before saving and "open
+ * existing".
+ *
+ * Field names and option values are the pt-BR spreadsheet ones in every
+ * language (the server reads them as a CSV row); only the labels are
+ * translated.
  */
 export function CreateLeadDialog({
   open,
@@ -32,6 +38,8 @@ export function CreateLeadDialog({
   open: boolean;
   regions: string[];
 }): React.JSX.Element {
+  const m = useMessages();
+  const hint = useInputHint();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -44,7 +52,7 @@ export function CreateLeadDialog({
       const r = await createLeadAction(fd, force);
 
       if (r.ok) {
-        toast.success('Lead criado');
+        toast.success(m.leads.create.done);
         onClose();
         setDups(undefined);
         router.push(`/leads?lead=${r.id}`);
@@ -60,8 +68,8 @@ export function CreateLeadDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Novo lead"
-      description="Nome, nicho e região são obrigatórios."
+      title={m.leads.create.title}
+      description={m.leads.create.hint}
     >
       <form
         className="flex flex-col gap-4"
@@ -76,22 +84,24 @@ export function CreateLeadDialog({
           submit(fd, false);
         }}
       >
-        <Field name="Nome do negócio" label="Nome do negócio" required />
-        <SelectField name="Nicho" label="Nicho" required defaultValue="">
+        <Field name="Nome do negócio" label={m.labels.leadField.name} required />
+        <SelectField name="Nicho" label={m.labels.leadField.niche} required defaultValue="">
           <option value="" disabled>
-            Selecione…
+            {m.leads.create.select}
           </option>
           {niches.map((n) => (
-            <option key={n.id}>{n.name}</option>
+            <option key={n.id} value={n.name}>
+              {n.name}
+            </option>
           ))}
         </SelectField>
         <Field
           name="Cidade / bairro"
-          label="Cidade / bairro"
+          label={m.labels.leadField.place}
           required
           placeholder="Xaxim, Curitiba/PR"
           list={listId}
-          help="Formato: Bairro, Cidade/UF. A região é criada se ainda não existir."
+          help={m.leads.create.placeHelp}
         />
         <datalist id={listId}>
           {regions.map((r) => (
@@ -100,38 +110,57 @@ export function CreateLeadDialog({
         </datalist>
         <SelectField
           name="Origem"
-          label="Origem"
+          label={m.labels.leadField.origin}
           required
           defaultValue={originLabel.prospecting_manual}
         >
           {leadOrigins.map((o) => (
             <option key={o} value={originLabel[o]}>
-              {originLabel[o]}
+              {m.labels.origin[o]}
             </option>
           ))}
         </SelectField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field name="Telefone" label="Telefone" inputMode="tel" placeholder="(41) 99999-0000" />
-          <SelectField name="WhatsApp" label="WhatsApp" defaultValue="">
-            <option value="">Não</option>
-            <option>Sim</option>
+          <Field
+            name="Telefone"
+            label={m.labels.leadField.phone}
+            inputMode="tel"
+            placeholder="(41) 99999-0000"
+          />
+          <SelectField name="WhatsApp" label={m.labels.leadField.hasWhatsapp} defaultValue="">
+            <option value="">{m.leads.no}</option>
+            <option value="Sim">{m.leads.yes}</option>
           </SelectField>
-          <Field name="Instagram" label="Instagram" placeholder="@perfil" />
-          <Field name="Site atual" label="Site atual" />
+          <Field
+            name="Instagram"
+            label={m.labels.leadField.instagram}
+            placeholder={m.leads.create.handlePlaceholder}
+          />
+          <Field name="Site atual" label={m.labels.leadField.websiteUrl} />
           <SelectField
             name="Situação do site"
-            label="Situação do site"
+            label={m.labels.leadField.websiteStatus}
             defaultValue={siteLabel.unknown}
           >
             {websiteStatuses.map((s) => (
               <option key={s} value={siteLabel[s]}>
-                {siteLabel[s]}
+                {m.labels.site[s]}
               </option>
             ))}
           </SelectField>
-          <Field name="E-mail" label="E-mail" type="email" />
-          <Field name="Nota no Maps" label="Nota no Maps" inputMode="decimal" placeholder="4,5" />
-          <Field name="Nº de avaliações no Maps" label="Avaliações no Maps" inputMode="numeric" />
+          <Field name="E-mail" label={m.labels.leadField.email} type="email" />
+          <Field
+            name="Nota no Maps"
+            label={m.labels.leadField.mapsRating}
+            inputMode="decimal"
+            placeholder="4,5"
+          />
+          <Field
+            name="Nº de avaliações no Maps"
+            label={m.leads.create.reviews}
+            inputMode="numeric"
+            help={hint.integer}
+          />
         </div>
         {error && (
           <p role="alert" className="text-body text-danger">
@@ -140,7 +169,7 @@ export function CreateLeadDialog({
         )}
         {dups && (
           <ul
-            aria-label="Leads parecidos"
+            aria-label={m.leads.create.similar}
             className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3"
           >
             {dups.map((d) => (
@@ -149,7 +178,8 @@ export function CreateLeadDialog({
                 className="flex flex-wrap items-center justify-between gap-2 text-body"
               >
                 <span>
-                  <strong>{d.name}</strong> · {d.regionLabel} ({d.reasons.join(', ')})
+                  <strong>{d.name}</strong> · {d.regionLabel} (
+                  {d.reasons.map((r) => textOf(m.labels.duplicateReason, r) ?? r).join(', ')})
                 </span>
                 <Button
                   type="button"
@@ -160,7 +190,7 @@ export function CreateLeadDialog({
                     router.push(`/leads?lead=${d.id}`);
                   }}
                 >
-                  Abrir existente
+                  {m.leads.create.openExisting}
                 </Button>
               </li>
             ))}
@@ -168,7 +198,7 @@ export function CreateLeadDialog({
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
+            {m.common.cancel}
           </Button>
           {dups && data && (
             <Button
@@ -177,11 +207,11 @@ export function CreateLeadDialog({
               loading={pending}
               onClick={() => submit(data, true)}
             >
-              Criar mesmo assim
+              {m.leads.create.createAnyway}
             </Button>
           )}
           <Button type="submit" loading={pending}>
-            Criar lead
+            {m.leads.create.submit}
           </Button>
         </div>
       </form>

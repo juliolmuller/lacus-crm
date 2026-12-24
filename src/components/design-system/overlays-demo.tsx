@@ -3,6 +3,7 @@
 import { Ban, Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Disclosure, useDisclosure } from '@/components/ui/disclosure';
@@ -14,17 +15,19 @@ const backdrop = 'absolute inset-0 bg-black/50';
 const chip = 'absolute rounded-sm border border-border bg-surface-1 px-1.5 py-0.5';
 
 function DemoForm(): React.JSX.Element {
+  const m = useMessages();
+  const t = m.designSystem.overlays;
   const disclosure = useDisclosure();
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label="Resumo" placeholder="Ex.: Liguei e pediu retorno na sexta." />
+      <Field label={t.summary} placeholder={t.summaryPlaceholder} />
       <div className="flex gap-2">
         <Button size="lg" onClick={disclosure?.close}>
-          Salvar
+          {m.common.save}
         </Button>
         <Button variant="secondary" size="lg" onClick={disclosure?.close}>
-          Cancelar
+          {m.common.cancel}
         </Button>
       </div>
     </div>
@@ -37,6 +40,8 @@ function DemoForm(): React.JSX.Element {
  * stacks two dialogs.
  */
 export function OverlaysDemo(): React.JSX.Element {
+  const m = useMessages();
+  const t = m.designSystem.overlays;
   const focusStepRef = useRef(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
@@ -55,18 +60,14 @@ export function OverlaysDemo(): React.JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-body text-text-muted">
-        No máximo uma camada com fundo escurecido por vez. Prefira, nesta ordem: expandir no lugar,
-        menu ou popover, confirmação no lugar ou toast com desfazer, uma página própria e, só se não
-        houver outro jeito, um único diálogo.
-      </p>
+      <p className="text-body text-text-muted">{t.intro}</p>
       <div className="grid gap-4 md:grid-cols-2">
         <div className={card}>
           <h3 className="text-section flex items-center gap-2">
             <Check className="size-5" aria-hidden />
-            Faça
+            {t.do}
           </h3>
-          <Disclosure label="Registrar interação">
+          <Disclosure label={t.log}>
             <DemoForm />
           </Disclosure>
           <div className="flex flex-col gap-2">
@@ -76,13 +77,11 @@ export function OverlaysDemo(): React.JSX.Element {
               onClick={() => setDialogOpen(true)}
               className="self-start"
             >
-              Abrir diálogo em etapas
+              {t.openSteps}
             </Button>
-            <p className="text-body text-text-muted">
-              Etapas seguidas ficam na mesma camada: o conteúdo é trocado, sem abrir outro diálogo.
-            </p>
+            <p className="text-body text-text-muted">{t.stepsText}</p>
           </div>
-          <Dialog open={dialogOpen} onClose={closeDialog} title="Registrar interação">
+          <Dialog open={dialogOpen} onClose={closeDialog} title={t.log}>
             <div key={step} className="flex flex-col gap-4">
               <p
                 ref={(el) => {
@@ -94,31 +93,29 @@ export function OverlaysDemo(): React.JSX.Element {
                 tabIndex={-1}
                 className="text-label text-text-muted"
               >
-                Etapa {step} de 2
+                {t.step(step)}
               </p>
               {step === 1 ? (
                 <>
-                  <Field label="Resumo" placeholder="Ex.: Liguei e pediu retorno na sexta." />
+                  <Field label={t.summary} placeholder={t.summaryPlaceholder} />
                   <div className="flex justify-end gap-2">
                     <Button variant="secondary" size="lg" onClick={closeDialog}>
-                      Cancelar
+                      {m.common.cancel}
                     </Button>
                     <Button size="lg" onClick={() => goTo(2)}>
-                      Continuar
+                      {t.next}
                     </Button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="text-body text-text">
-                    Confirmar efeitos: um lembrete de retorno será criado para a sexta.
-                  </p>
+                  <p className="text-body text-text">{t.confirm}</p>
                   <div className="flex justify-end gap-2">
                     <Button variant="secondary" size="lg" onClick={() => goTo(1)}>
-                      Voltar
+                      {t.back}
                     </Button>
                     <Button size="lg" onClick={closeDialog}>
-                      Concluir
+                      {t.finish}
                     </Button>
                   </div>
                 </>
@@ -129,7 +126,7 @@ export function OverlaysDemo(): React.JSX.Element {
         <div className={card}>
           <h3 className="text-section flex items-center gap-2">
             <Ban className="size-5" aria-hidden />
-            Evite
+            {t.avoid}
           </h3>
           <div
             aria-hidden
@@ -144,15 +141,12 @@ export function OverlaysDemo(): React.JSX.Element {
             <div className="absolute inset-y-3 right-3 left-1/4 rounded-md border border-border-strong bg-surface-1" />
             <div className={backdrop} />
             <div className="absolute top-1/2 left-1/2 flex h-16 w-1/2 -translate-x-1/2 -translate-y-1/2 items-start rounded-md border border-border-strong bg-surface-1 p-2 shadow-e3">
-              Diálogo
+              {t.dialog}
             </div>
-            <span className={`${chip} top-2 left-2`}>Página</span>
-            <span className={`${chip} top-5 left-[calc(25%+0.5rem)]`}>Drawer</span>
+            <span className={`${chip} top-2 left-2`}>{t.page}</span>
+            <span className={`${chip} top-5 left-[calc(25%+0.5rem)]`}>{t.drawer}</span>
           </div>
-          <p className="text-body text-text-muted">
-            Diálogo aberto sobre um drawer ou sobre outro diálogo: dois fundos escurecidos
-            empilhados, e o foco e o Esc ficam confusos.
-          </p>
+          <p className="text-body text-text-muted">{t.avoidText}</p>
         </div>
       </div>
     </div>

@@ -11,23 +11,23 @@ import { contactStatuses, type LeadOrigin, leadOrigins, websiteStatuses } from '
 export const SORTS = ['score', 'name', 'updated', 'included', 'contact', 'priority'] as const;
 
 /**
- * Table columns (id → label). `name` is always visible.
+ * Table columns, in order (names in `m.labels.tableColumn`). `name` is always
+ * visible.
  */
-export const TABLE_COLUMNS = {
-  score: 'Score',
-  name: 'Nome',
-  niche: 'Nicho',
-  region: 'Região',
-  status: 'Status',
-  site: 'Site',
-  rating: 'Nota/Avaliações',
-  whatsapp: 'WhatsApp',
-  nextAction: 'Próxima ação',
-  contact: 'Último contato',
-  priority: 'Prioridade',
-} as const;
-export type TableColumn = keyof typeof TABLE_COLUMNS;
-export const tableColumnIds = Object.keys(TABLE_COLUMNS) as TableColumn[];
+export const tableColumnIds = [
+  'score',
+  'name',
+  'niche',
+  'region',
+  'status',
+  'site',
+  'rating',
+  'whatsapp',
+  'nextAction',
+  'contact',
+  'priority',
+] as const;
+export type TableColumn = (typeof tableColumnIds)[number];
 
 /**
  * List state in the URL (SPEC 6.2). Used by the client (nuqs) and the server

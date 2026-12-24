@@ -1,7 +1,10 @@
+'use client';
+
 import { AlertTriangle, Check, Clock } from 'lucide-react';
 import { type ReactNode } from 'react';
 
-import { type ContactStatus, contactStatuses, statusLabel } from '@/lib/leads/labels';
+import { useMessages } from '@/components/i18n/i18n-provider';
+import { type ContactStatus } from '@/lib/leads/labels';
 import { cn } from '@/lib/utils';
 
 const tones = {
@@ -43,18 +46,10 @@ const statusTone = {
   discarded: 'neutral',
 } as const satisfies Record<ContactStatus, keyof typeof tones>;
 
-export const contactStatusMeta = Object.fromEntries(
-  contactStatuses.map((s) => [s, { label: statusLabel[s], tone: statusTone[s] }]),
-) as Record<ContactStatus, { label: string; tone: keyof typeof tones }>;
+export function StatusBadge({ status }: { status: ContactStatus }): React.JSX.Element {
+  const m = useMessages();
 
-export function StatusBadge({
-  status,
-}: {
-  status: keyof typeof contactStatusMeta;
-}): React.JSX.Element {
-  const { label, tone } = contactStatusMeta[status];
-
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={statusTone[status]}>{m.labels.status[status]}</Badge>;
 }
 
 /**
@@ -62,8 +57,8 @@ export function StatusBadge({
  * accessible label, never color alone.
  */
 export function ScoreBadge({ score }: { score: number }): React.JSX.Element {
-  const [band, label] =
-    score >= 70 ? ['high', 'alto'] : score >= 40 ? ['mid', 'médio'] : ['low', 'baixo'];
+  const m = useMessages();
+  const band = score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low';
   const color = {
     high: 'bg-score-high-bg text-score-high-fg',
     mid: 'bg-score-mid-bg text-score-mid-fg',
@@ -72,7 +67,7 @@ export function ScoreBadge({ score }: { score: number }): React.JSX.Element {
 
   return (
     <span
-      aria-label={`Score ${label}: ${score}`}
+      aria-label={m.common.scoreBadge[band](score)}
       className={cn(
         'tabular inline-flex min-w-9 justify-center rounded-md px-2 py-0.5 text-label font-semibold',
         color,
@@ -84,18 +79,19 @@ export function ScoreBadge({ score }: { score: number }): React.JSX.Element {
 }
 
 const sync = {
-  synced: { label: 'Sincronizado', tone: 'success', Icon: Check },
-  pending: { label: 'Pendente', tone: 'neutral', Icon: Clock },
-  error: { label: 'Erro de sincronização', tone: 'danger', Icon: AlertTriangle },
+  synced: { tone: 'success', Icon: Check },
+  pending: { tone: 'neutral', Icon: Clock },
+  error: { tone: 'danger', Icon: AlertTriangle },
 } as const;
 
 export function SyncBadge({ status }: { status: keyof typeof sync }): React.JSX.Element {
-  const { label, tone, Icon } = sync[status];
+  const m = useMessages();
+  const { tone, Icon } = sync[status];
 
   return (
     <Badge tone={tone}>
       <Icon className="size-3" aria-hidden />
-      {label}
+      {m.common.sync[status]}
     </Badge>
   );
 }

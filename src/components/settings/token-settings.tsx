@@ -10,10 +10,10 @@ import {
   revokeConnectorAction,
   revokeTokenAction,
 } from '@/app/(app)/settings/actions';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { formatWhen } from '@/lib/format';
 
 export interface TokenRow {
   expired: boolean;
@@ -32,41 +32,43 @@ export interface ConnectorRow {
   scopes: string[];
 }
 
-const SCOPE_HELP = {
-  read: 'Ler leads, negociações e lembretes',
-  write: 'Alterar o CRM (inclui ler)',
-  prospecting: 'Fila e uso da API (rotina de prospecção)',
-} as const;
-const EXPIRY = [
-  ['30', '30 dias'],
-  ['90', '90 dias'],
-  ['365', '1 ano'],
-  ['', 'Sem validade'],
-] as const;
+const SCOPES = ['read', 'write', 'prospecting'] as const;
 
-const copy = (text: string): Promise<number | string> =>
-  navigator.clipboard.writeText(text).then(
-    () => toast.success('Copiado'),
-    () => toast.error('Não foi possível copiar'),
-  );
+/**
+ * Copies a text and says whether it worked, in the current language.
+ */
+const useCopy = (): ((text: string) => Promise<number | string>) => {
+  const t = useMessages().settings.tokens;
 
-const Snippet = ({ label, code }: { code: string; label: string }): React.JSX.Element => (
-  <div className="flex flex-col gap-1">
-    <div className="flex items-center justify-between">
-      <span className="text-label text-text-muted">{label}</span>
-      <Button size="sm" variant="ghost" onClick={() => copy(code)} aria-label={`Copiar ${label}`}>
-        <Copy className="size-4" aria-hidden /> Copiar
-      </Button>
+  return (text) =>
+    navigator.clipboard.writeText(text).then(
+      () => toast.success(t.copied),
+      () => toast.error(t.copyFailed),
+    );
+};
+
+function Snippet({ label, code }: { code: string; label: string }): React.JSX.Element {
+  const t = useMessages().settings.tokens;
+  const copy = useCopy();
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
+        <span className="text-label text-text-muted">{label}</span>
+        <Button size="sm" variant="ghost" onClick={() => copy(code)} aria-label={t.copyWhat(label)}>
+          <Copy className="size-4" aria-hidden /> {t.copy}
+        </Button>
+      </div>
+      <pre
+        // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable code block must be keyboard reachable
+        tabIndex={0}
+        className="overflow-x-auto rounded-md border border-border bg-surface-1 p-3 text-label"
+      >
+        {code}
+      </pre>
     </div>
-    <pre
-      // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable code block must be keyboard reachable
-      tabIndex={0}
-      className="overflow-x-auto rounded-md border border-border bg-surface-1 p-3 text-label"
-    >
-      {code}
-    </pre>
-  </div>
-);
+  );
+}
 
 const BASE = 'https://lacuscrm.juliolmuller.com';
 
@@ -77,6 +79,15 @@ export function TokenSettings({
   connectors: ConnectorRow[];
   tokens: TokenRow[];
 }): React.JSX.Element {
+  const t = useMessages().settings.tokens;
+  const format = useFormat();
+  const copy = useCopy();
+  const expiry = [
+    ['30', t.days(30)],
+    ['90', t.days(90)],
+    ['365', t.oneYear],
+    ['', t.noExpiry],
+  ] as const;
   const router = useRouter();
   const [pending, start] = useTransition();
   const [created, setCreated] = useState<null | string>(null);
@@ -113,10 +124,10 @@ export function TokenSettings({
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Nome do token" name="name" placeholder="Rotina de prospecção" required />
+          <Field label={t.name} name="name" placeholder={t.namePlaceholder} required />
           <div className="flex flex-col gap-1.5">
             <label htmlFor="token-expires" className="text-label text-text">
-              Validade
+              {t.expiry}
             </label>
             <select
               id="token-expires"
@@ -124,8 +135,8 @@ export function TokenSettings({
               defaultValue="90"
               className="h-10 rounded-md border border-border-strong bg-surface-3 px-3 text-body"
             >
-              {EXPIRY.map(([v, l]) => (
-                <option key={l} value={v}>
+              {expiry.map(([v, l]) => (
+                <option key={v} value={v}>
                   {l}
                 </option>
               ))}
@@ -133,8 +144,8 @@ export function TokenSettings({
           </div>
         </div>
         <fieldset className="flex flex-wrap gap-4">
-          <legend className="mb-1 text-label text-text">Escopos</legend>
-          {(Object.keys(SCOPE_HELP) as Array<keyof typeof SCOPE_HELP>).map((s) => (
+          <legend className="mb-1 text-label text-text">{t.scopes}</legend>
+          {SCOPES.map((s) => (
             // eslint-disable-next-line jsx-a11y-x/label-has-associated-control -- the text is the scope name and help rendered inside
             <label key={s} className="flex items-center gap-2 text-body">
               <input
@@ -145,14 +156,14 @@ export function TokenSettings({
                 }
               />
               <span>
-                <code>{s}</code> <span className="text-text-muted">{SCOPE_HELP[s]}</span>
+                <code>{s}</code> <span className="text-text-muted">{t.scope[s]}</span>
               </span>
             </label>
           ))}
         </fieldset>
         <div className="flex justify-end">
           <Button type="submit" loading={pending}>
-            Criar token
+            {t.create}
           </Button>
         </div>
       </form>
@@ -163,14 +174,14 @@ export function TokenSettings({
           data-testid="new-token"
           className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/10 p-4"
         >
-          <p className="text-body">Copie agora: este token não será mostrado de novo.</p>
+          <p className="text-body">{t.copyNow}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="break-all rounded bg-surface-1 px-2 py-1 text-label">{created}</code>
             <Button size="sm" variant="secondary" onClick={() => copy(created)}>
-              <Copy className="size-4" aria-hidden /> Copiar token
+              <Copy className="size-4" aria-hidden /> {t.copyToken}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setCreated(null)}>
-              Já copiei
+              {t.alreadyCopied}
             </Button>
           </div>
         </div>
@@ -180,46 +191,48 @@ export function TokenSettings({
         <table className="w-full text-left text-body">
           <thead className="text-label text-text-muted">
             <tr>
-              <th className="py-2 pr-3">Nome</th>
-              <th className="py-2 pr-3">Token</th>
-              <th className="py-2 pr-3">Escopos</th>
-              <th className="py-2 pr-3">Último uso</th>
-              <th className="py-2 pr-3">Validade</th>
+              <th className="py-2 pr-3">{t.columns.name}</th>
+              <th className="py-2 pr-3">{t.columns.token}</th>
+              <th className="py-2 pr-3">{t.scopes}</th>
+              <th className="py-2 pr-3">{t.columns.lastUsed}</th>
+              <th className="py-2 pr-3">{t.expiry}</th>
               <th className="py-2" />
             </tr>
           </thead>
           <tbody>
-            {tokens.map((t) => (
-              <tr key={t.id} className="border-t border-border">
-                <td className="py-2 pr-3">{t.name}</td>
+            {tokens.map((row) => (
+              <tr key={row.id} className="border-t border-border">
+                <td className="py-2 pr-3">{row.name}</td>
                 <td className="py-2 pr-3">
-                  <code>{t.tokenPrefix}…</code>
+                  <code>{row.tokenPrefix}…</code>
                 </td>
-                <td className="py-2 pr-3">{t.scopes.join(', ')}</td>
-                <td className="py-2 pr-3">{t.lastUsedAt ? formatWhen(t.lastUsedAt) : 'Nunca'}</td>
+                <td className="py-2 pr-3">{row.scopes.join(', ')}</td>
                 <td className="py-2 pr-3">
-                  {t.revokedAt ? (
-                    <Badge tone="danger">Revogado</Badge>
-                  ) : t.expiresAt ? (
-                    t.expired ? (
-                      <Badge tone="warning">Expirado</Badge>
+                  {row.lastUsedAt ? format.dateTime(row.lastUsedAt) : t.never}
+                </td>
+                <td className="py-2 pr-3">
+                  {row.revokedAt ? (
+                    <Badge tone="danger">{t.revoked}</Badge>
+                  ) : row.expiresAt ? (
+                    row.expired ? (
+                      <Badge tone="warning">{t.expired}</Badge>
                     ) : (
-                      formatWhen(t.expiresAt)
+                      format.dateTime(row.expiresAt)
                     )
                   ) : (
-                    'Sem validade'
+                    t.noExpiry
                   )}
                 </td>
                 <td className="py-2 text-right">
-                  {!t.revokedAt && (
+                  {!row.revokedAt && (
                     <Button
                       size="sm"
                       variant="secondary"
                       disabled={pending}
-                      aria-label={`Revogar ${t.name}`}
+                      aria-label={t.revokeToken(row.name)}
                       onClick={() =>
                         start(async () => {
-                          const r = await revokeTokenAction(t.id);
+                          const r = await revokeTokenAction(row.id);
 
                           if (!r.ok) {
                             toast.error(r.error);
@@ -227,12 +240,12 @@ export function TokenSettings({
                             return;
                           }
 
-                          toast.success('Token revogado');
+                          toast.success(t.tokenRevoked);
                           router.refresh();
                         })
                       }
                     >
-                      Revogar
+                      {t.revoke}
                     </Button>
                   )}
                 </td>
@@ -241,7 +254,7 @@ export function TokenSettings({
             {!tokens.length && (
               <tr>
                 <td colSpan={6} className="py-3 text-text-muted">
-                  Nenhum token criado.
+                  {t.empty}
                 </td>
               </tr>
             )}
@@ -250,7 +263,7 @@ export function TokenSettings({
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-label text-text">Como usar</h3>
+        <h3 className="text-label text-text">{t.howTo}</h3>
         <Snippet
           label="Claude Code"
           code={`claude mcp add --transport http lacus-crm ${BASE}/api/mcp \\\n  --header "Authorization: Bearer $LACUS_CRM_TOKEN"`}
@@ -260,13 +273,12 @@ export function TokenSettings({
           code={`curl -H "Authorization: Bearer $LACUS_CRM_TOKEN" \\\n  "${BASE}/api/v1/leads?limit=5"`}
         />
         <p className="text-label text-text-muted">
-          Referência da API: <code>{BASE}/api/v1/openapi.json</code>. Guia completo em{' '}
-          <code>docs/OPERATIONS.md</code>.
+          {t.reference(<code>{BASE}/api/v1/openapi.json</code>, <code>docs/OPERATIONS.md</code>)}
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <h3 className="text-label text-text">Conectores autorizados (OAuth)</h3>
+        <h3 className="text-label text-text">{t.connectors}</h3>
         {connectors.length ? (
           <ul className="flex flex-col gap-2">
             {connectors.map((c) => (
@@ -277,14 +289,14 @@ export function TokenSettings({
                 <span className="text-body">
                   {c.name ?? c.clientId}{' '}
                   <span className="text-text-muted">
-                    · {c.scopes.join(', ')} · desde {formatWhen(c.authorizedAt)}
+                    · {c.scopes.join(', ')} · {t.since(format.dateTime(c.authorizedAt))}
                   </span>
                 </span>
                 <Button
                   size="sm"
                   variant="secondary"
                   disabled={pending}
-                  aria-label={`Revogar conector ${c.name ?? c.clientId}`}
+                  aria-label={t.revokeConnector(c.name ?? c.clientId)}
                   onClick={() =>
                     start(async () => {
                       const r = await revokeConnectorAction(c.clientId);
@@ -295,21 +307,18 @@ export function TokenSettings({
                         return;
                       }
 
-                      toast.success('Conector revogado');
+                      toast.success(t.connectorRevoked);
                       router.refresh();
                     })
                   }
                 >
-                  Revogar
+                  {t.revoke}
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-body text-text-muted">
-            Nenhum conector autorizado. Os conectores do claude.ai aparecem aqui depois do primeiro
-            acesso (veja docs/ROUTINE.md).
-          </p>
+          <p className="text-body text-text-muted">{t.noConnectors}</p>
         )}
       </div>
     </div>

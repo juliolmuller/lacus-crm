@@ -1,46 +1,22 @@
-import Link from 'next/link';
+import { type Metadata } from 'next';
+
+import { terms } from '@/lib/i18n/content/terms';
+import { getFormat, getLocale } from '@/lib/i18n/server';
 
 import { CONTACT_EMAIL, publicMetadata, RESPONSIBLE, UPDATED_AT } from '../site';
 
-export const metadata = publicMetadata(
-  '/terms',
-  'Termos de Uso',
-  'Termos de Uso do Lacus CRM, um aplicativo pessoal de prospecção.',
-);
+export async function generateMetadata(): Promise<Metadata> {
+  const { title, description } = terms[await getLocale()];
 
-export default function TermosPage(): React.JSX.Element {
-  return (
-    <>
-      <h1>Termos de Uso</h1>
-      <p className="text-text-muted">Última atualização: {UPDATED_AT}</p>
+  return publicMetadata('/terms', title, description);
+}
 
-      <h2>1. Uso pessoal</h2>
-      <p>
-        O Lacus CRM é um aplicativo pessoal mantido por {RESPONSIBLE}. O acesso é restrito ao dono;
-        o app não é oferecido como serviço ao público.
-      </p>
+export default async function TermsPage(): Promise<React.JSX.Element> {
+  const [locale, format] = await Promise.all([getLocale(), getFormat()]);
 
-      <h2>2. Sem garantias</h2>
-      <p>
-        O app é fornecido &quot;como está&quot;, sem garantias de qualquer tipo, inclusive de
-        disponibilidade, ausência de erros ou adequação a uma finalidade. Na extensão permitida pela
-        lei, o responsável não responde por perdas decorrentes do uso do app ou da integração com o
-        Google Agenda.
-      </p>
-
-      <h2>3. Google Agenda</h2>
-      <p>
-        A integração é opcional e pode ser desconectada a qualquer momento. O tratamento dos dados
-        está descrito na <Link href="/privacy">Política de Privacidade</Link>.
-      </p>
-
-      <h2>4. Alterações</h2>
-      <p>Estes termos podem mudar; a data no topo indica a última atualização.</p>
-
-      <h2>5. Contato</h2>
-      <p>
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-      </p>
-    </>
-  );
+  return terms[locale].body({
+    email: CONTACT_EMAIL,
+    responsible: RESPONSIBLE,
+    updatedAt: format.dayLong(UPDATED_AT),
+  });
 }

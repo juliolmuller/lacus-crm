@@ -3,6 +3,7 @@
 import { Download, Share } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 
 type InstallEvent = Event & { prompt(): Promise<void> };
@@ -16,13 +17,13 @@ const isStandalone = (): boolean =>
  * Instructions for iOS (Safari has no `beforeinstallprompt`).
  */
 export function IosSteps(): React.JSX.Element {
+  const m = useMessages();
+
   return (
     <ol className="list-decimal space-y-1 pl-5 text-body">
-      <li>
-        Toque em Compartilhar (<Share className="inline size-4" aria-hidden />) na barra do Safari.
-      </li>
-      <li>Escolha &quot;Adicionar à Tela de Início&quot;.</li>
-      <li>Confirme em &quot;Adicionar&quot;.</li>
+      <li>{m.pwa.iosShare(<Share className="inline size-4" aria-hidden />)}</li>
+      <li>{m.pwa.iosAdd}</li>
+      <li>{m.pwa.iosConfirm}</li>
     </ol>
   );
 }
@@ -32,6 +33,7 @@ export function IosSteps(): React.JSX.Element {
  * Goes away once the app is installed.
  */
 export function InstallApp(): null | React.JSX.Element {
+  const m = useMessages();
   const [prompt, setPrompt] = useState<InstallEvent | null>(null);
   const [mode, setMode] = useState<'installed' | 'ios' | 'other'>('other');
 
@@ -59,7 +61,7 @@ export function InstallApp(): null | React.JSX.Element {
   if (mode === 'ios')
     return (
       <div className="flex flex-col gap-2">
-        <h2 className="text-label text-text-muted">Instalar app</h2>
+        <h2 className="text-label text-text-muted">{m.pwa.install}</h2>
         <IosSteps />
       </div>
     );
@@ -76,7 +78,7 @@ export function InstallApp(): null | React.JSX.Element {
         setPrompt(null);
       }}
     >
-      <Download className="size-4" aria-hidden /> Instalar app
+      <Download className="size-4" aria-hidden /> {m.pwa.install}
     </Button>
   );
 }

@@ -2,11 +2,12 @@ import { type Metadata } from 'next';
 
 export const RESPONSIBLE = 'Júlio do Lago Müller';
 export const CONTACT_EMAIL = 'juliodolago@gmail.com';
-export const UPDATED_AT = '21 de novembro de 2026';
-export const PRIVACY_UPDATED_AT = '28 de novembro de 2026';
+export const UPDATED_AT = '2026-11-21';
+export const PRIVACY_UPDATED_AT = '2026-11-28';
 
 /**
- * Public pages metadata; absolute URLs derive from NEXT_PUBLIC_APP_URL.
+ * Public pages metadata; absolute URLs derive from NEXT_PUBLIC_APP_URL. The
+ * Open Graph locale is the default language: crawlers carry no cookie.
  */
 export function publicMetadata(path: string, title: string, description: string): Metadata {
   return {

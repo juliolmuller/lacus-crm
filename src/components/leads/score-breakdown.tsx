@@ -1,14 +1,17 @@
+'use client';
+
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { ScoreBadge } from '@/components/ui/badge';
 import { type ScoreBreakdown as Breakdown, type ScoreWeights } from '@/lib/score';
 
-const LABEL: Record<keyof Breakdown, string> = {
-  website: 'Site fraco ou ausente',
-  reputation: 'Boa reputação no Maps',
-  marketing: 'Anuncia ou tem Instagram ativo',
-  ticket: 'Ticket do nicho',
-  directContact: 'Contato direto (WhatsApp ou decisor)',
-  competition: 'Concorrência local com site forte',
-};
+const CRITERIA = [
+  'website',
+  'reputation',
+  'marketing',
+  'ticket',
+  'directContact',
+  'competition',
+] as const satisfies Array<keyof Breakdown>;
 
 /**
  * Score with the per-criterion breakdown (points earned / weight).
@@ -22,6 +25,9 @@ export function ScoreBreakdown({
   score: number;
   weights: ScoreWeights;
 }): React.JSX.Element {
+  const m = useMessages();
+  const format = useFormat();
+
   return (
     <section
       aria-labelledby="score-title"
@@ -29,22 +35,22 @@ export function ScoreBreakdown({
     >
       <div className="flex items-center justify-between">
         <h3 id="score-title" className="text-lead">
-          Score
+          {m.leads.score.title}
         </h3>
         <ScoreBadge score={score} />
       </div>
       {breakdown ? (
         <ul className="flex flex-col gap-2">
-          {(Object.keys(LABEL) as Array<keyof Breakdown>).map((k) => {
+          {CRITERIA.map((k) => {
             const got = breakdown[k] ?? 0;
             const max = weights[k];
 
             return (
               <li key={k} className="flex flex-col gap-1">
                 <div className="flex justify-between text-body">
-                  <span>{LABEL[k]}</span>
+                  <span>{m.leads.score.criteria[k]}</span>
                   <span className="tabular text-text-muted">
-                    {Number.isInteger(got) ? got : got.toFixed(1)} / {max}
+                    {Number.isInteger(got) ? got : format.rating(got)} / {max}
                   </span>
                 </div>
                 <div
@@ -61,7 +67,7 @@ export function ScoreBreakdown({
           })}
         </ul>
       ) : (
-        <p className="text-body text-text-muted">Detalhamento ainda não calculado.</p>
+        <p className="text-body text-text-muted">{m.leads.score.notComputed}</p>
       )}
     </section>
   );

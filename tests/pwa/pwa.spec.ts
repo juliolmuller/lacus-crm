@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { query, removeLeads, seedDeals } from '../e2e/db';
+import { setLocale, watchErrors } from '../e2e/locale';
 
 const SNAPSHOT = '/api/offline/snapshot';
 
@@ -118,6 +119,70 @@ test('the service worker registers and the app opens offline at /~offline with t
     await removeLeads([lead!.id]);
   }
 });
+
+// The precached /~offline page carries the language of the day it was stored; the cookie wins, and
+// without a cookie the page goes back to the default language, as on the server.
+for (const [stored, cookie, chosen, heading, stamp] of [
+  [
+    'pt-BR',
+    'en',
+    'en',
+    'You are offline',
+    /^You are offline: data from \d\d\/\d\d \d{1,2}:\d\d [AP]M$/,
+  ],
+  [
+    'en',
+    'pt-BR',
+    'pt-BR',
+    'Você está offline',
+    /^Você está offline: dados de \d\d\/\d\d \d\d:\d\d$/,
+  ],
+  ['en', null, 'pt-BR', 'Você está offline', /^Você está offline: dados de \d\d\/\d\d \d\d:\d\d$/],
+] as const) {
+  test(`offline page stored in ${stored} opens in ${chosen} when the cookie is ${cookie ?? 'gone'}`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const errors = watchErrors(page);
+    const [lead] = await seedDeals([`E2E Offline ${chosen} ${Date.now()}`], null);
+
+    try {
+      await query(
+        "insert into reminders (lead_id, title, due_at) values ($1, $2, now() - interval '1 hour')",
+        [lead!.id, `Lembrete ${chosen}`],
+      );
+      await setLocale(context, baseURL, stored);
+      await loginAndWarm(page);
+
+      const lang = await page.evaluate(async () => {
+        for (const name of await caches.keys()) {
+          const hit = await (await caches.open(name)).match('/~offline', { ignoreSearch: true });
+
+          if (hit) return /<html[^>]* lang="([^"]+)"/.exec(await hit.text())?.[1];
+        }
+
+        return undefined;
+      });
+
+      expect(lang).toBe(stored); // otherwise the test would prove nothing
+
+      if (cookie) await setLocale(context, baseURL, cookie);
+      else await context.clearCookies({ name: 'lacus-locale' });
+
+      await context.setOffline(true);
+      await page.goto('/leads');
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+      await expect(page.getByText(stamp)).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', chosen);
+      await expect(page.getByText(`Lembrete ${chosen}`)).toBeVisible();
+      expect(errors).toEqual([]);
+      await context.setOffline(false);
+    } finally {
+      await removeLeads([lead!.id]);
+    }
+  });
+}
 
 test('forbidden routes and authenticated HTML never enter the cache; logout clears the runtime', async ({
   page,

@@ -16,16 +16,20 @@ import { type ReminderView } from '@/components/reminders/reminder-item';
 import { rowToView } from '@/components/reminders/view';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { parseDashboardFilters, periodLabel } from '@/lib/dashboard/filters';
+import { parseDashboardFilters } from '@/lib/dashboard/filters';
 import { mergeFollowupItems } from '@/lib/dashboard/followup-items';
 import { getDb, schema } from '@/lib/db';
 import { spYmd } from '@/lib/followups/business-days';
-import { formatMoney, formatPercent } from '@/lib/format';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { getCatalog } from '@/lib/services/catalog';
 import { getDashboard, resumingDeals } from '@/lib/services/dashboard';
 import { whatsappLinks } from '@/lib/services/reminders';
 
-export const metadata: Metadata = { title: 'Resumo' };
+export async function generateMetadata(): Promise<Metadata> {
+  const m = await getMessages();
+
+  return { title: m.dashboard.title };
+}
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -34,6 +38,8 @@ export default async function Page({
 }: {
   searchParams: SP;
 }): Promise<React.JSX.Element> {
+  const m = await getMessages();
+  const format = await getFormat();
   const filters = parseDashboardFilters(await searchParams);
   const db = getDb();
   const now = new Date();
@@ -43,26 +49,23 @@ export default async function Page({
     getCatalog(db),
     db.select({ id: schema.leads.id }).from(schema.leads).limit(1),
   ]);
-  const when =
-    filters.period === 'all'
-      ? 'em todo o período'
-      : `nos últimos ${periodLabel[String(filters.period) as keyof typeof periodLabel]}`;
+  const when = m.dashboard.kpis.since[filters.period];
   const k = d.kpis;
 
   if (!anyLead.length)
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="text-page">Resumo</h1>
+        <h1 className="text-page">{m.dashboard.title}</h1>
         <EmptyState
           icon={Inbox}
-          title="Ainda não há leads"
+          title={m.dashboard.empty.title}
           action={
             <Link href="/leads/import" className={buttonVariants()}>
-              Importar leads
+              {m.dashboard.empty.action}
             </Link>
           }
         >
-          Importe a planilha de leads ou crie o primeiro lead; o painel se preenche sozinho.
+          {m.dashboard.empty.text}
         </EmptyState>
       </section>
     );
@@ -80,43 +83,45 @@ export default async function Page({
     items: mergeFollowupItems(view(d.followups[id]), resume[id]),
   });
   const bands = [
-    band('overdue', 'Atrasados', 'overdue'),
-    band('today', 'Hoje', 'today'),
-    band('next7', 'Próximos 7 dias', 'upcoming'),
+    band('overdue', m.dashboard.followups.overdue, 'overdue'),
+    band('today', m.dashboard.followups.today, 'today'),
+    band('next7', m.dashboard.followups.next7, 'upcoming'),
   ];
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <h1 className="text-page">Resumo</h1>
+      <h1 className="text-page">{m.dashboard.title}</h1>
       <DashboardFilters niches={cat.niches} regions={cat.regions} />
       <DashboardAlerts alerts={d.alerts} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6" data-testid="kpis">
-        <KpiCard label="Leads novos" value={k.newLeads} hint={when} />
-        <KpiCard label="Abordados" value={k.contacted} hint={when} />
+        <KpiCard label={m.dashboard.kpis.newLeads} value={format.number(k.newLeads)} hint={when} />
         <KpiCard
-          label="Taxa de resposta"
-          value={formatPercent(k.responseRate.rate)}
-          hint={`${k.responseRate.replied} de ${k.responseRate.contacted} abordados`}
+          label={m.dashboard.kpis.contacted}
+          value={format.number(k.contacted)}
+          hint={when}
         />
         <KpiCard
-          label="Taxa de ganho"
-          value={formatPercent(k.winRate.rate)}
-          hint={`${k.winRate.won} ganhos · ${k.winRate.lost} perdidos`}
+          label={m.dashboard.kpis.responseRate}
+          value={format.percent(k.responseRate.rate)}
+          hint={m.dashboard.kpis.responseHint(k.responseRate.replied, k.responseRate.contacted)}
         />
         <KpiCard
-          label="Valor em aberto"
-          value={formatMoney(k.openValue.value)}
-          hint={`Ponderado ${formatMoney(k.openValue.weighted)} · ${k.openValue.deals} negociações`}
+          label={m.dashboard.kpis.winRate}
+          value={format.percent(k.winRate.rate)}
+          hint={m.dashboard.kpis.winHint(k.winRate.won, k.winRate.lost)}
         />
         <KpiCard
-          label="Score médio"
+          label={m.dashboard.kpis.openValue}
+          value={format.money(k.openValue.value)}
+          hint={m.dashboard.kpis.openHint(format.money(k.openValue.weighted), k.openValue.deals)}
+        />
+        <KpiCard
+          label={m.dashboard.kpis.avgScore}
           value={
-            k.avgScore === null
-              ? '—'
-              : k.avgScore.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+            k.avgScore === null ? '—' : format.number(k.avgScore, { maximumFractionDigits: 1 })
           }
-          hint="novos e a abordar"
+          hint={m.dashboard.kpis.avgScoreHint}
         />
       </div>
 
@@ -137,11 +142,11 @@ export default async function Page({
           <DistributionsCard d={d.distributions} />
         </div>
         <div className="min-w-0 lg:col-span-4">
-          <Panel title="Atividade recente">
+          <Panel title={m.dashboard.activity.title}>
             {d.activity.length ? (
               <div
                 role="region"
-                aria-label="Atividade recente, rolável"
+                aria-label={m.dashboard.activity.region}
                 // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable region must be keyboard reachable
                 tabIndex={0}
                 className="max-h-120 overflow-y-auto pr-1"
@@ -149,7 +154,7 @@ export default async function Page({
                 <ActivityTimeline items={d.activity} />
               </div>
             ) : (
-              <Empty>Nada registrado ainda.</Empty>
+              <Empty>{m.dashboard.activity.empty}</Empty>
             )}
           </Panel>
         </div>

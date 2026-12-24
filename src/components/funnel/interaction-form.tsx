@@ -6,48 +6,45 @@ import { toast } from 'sonner';
 
 import { logInteractionAction } from '@/app/(app)/funnel/actions';
 import { useInteractionEffectsConfirm } from '@/components/funnel/interaction-effects-dialog';
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { useDisclosure } from '@/components/ui/disclosure';
 import { Field, SelectField, TextareaField } from '@/components/ui/field';
-import {
-  directionLabel,
-  interactionLabel,
-  interactionTypes,
-  outcomeLabel,
-} from '@/lib/leads/labels';
+import { interactionTypes } from '@/lib/leads/labels';
 
 /**
  * Interaction fields (quick form and "complete reminder"). Read with
  * `readInteraction`.
  */
 export function InteractionFields(): React.JSX.Element {
+  const m = useMessages();
   const [outcome, setOutcome] = useState('');
 
   return (
     <>
-      <SelectField label="Tipo" name="type" defaultValue="whatsapp">
+      <SelectField label={m.funnel.interaction.type} name="type" defaultValue="whatsapp">
         {interactionTypes.map((t) => (
           <option key={t} value={t}>
-            {interactionLabel[t]}
+            {m.labels.interaction[t]}
           </option>
         ))}
       </SelectField>
-      <SelectField label="Direção" name="direction" defaultValue="outbound">
-        {Object.entries(directionLabel).map(([v, l]) => (
+      <SelectField label={m.funnel.interaction.direction} name="direction" defaultValue="outbound">
+        {Object.entries(m.labels.direction).map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
         ))}
       </SelectField>
       <SelectField
-        label="Resultado"
+        label={m.funnel.interaction.outcome}
         name="outcome"
         value={outcome}
         onChange={(e) => setOutcome(e.target.value)}
         className="sm:col-span-2"
       >
-        <option value="">Sem resultado definido</option>
-        {Object.entries(outcomeLabel).map(([v, l]) => (
+        <option value="">{m.funnel.interaction.noOutcome}</option>
+        {Object.entries(m.labels.outcome).map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
@@ -55,17 +52,17 @@ export function InteractionFields(): React.JSX.Element {
       </SelectField>
       {outcome === 'meeting_set' && (
         <Field
-          label="Data da reunião"
+          label={m.funnel.interaction.meetingOn}
           name="meetingOn"
           type="date"
           required
-          help="Cria o lembrete “Preparar diagnóstico” 1 dia útil antes."
+          help={m.funnel.interaction.meetingHelp}
           className="sm:col-span-2"
         />
       )}
       {outcome === 'asked_later' && (
         <Field
-          label="Retomar em (dias úteis)"
+          label={m.funnel.interaction.resumeIn}
           name="resumeInDays"
           type="number"
           min={1}
@@ -74,8 +71,14 @@ export function InteractionFields(): React.JSX.Element {
           className="sm:col-span-2"
         />
       )}
-      <Field label="Resumo" name="summary" required maxLength={300} className="sm:col-span-2" />
-      <TextareaField label="Detalhes (opcional)" name="body" className="sm:col-span-2" />
+      <Field
+        label={m.funnel.interaction.summary}
+        name="summary"
+        required
+        maxLength={300}
+        className="sm:col-span-2"
+      />
+      <TextareaField label={m.funnel.interaction.details} name="body" className="sm:col-span-2" />
     </>
   );
 }
@@ -111,12 +114,13 @@ export function readInteraction(f: FormData): InteractionFields {
 export function InteractionForm({
   leadId,
   disabled,
-  submitLabel = 'Registrar interação',
+  submitLabel,
 }: {
   disabled?: boolean;
   leadId: string;
   submitLabel?: string;
 }): React.JSX.Element {
+  const m = useMessages();
   const disclosure = useDisclosure();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -157,11 +161,7 @@ export function InteractionForm({
               return;
             }
 
-            toast.success(
-              r.reminders
-                ? `Interação registrada. ${r.reminders} ${r.reminders === 1 ? 'lembrete criado' : 'lembretes criados'}.`
-                : 'Interação registrada',
-            );
+            toast.success(m.funnel.interaction.saved(r.reminders));
             setKey((k) => k + 1);
             router.refresh();
             disclosure?.close();
@@ -172,11 +172,11 @@ export function InteractionForm({
         <div className="flex justify-end gap-2 sm:col-span-2">
           {disclosure && (
             <Button type="button" variant="secondary" disabled={pending} onClick={disclosure.close}>
-              Fechar
+              {m.common.close}
             </Button>
           )}
           <Button type="submit" loading={pending} disabled={disabled}>
-            {submitLabel}
+            {submitLabel ?? m.funnel.interaction.log}
           </Button>
         </div>
       </form>

@@ -1,25 +1,33 @@
 'use client';
 
 import { SerwistProvider, useSerwist } from '@serwist/turbopack/react';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
+
+import { useMessages } from '@/components/i18n/i18n-provider';
 
 /**
  * Warns when a new service worker is waiting; "Atualizar" activates and
  * reloads.
  */
 function UpdateToast(): null {
+  const m = useMessages();
   const { serwist } = useSerwist();
+  const showingRef = useRef(false);
 
   useEffect(() => {
     if (!serwist) return;
 
-    const show = (): number | string =>
-      toast('Nova versão disponível', {
+    const show = (): void => {
+      showingRef.current = true;
+      toast(m.pwa.updateAvailable, {
         id: 'sw-update',
         duration: Infinity,
+        onDismiss: () => {
+          showingRef.current = false;
+        },
         action: {
-          label: 'Atualizar',
+          label: m.pwa.update,
           onClick: () => {
             // eslint-disable-next-line @eslint-react/web-api-no-leaked-event-listener -- the page reloads as soon as it fires
             serwist.addEventListener('controlling', () => location.reload());
@@ -27,11 +35,14 @@ function UpdateToast(): null {
           },
         },
       });
+    };
+
+    if (showingRef.current) show(); // the language changed: same toast, new text
 
     serwist.addEventListener('waiting', show);
 
     return (): void => serwist.removeEventListener('waiting', show);
-  }, [serwist]);
+  }, [serwist, m]);
 
   return null;
 }

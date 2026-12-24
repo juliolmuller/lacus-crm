@@ -1,13 +1,16 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { z, ZodError } from 'zod';
 
-import { fail, type Result } from '@/lib/action-result';
+import { fail, type Failure, invalid, type Overrides, type Result } from '@/lib/action-result';
 import { requireOwner } from '@/lib/auth/dal';
 import { SCOPES } from '@/lib/auth/mcp-resources';
 import { getDb } from '@/lib/db';
 import { syncContext } from '@/lib/google/context';
 import { revokeGoogleToken } from '@/lib/google/oauth';
+import { LOCALE_COOKIE, LOCALE_MAX_AGE, LOCALES } from '@/lib/i18n/config';
+import { getMessages } from '@/lib/i18n/server';
 import { disconnectGoogle, resyncAll } from '@/lib/services/calendar-sync';
 import { revokeConnector } from '@/lib/services/connectors';
 import {
@@ -36,7 +39,7 @@ export async function saveStageAction(id: null | number, input: unknown): Promis
 
   const p = stageInput.safeParse(input);
 
-  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Dados inválidos' };
+  if (!p.success) return invalid(p.error, (v) => ({ 'name:too_small': v.stageName }));
 
   try {
     if (id) await updateStage(getDb(), id, p.data);
@@ -72,10 +75,8 @@ export async function reorderStagesAction(ids: number[]): Promise<Result> {
   }
 }
 
-const zerr = (e: unknown): { error: string; ok: false } =>
-  e instanceof ZodError
-    ? { ok: false as const, error: e.issues[0]?.message ?? 'Dados inválidos' }
-    : fail(e);
+const zerr = async (e: unknown, overrides?: Overrides): Promise<Failure> =>
+  e instanceof ZodError ? invalid(e, overrides) : fail(e);
 
 export async function saveRuleAction(id: null | number, input: unknown): Promise<Result> {
   await requireOwner();
@@ -85,7 +86,11 @@ export async function saveRuleAction(id: null | number, input: unknown): Promise
 
     return { ok: true };
   } catch (e) {
-    return zerr(e);
+    return zerr(e, (v) => ({
+      'name': v.ruleName,
+      'cadence.*.time': v.stepTime,
+      'cadence.*.title': v.stepTitle,
+    }));
   }
 }
 
@@ -109,11 +114,15 @@ export async function saveTemplateAction(id: null | number, input: unknown): Pro
 
     return { ok: true };
   } catch (e) {
-    // chave repetida
+    // repeated key
     if (String((e as { cause?: { code?: string } }).cause?.code) === '23505')
-      return { ok: false, error: 'Já existe um modelo com essa chave' };
+      return { ok: false, error: (await getMessages()).validation.templateKeyTaken };
 
-    return zerr(e);
+    return zerr(e, (v) => ({
+      key: v.templateKey,
+      name: v.templateName,
+      body: v.templateBody,
+    }));
   }
 }
 
@@ -137,7 +146,7 @@ export async function saveProfileAction(input: unknown): Promise<Result> {
 
     return { ok: true };
   } catch (e) {
-    return zerr(e);
+    return zerr(e, (v) => ({ portfolioUrl: v.portfolioUrl }));
   }
 }
 
@@ -194,8 +203,8 @@ export async function resyncGoogleAction(): Promise<
 }
 
 const tokenInput = z.object({
-  name: z.string().trim().min(1, 'Dê um nome ao token').max(80),
-  scopes: z.array(z.enum(SCOPES)).min(1, 'Escolha ao menos um escopo'),
+  name: z.string().trim().min(1).max(80),
+  scopes: z.array(z.enum(SCOPES)).min(1),
   expiresInDays: z.number().int().min(1).max(3650).nullable(),
 });
 
@@ -215,7 +224,7 @@ export async function createTokenAction(input: unknown): Promise<Result<{ token:
 
     return { ok: true, token };
   } catch (e) {
-    return zerr(e);
+    return zerr(e, (v) => ({ 'name:too_small': v.tokenName, 'scopes:too_small': v.tokenScopes }));
   }
 }
 
@@ -252,7 +261,7 @@ export async function previewScoreAction(
 
   const p = scoreInput.safeParse(input);
 
-  if (!p.success) return { ok: false, error: 'Valores inválidos' };
+  if (!p.success) return { ok: false, error: (await getMessages()).validation.invalidValues };
 
   try {
     return { ok: true, ...(await previewBandChanges(getDb(), p.data)) };
@@ -269,9 +278,7 @@ export async function saveScoreAction(input: unknown): Promise<Result> {
 
     return { ok: true };
   } catch (e) {
-    return e instanceof Error && !(e instanceof ZodError)
-      ? { ok: false, error: e.message }
-      : zerr(e);
+    return zerr(e);
   }
 }
 
@@ -286,4 +293,26 @@ export async function recomputeScoresAction(): Promise<Result<{ changed: number 
   } catch (e) {
     return fail(e);
   }
+}
+
+/**
+ * Language of the interface. Not `httpOnly`: the offline page and the script in
+ * the document head read it without a server.
+ */
+export async function setLocaleAction(input: unknown): Promise<Result> {
+  await requireOwner();
+
+  const p = z.enum(LOCALES).safeParse(input);
+
+  if (!p.success) return invalid(p.error);
+
+  (await cookies()).set(LOCALE_COOKIE, p.data, {
+    path: '/',
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: false,
+    maxAge: LOCALE_MAX_AGE,
+  });
+
+  return { ok: true };
 }

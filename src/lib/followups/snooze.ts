@@ -2,11 +2,6 @@ import { addBusinessDays, type BusinessCalendar, spDateTime, spYmd } from './bus
 
 export const snoozePresets = ['1h', 'tomorrow', 'plus2bd'] as const;
 export type SnoozePreset = (typeof snoozePresets)[number];
-export const snoozeLabel: Record<SnoozePreset, string> = {
-  '1h': 'Daqui a 1 hora',
-  'tomorrow': 'Amanhã, 9h30',
-  'plus2bd': '+2 dias úteis, 9h30',
-};
 
 /**
  * New due date of a postponement (SPEC 6.4).

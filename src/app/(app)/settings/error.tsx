@@ -1,7 +1,10 @@
 'use client';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { RouteError } from '@/components/ui/route-error';
 
 export default function ErrorPage({ reset }: { reset: () => void }): React.JSX.Element {
-  return <RouteError what="as configurações" reset={reset} />;
+  const m = useMessages();
+
+  return <RouteError what={m.settings.what} reset={reset} />;
 }

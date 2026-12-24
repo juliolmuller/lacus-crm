@@ -5,6 +5,7 @@ import { sha256 } from '@/lib/hash';
 import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
 import { dncEvidence } from '@/lib/leads/dnc';
 import { contactStatuses, statusLabel } from '@/lib/leads/labels';
+import { issueOf, RowError, type RowIssue } from '@/lib/leads/row-error';
 import { parseNichesCsv } from '@/lib/niches';
 import { normalizeName, parseCityNeighborhood } from '@/lib/normalize';
 
@@ -14,6 +15,8 @@ import {
   type ImportOptions,
   type ImportReport,
   inRollbackableTx,
+  rowFailure,
+  type RowOutcome,
 } from './import';
 import { resolveNiche, resolveRegion, updateLead } from './leads';
 
@@ -23,6 +26,10 @@ const { niches, regions, prospectingQueue, apiUsageLog, leads } = schema;
  * Simple report of the catalog importers (no score, deals or history).
  */
 export type CatalogReport = {
+  /**
+   * The known entries of `messages`, by code, for the interface to translate.
+   */
+  issues: Array<{ message: string } & RowIssue>;
   messages: string[];
 } & Pick<ImportReport, 'created' | 'errors' | 'skipped' | 'unchanged' | 'updated'>;
 const blank = (): CatalogReport => ({
@@ -32,7 +39,22 @@ const blank = (): CatalogReport => ({
   skipped: 0,
   errors: 0,
   messages: [],
+  issues: [],
 });
+
+/**
+ * Adds an error (or a note, when it is a `RowError` built by the caller) to the
+ * report: the pt-BR text always, plus the code when it is a known one.
+ */
+function report(rep: CatalogReport, e: unknown, line?: number): void {
+  const text = (e as Error).message;
+  const message = line === undefined ? text : `linha ${line}: ${text}`;
+  const issue = issueOf(e);
+
+  rep.messages.push(message);
+
+  if (issue) rep.issues.push({ ...issue, line, message });
+}
 
 const changedKeys = (cur: object, next: object): string[] =>
   Object.entries(next)
@@ -41,7 +63,7 @@ const changedKeys = (cur: object, next: object): string[] =>
 
 /**
  * Niches: creates the missing ones and updates the fields that changed. Never
- * invents ticket nem abertura.
+ * invents a ticket or an openness.
  */
 export async function importNiches(
   db: Db,
@@ -84,7 +106,7 @@ export async function importRegions(
 
       if (!place) {
         rep.errors++;
-        rep.messages.push(`linha ${i + 2}: cidade inválida "${r['Cidade']}"`);
+        report(rep, new RowError('invalidCity', String(r['Cidade'])), i + 2);
         continue;
       }
 
@@ -127,15 +149,15 @@ export async function importQueue(
         const position = Math.round(parseNumber(r['Ordem'] ?? ''));
         const place = parseCityNeighborhood(r['Cidade']);
 
-        if (!place) throw new Error(`cidade inválida "${r['Cidade']}"`);
+        if (!place) throw new RowError('invalidCity', String(r['Cidade']));
 
         const niche = await resolveNiche(tx, r['Nicho'] ?? '');
 
-        if (!niche) throw new Error(`nicho desconhecido "${r['Nicho']}"`);
+        if (!niche) throw new RowError('unknownNiche', String(r['Nicho']));
 
         const status = QUEUE_STATUS[normalizeName(r['Status'] ?? '') as keyof typeof QUEUE_STATUS];
 
-        if (!status) throw new Error(`status desconhecido "${r['Status']}"`);
+        if (!status) throw new RowError('unknownStatus', String(r['Status']));
 
         const region = await resolveRegion(
           tx,
@@ -175,7 +197,7 @@ export async function importQueue(
         } else rep.unchanged++;
       } catch (e) {
         rep.errors++;
-        rep.messages.push(`linha ${i + 2}: ${(e as Error).message}`);
+        report(rep, e, i + 2);
       }
     }
   });
@@ -196,11 +218,11 @@ export async function importApiUsage(
   const rep = blank();
   const head = matrix.findIndex((r) => r[0]?.trim() === 'Data');
 
-  if (head < 0) throw new Error('Cabeçalho "Data" não encontrado na aba Uso da API');
+  if (head < 0) throw new RowError('usageHeaderMissing');
 
   const limit = matrix.find((r) => normalizeName(r[0] ?? '').startsWith('limite diario'))?.[1];
 
-  if (limit) rep.messages.push(`limite diário na planilha: ${limit}`);
+  if (limit) report(rep, new RowError('dailyLimit', limit));
 
   await inRollbackableTx(db, opts.dryRun, async (tx) => {
     for (const [i, r] of matrix.slice(head + 1).entries()) {
@@ -228,7 +250,7 @@ export async function importApiUsage(
         else rep.unchanged++;
       } catch (e) {
         rep.errors++;
-        rep.messages.push(`linha ${head + i + 2}: ${(e as Error).message}`);
+        report(rep, e, head + i + 2);
       }
     }
   });
@@ -255,10 +277,9 @@ export async function importTopLeads(
       const name = r['Lead'] ?? '';
       const done = (
         action: 'error' | 'unchanged' | 'update',
-        reason?: string,
-        changed?: string[],
+        rest: Pick<RowOutcome, 'changed' | 'errorKey' | 'issues' | 'reason'> = {},
       ): void => {
-        report.rows.push({ line, name, action, reason, changed });
+        report.rows.push({ line, name, action, ...rest });
 
         if (action === 'update') report.updated++;
         else if (action === 'unchanged') report.unchanged++;
@@ -269,11 +290,11 @@ export async function importTopLeads(
         const id = r['ID do lead']?.trim().toLowerCase();
         const [lead] = id ? await tx.select().from(leads).where(eq(leads.id, id)) : [];
 
-        if (!lead) throw new Error('lead não existe no CRM (importe a aba Leads antes)');
+        if (!lead) throw new RowError('leadNotInCrm');
 
         const status = byLabel.get(normalizeName(r['Status do contato'] ?? ''));
 
-        if (!status) throw new Error(`status desconhecido "${r['Status do contato']}"`);
+        if (!status) throw new RowError('unknownStatus', String(r['Status do contato']));
 
         const priority = r['Prioridade']?.trim() ? Math.round(parseNumber(r['Prioridade']!)) : null;
         const patch = {
@@ -303,10 +324,10 @@ export async function importTopLeads(
             evidence,
           });
 
-        if (changed.length || report.deals > before) done('update', undefined, changed);
+        if (changed.length || report.deals > before) done('update', { changed });
         else done('unchanged');
       } catch (e) {
-        done('error', (e as Error).message);
+        done('error', rowFailure(e));
       }
     }
   });

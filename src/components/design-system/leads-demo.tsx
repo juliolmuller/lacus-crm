@@ -3,6 +3,7 @@
 import { SearchX } from 'lucide-react';
 import { useState } from 'react';
 
+import { useMessages } from '@/components/i18n/i18n-provider';
 import { LeadsTable } from '@/components/leads/leads-table';
 import { ScoreBreakdown } from '@/components/leads/score-breakdown';
 import { Button } from '@/components/ui/button';
@@ -43,15 +44,14 @@ const sample: LeadListRow[] = [
  * database).
  */
 export function LeadsDemo(): React.JSX.Element {
+  const t = useMessages().designSystem.leads;
   const [side, setSide] = useState(false);
   const [center, setCenter] = useState(false);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <p className="text-label text-text-muted">
-          Tabela virtualizada (edição inline em Status, Próxima ação e Prioridade)
-        </p>
+        <p className="text-label text-text-muted">{t.table}</p>
         <div className="[&>div]:h-64!">
           <LeadsTable
             initialRows={sample}
@@ -79,17 +79,17 @@ export function LeadsDemo(): React.JSX.Element {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <p className="text-label text-text-muted">Estado vazio</p>
+          <p className="text-label text-text-muted">{t.empty}</p>
           <EmptyState
             icon={SearchX}
-            title="Nenhum lead encontrado"
-            action={<Button variant="secondary">Limpar filtros</Button>}
+            title={t.emptyTitle}
+            action={<Button variant="secondary">{t.clear}</Button>}
           >
-            Ajuste a busca ou os filtros.
+            {t.emptyText}
           </EmptyState>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-label text-text-muted">Skeleton</p>
+          <p className="text-label text-text-muted">{t.skeleton}</p>
           <Skeleton className="h-6 w-1/2" />
           <TableSkeleton rows={4} />
         </div>
@@ -97,7 +97,7 @@ export function LeadsDemo(): React.JSX.Element {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <p className="text-label text-text-muted">Score com detalhamento</p>
+          <p className="text-label text-text-muted">{t.score}</p>
           <ScoreBreakdown
             score={85}
             weights={{
@@ -119,25 +119,21 @@ export function LeadsDemo(): React.JSX.Element {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-label text-text-muted">Abas</p>
+          <p className="text-label text-text-muted">{t.tabs}</p>
           <Tabs
-            label="Seções do lead"
+            label={t.tabsLabel}
             tabs={[
-              { id: 'a', label: 'Resumo', panel: <p className="text-body">Painel Resumo.</p> },
-              {
-                id: 'b',
-                label: 'Interações',
-                panel: <p className="text-body">Painel Interações.</p>,
-              },
-              { id: 'c', label: 'Dados', panel: <p className="text-body">Painel Dados.</p> },
-            ]}
+              { id: 'a', label: t.tab.summary },
+              { id: 'b', label: t.tab.interactions },
+              { id: 'c', label: t.tab.data },
+            ].map((tab) => ({ ...tab, panel: <p className="text-body">{t.panel(tab.label)}</p> }))}
           />
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setCenter(true)}>
-              Abrir diálogo
+              {t.openDialog}
             </Button>
             <Button variant="secondary" onClick={() => setSide(true)}>
-              Abrir drawer
+              {t.openDrawer}
             </Button>
           </div>
         </div>
@@ -146,15 +142,13 @@ export function LeadsDemo(): React.JSX.Element {
       <Dialog
         open={center}
         onClose={() => setCenter(false)}
-        title="Diálogo"
-        description="Esc fecha; o foco fica preso dentro."
+        title={t.dialog}
+        description={t.dialogDescription}
       >
-        <p className="text-body">Conteúdo do diálogo.</p>
+        <p className="text-body">{t.dialogText}</p>
       </Dialog>
-      <Dialog open={side} onClose={() => setSide(false)} title="Drawer de detalhe" variant="side">
-        <p className="text-body">
-          No desktop, o lead abre assim; no celular, vira a rota cheia /leads/[id].
-        </p>
+      <Dialog open={side} onClose={() => setSide(false)} title={t.drawer} variant="side">
+        <p className="text-body">{t.drawerText}</p>
       </Dialog>
     </div>
   );

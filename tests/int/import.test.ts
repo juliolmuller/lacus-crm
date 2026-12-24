@@ -10,6 +10,7 @@ import { exportLeadsCsv } from '@/lib/services/export';
 import { importLeads } from '@/lib/services/import';
 import { importApiUsage, importQueue, importTopLeads } from '@/lib/services/import-catalog';
 import { listLeads } from '@/lib/services/lead-list';
+import { deleteLead } from '@/lib/services/leads';
 
 import { inTx, schema } from './db';
 
@@ -126,6 +127,55 @@ describe('importLeads', () => {
 
       expect(bad.errors).toBe(1);
       expect((await origins()).Ruim).toBeUndefined();
+    });
+  });
+
+  it('a refused row carries stable codes and the pt-BR reason', async () => {
+    await inTx(async (tx) => {
+      await seed(tx);
+
+      const row = (name: string, extra: Record<string, string> = {}): Record<string, string> => ({
+        'Nome do negócio': name,
+        'Nicho': 'Clínicas de teste',
+        'Cidade / bairro': 'Xaxim, Curitiba/PR',
+        ...extra,
+      });
+
+      await importLeads(tx, [row('Repetida', { Telefone: '(41) 3333-1234' })], opts);
+
+      await importLeads(tx, [row('Bloqueada', { Telefone: '(41) 3333-9999' })], opts);
+
+      const [blocked] = await tx.select().from(leads).where(eq(leads.name, 'Bloqueada'));
+
+      await deleteLead(tx, blocked!.id, 'Bloqueada'); // deleting puts it in the suppression list
+
+      const r = await importLeads(
+        tx,
+        [
+          row('Outra', { Telefone: '(41) 3333-1234' }),
+          row('Bloqueada', { Telefone: '(41) 3333-9999' }),
+          row('Nota ruim', { 'Nota no Maps': '9' }),
+        ],
+        opts,
+      );
+
+      expect(r.rows.map(({ action, reason, issues }) => ({ action, reason, issues }))).toEqual([
+        {
+          action: 'skip',
+          reason: 'duplicata de "Repetida" (telefone)',
+          issues: [{ code: 'duplicate', params: ['Repetida', 'telefone'] }],
+        },
+        {
+          action: 'skip',
+          reason: 'na lista de supressão',
+          issues: [{ code: 'suppressed', params: [] }],
+        },
+        {
+          action: 'error',
+          reason: 'Nota no Maps: nota fora de 0–5: "9"',
+          issues: [{ code: 'ratingOutOfRange', params: ['9'], field: 'mapsRating' }],
+        },
+      ]);
     });
   });
 
