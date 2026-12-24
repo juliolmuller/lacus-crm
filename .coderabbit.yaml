@@ -2,6 +2,8 @@
 # Removed before the merge. Batch 2 of 3: routes and feature components.
 inheritance: true
 reviews:
+  auto_review:
+    enabled: false
   path_filters:
     - 'src/app/**'
     - 'src/components/brand/**'
