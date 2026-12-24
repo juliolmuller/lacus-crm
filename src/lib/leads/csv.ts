@@ -259,16 +259,25 @@ export function parseNumber(raw: string): number {
 }
 
 /**
- * Number typed in a form. "1,500.00" and "1,500" are how English writes
- * thousands: the Brazilian format would read 1.5, so they are refused.
+ * "1,500.00" and "1,500" are how English writes thousands: the Brazilian format
+ * would read 1.5.
  */
-export function parseTypedNumber(raw: string): number {
+function hasEnglishThousands(raw: string): boolean {
   const v = raw.replace(/R\$|\s/g, '');
 
-  if (/,.*\./.test(v) || /^[+-]?\d{1,3}(?:,\d{3})+$/.test(v))
-    throw new RowError('englishNumber', raw);
+  return /,.*\./.test(v) || /^[+-]?\d{1,3}(?:,\d{3})+$/.test(v);
+}
 
-  return parseNumber(raw);
+/**
+ * Number typed in a form: thousands written the English way are refused, and
+ * "+1.500" is 1500 (`parseNumber`, for spreadsheets, only knows it unsigned).
+ */
+export function parseTypedNumber(raw: string): number {
+  if (hasEnglishThousands(raw)) throw new RowError('englishNumber', raw);
+
+  const v = raw.replace(/R\$|\s/g, '');
+
+  return /^[+-]\d{1,3}(?:\.\d{3})+$/.test(v) ? Number(v.replace(/\./g, '')) : parseNumber(raw);
 }
 
 const SITE_BY_LABEL = new Map<string, WebsiteStatus>([
@@ -394,6 +403,9 @@ export function parseLeadRow(
           out.place = raw;
           break;
         case 'rating': {
+          // thousands are out of range in any format
+          if (typed && hasEnglishThousands(raw)) throw new RowError('ratingOutOfRange', raw);
+
           const n = raw ? toNumber(raw) : null;
 
           if (n !== null && (n < 0 || n > 5)) throw new RowError('ratingOutOfRange', raw);

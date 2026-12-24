@@ -87,14 +87,46 @@ test('a failed save keeps the language another tab saved meanwhile', async ({
     return route.abort();
   });
 
+  const failed = page.waitForEvent('requestfailed', (r) => r.method() === 'POST');
   const english = page.getByRole('radio', { name: 'English' });
 
   await expect(async () => {
     await english.click(); // before hydration the click may be lost
-    await expect(page.getByText('Não foi possível trocar o idioma')).toBeVisible({ timeout: 3000 });
+    await expect(english).toBeChecked({ timeout: 3000 });
   }).toPass();
-  await expect(english).toBeChecked();
+  await failed;
+  await expect(h1(page, 'Settings')).toBeVisible();
   await expect(html(page)).toHaveAttribute('lang', 'en');
+  await expect(english).toBeChecked();
+  // the language is the one that was asked for: nothing to warn about
+  await expect(page.getByText(/Não foi possível trocar o idioma|Could not change/)).toHaveCount(0);
+});
+
+test('a save that fails for lack of connection brings the server text when it reconnects', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto('/api/e2e/login?next=/settings');
+  await page.route('**/settings', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+
+    await setLocale(context, baseURL, 'en'); // the other tab, right before the connection drops
+    await context.setOffline(true);
+
+    return route.abort();
+  });
+
+  const failed = page.waitForEvent('requestfailed', (r) => r.method() === 'POST');
+  const english = page.getByRole('radio', { name: 'English' });
+
+  await expect(async () => {
+    await english.click(); // before hydration the click may be lost
+    await expect(english).toBeChecked({ timeout: 3000 });
+  }).toPass();
+  await failed;
+  await expect(h1(page, 'Configurações')).toBeVisible();
+  await context.setOffline(false);
   await expect(h1(page, 'Settings')).toBeVisible();
 });
 

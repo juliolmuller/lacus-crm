@@ -190,6 +190,9 @@ describe('numbers typed in a form', () => {
     ['1.500,00', 1500],
     ['R$ 1.500,00', 1500],
     ['1.500', 1500],
+    ['+1.500', 1500],
+    ['-1.500', -1500],
+    ['R$ +1.500.000', 1500000],
     ['1500.00', 1500],
     ['4,5', 4.5],
     ['1500,50', 1500.5],
@@ -206,7 +209,7 @@ describe('numbers typed in a form', () => {
     const typed = parseLeadRow(row, { typed: true });
 
     expect(typed.issues.map((i) => [i.field, i.code])).toEqual([
-      ['mapsRating', 'englishNumber'],
+      ['mapsRating', 'ratingOutOfRange'], // 4500 in English: "use 1.500,00" would not help
       ['mapsReviews', 'englishNumber'],
       ['proposalValue', 'englishNumber'],
     ]);
