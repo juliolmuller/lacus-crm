@@ -34,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { bareControl } from '@/components/ui/field';
+import { sortableAccessibility } from '@/components/ui/sortable-accessibility';
 import { type Result } from '@/lib/action-result';
 import { cn } from '@/lib/utils';
 
@@ -296,6 +297,10 @@ export function QueueTable({ rows }: { rows: QueueRow[] }): React.JSX.Element {
           id="fila-dnd"
           sensors={sensors}
           collisionDetection={closestCenter}
+          accessibility={sortableAccessibility(
+            m.common.sortable,
+            items.map((r) => ({ id: r.position, name: `${r.region} ${r.niche}` })),
+          )}
           onDragEnd={onDragEnd}
         >
           <SortableContext

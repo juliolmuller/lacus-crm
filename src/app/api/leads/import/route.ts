@@ -7,6 +7,7 @@ import { getMessages } from '@/lib/i18n/server';
 import { applyMapping } from '@/lib/leads/csv';
 import { leadOrigins } from '@/lib/leads/labels';
 import { issueOf, rowIssueText } from '@/lib/leads/row-error';
+import { DomainError } from '@/lib/services/domain-error';
 import { importLeads } from '@/lib/services/import';
 import * as cat from '@/lib/services/import-catalog';
 
@@ -85,7 +86,11 @@ export async function POST(req: Request): Promise<Response> {
 
     return Response.json(
       {
-        error: issue ? rowIssueText(m, issue) : m.leadImport.unexpected((e as Error).message),
+        error: issue
+          ? rowIssueText(m, issue)
+          : e instanceof DomainError
+            ? m.errors[e.key]
+            : m.leadImport.unexpected((e as Error).message),
       },
       { status: 422 },
     );

@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Words used all over the app and the texts of the UI primitives.
  */
@@ -14,12 +16,23 @@ const ptBR = {
 
   moneyInputHint: 'Formato: 1.500,00',
   dateInputHint: 'Formato: dd/mm/aaaa',
+  integerInputHint: 'Só números, ex.: 1500',
 
   loadFailed: (what: string) => `Não foi possível carregar ${what}`,
   loadFailedHint: 'Verifique a conexão com o banco e tente novamente.',
 
-  underConstruction: 'Em construção',
-  comesInPhase: (phase: number) => `Esta tela chega na fase ${phase} do projeto.`,
+  notifications: 'Notificações',
+  sortable: {
+    instructions:
+      'Para mudar a ordem, pressione espaço. Use as setas para mover, espaço para soltar e Esc para cancelar.',
+    start: (item: string, position: number, total: number) =>
+      `Pegou ${item}, posição ${ptNumber(position)} de ${ptNumber(total)}.`,
+    over: (item: string, position: number, total: number) =>
+      `${item} sobre a posição ${ptNumber(position)} de ${ptNumber(total)}.`,
+    dropped: (item: string, position: number, total: number) =>
+      `${item} solto na posição ${ptNumber(position)} de ${ptNumber(total)}.`,
+    canceled: (item: string) => `Movimento cancelado. ${item} voltou ao lugar.`,
+  },
 
   backdated: 'Data retroativa',
   recordedAt: (when: string) => `Registrado em ${when}`,
@@ -56,12 +69,23 @@ const en = {
 
   moneyInputHint: 'Format: 1.500,00',
   dateInputHint: 'Format: dd/mm/yyyy',
+  integerInputHint: 'Digits only, e.g. 1500',
 
   loadFailed: (what) => `Could not load ${what}`,
   loadFailedHint: 'Check the database connection and try again.',
 
-  underConstruction: 'Under construction',
-  comesInPhase: (phase) => `This screen arrives in phase ${phase} of the project.`,
+  notifications: 'Notifications',
+  sortable: {
+    instructions:
+      'To change the order, press space. Use the arrow keys to move, space to drop and Esc to cancel.',
+    start: (item, position, total) =>
+      `Picked up ${item}, position ${enNumber(position)} of ${enNumber(total)}.`,
+    over: (item, position, total) =>
+      `${item} is over position ${enNumber(position)} of ${enNumber(total)}.`,
+    dropped: (item, position, total) =>
+      `${item} dropped at position ${enNumber(position)} of ${enNumber(total)}.`,
+    canceled: (item) => `Move canceled. ${item} went back to its place.`,
+  },
 
   backdated: 'Backdated',
   recordedAt: (when) => `Recorded on ${when}`,

@@ -1,6 +1,7 @@
 import { and, eq, is, or, TransactionRollbackError } from 'drizzle-orm';
 
 import { type Db, schema } from '@/lib/db';
+import { type ErrorKey } from '@/lib/i18n/messages/errors';
 import { type RowIssueCode } from '@/lib/i18n/messages/row-issues';
 import { parseLeadRow } from '@/lib/leads/csv';
 import { dncEvidence } from '@/lib/leads/dnc';
@@ -9,6 +10,7 @@ import { issueOf, RowError, type RowIssue } from '@/lib/leads/row-error';
 import { normalizeName, parseCityNeighborhood } from '@/lib/normalize';
 
 import { createDeal, hasAnyDeal, stageKeyForStatus } from './deals';
+import { DomainError } from './domain-error';
 import { changedFields, createLead, type LeadValues, resolveRegion, updateLead } from './leads';
 
 const { leads, niches, interactions } = schema;
@@ -25,8 +27,12 @@ export interface RowOutcome {
   action: 'create' | 'error' | 'skip' | 'unchanged' | 'update';
   changed?: string[];
   /**
-   * Why, by code, for the interface to translate; missing for an unexpected
-   * error, which only has `reason`.
+   * Rule error of a service (`m.errors`).
+   */
+  errorKey?: ErrorKey;
+  /**
+   * Why, by code, for the interface to translate. An unexpected error has
+   * neither `issues` nor `errorKey`, only `reason`.
    */
   issues?: RowIssue[];
   line: number;
@@ -159,12 +165,17 @@ export async function ensureImportDeal(
 }
 
 /**
- * Issues of a caught error, for `RowOutcome.issues`.
+ * Why a row failed: the text for the API and, when known, what the interface
+ * translates.
  */
-export const issuesOf = (e: unknown): RowIssue[] | undefined => {
+export const rowFailure = (e: unknown): Pick<RowOutcome, 'errorKey' | 'issues' | 'reason'> => {
   const issue = issueOf(e);
 
-  return issue && [issue];
+  return {
+    reason: (e as Error).message,
+    issues: issue && [issue],
+    errorKey: e instanceof DomainError ? e.key : undefined,
+  };
 };
 
 const skipped = (
@@ -342,7 +353,7 @@ export async function importLeads(
             });
         }
       } catch (e) {
-        done({ action: 'error', reason: (e as Error).message, issues: issuesOf(e) });
+        done({ action: 'error', ...rowFailure(e) });
       }
     }
   });

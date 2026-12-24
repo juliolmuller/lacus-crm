@@ -1,3 +1,6 @@
+import { textOf } from '../text-of';
+import { labels } from './labels';
+
 /**
  * What is wrong with a spreadsheet row or a lead form field. The pt-BR text is
  * also the `message` of `RowError` and the `reason` of the import report. Every
@@ -8,6 +11,7 @@ const ptBR = {
   invalidDate: (raw: string) => `data inválida "${raw}" (use dd/mm/aaaa)`,
   nonexistentDate: (raw: string) => `data inexistente "${raw}"`,
   invalidNumber: (raw: string) => `número inválido "${raw}"`,
+  englishNumber: (raw: string) => `número "${raw}" fora do formato brasileiro (use 1.500,00)`,
   notUuid: (raw: string) => `ID "${raw}" não é UUID`,
   unknownOrigin: (raw: string) => `origem desconhecida "${raw}"`,
   ratingOutOfRange: (raw: string) => `nota fora de 0–5: "${raw}"`,
@@ -33,20 +37,12 @@ const ptBR = {
 
 export type RowIssueCode = keyof typeof ptBR;
 
-/**
- * Reasons `findDuplicates` returns (stable text, part of the API output).
- */
-const duplicateReasonEn: Record<string, string> = {
-  'place_id': 'place_id',
-  'telefone': 'phone',
-  'nome + região': 'name + region',
-};
-
 const en = {
   notBoolean: (raw) => `"${raw}" is not Sim/Não (yes/no)`,
   invalidDate: (raw) => `invalid date "${raw}" (use dd/mm/yyyy)`,
   nonexistentDate: (raw) => `the date "${raw}" does not exist`,
   invalidNumber: (raw) => `invalid number "${raw}"`,
+  englishNumber: (raw) => `"${raw}" is not in the Brazilian number format (use 1.500,00)`,
   notUuid: (raw) => `ID "${raw}" is not a UUID`,
   unknownOrigin: (raw) => `unknown origin "${raw}"`,
   ratingOutOfRange: (raw) => `rating outside 0–5: "${raw}"`,
@@ -55,7 +51,7 @@ const en = {
   unknownNiche: (raw) => `unknown niche "${raw}"`,
   nicheNotRegistered: (raw) => `Unknown niche: "${raw}"`,
   invalidPlace: (raw) => `invalid "City / neighborhood": "${raw}"`,
-  placeFormat: () => 'Use the format "Neighborhood, City/State" (e.g. Xaxim, Curitiba/PR)',
+  placeFormat: () => 'Use the format "Neighborhood, City/UF" (e.g. Xaxim, Curitiba/PR)',
   invalidCity: (raw) => `invalid city "${raw}"`,
   nameRequired: () => 'Business name is required',
   nicheRequired: () => 'Niche is required',
@@ -65,7 +61,7 @@ const en = {
   duplicate: (name, reasons) =>
     `duplicate of "${name}" (${reasons
       .split(', ')
-      .map((r) => duplicateReasonEn[r] ?? r)
+      .map((r) => textOf(labels.en.duplicateReason, r) ?? r)
       .join(', ')})`,
   leadNotInCrm: () => 'this lead is not in the CRM (import the Leads sheet first)',
   nicheWithoutName: () => 'Niche row without a name',

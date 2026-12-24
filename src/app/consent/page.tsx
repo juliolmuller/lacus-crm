@@ -5,6 +5,7 @@ import { Logo } from '@/components/brand/logo';
 import { getAuth } from '@/lib/auth/auth';
 import { requireOwner } from '@/lib/auth/dal';
 import { getMessages } from '@/lib/i18n/server';
+import { textOf } from '@/lib/i18n/text-of';
 
 import { ConsentForm } from './consent-form';
 
@@ -48,7 +49,7 @@ export default async function ConsentPage({
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-body">
           {scopes.map((s) => (
-            <li key={s}>{Object.hasOwn(t.scopes, s) ? t.scopes[s] : s}</li>
+            <li key={s}>{textOf(t.scopes, s) ?? s}</li>
           ))}
         </ul>
         <ConsentForm scope={scope ?? ''} />

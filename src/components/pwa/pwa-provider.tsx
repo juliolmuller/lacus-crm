@@ -1,7 +1,7 @@
 'use client';
 
 import { SerwistProvider, useSerwist } from '@serwist/turbopack/react';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
 import { useMessages } from '@/components/i18n/i18n-provider';
@@ -13,14 +13,19 @@ import { useMessages } from '@/components/i18n/i18n-provider';
 function UpdateToast(): null {
   const m = useMessages();
   const { serwist } = useSerwist();
+  const showingRef = useRef(false);
 
   useEffect(() => {
     if (!serwist) return;
 
-    const show = (): number | string =>
+    const show = (): void => {
+      showingRef.current = true;
       toast(m.pwa.updateAvailable, {
         id: 'sw-update',
         duration: Infinity,
+        onDismiss: () => {
+          showingRef.current = false;
+        },
         action: {
           label: m.pwa.update,
           onClick: () => {
@@ -30,6 +35,9 @@ function UpdateToast(): null {
           },
         },
       });
+    };
+
+    if (showingRef.current) show(); // the language changed: same toast, new text
 
     serwist.addEventListener('waiting', show);
 

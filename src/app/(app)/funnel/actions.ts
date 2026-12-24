@@ -10,7 +10,7 @@ import { dealSnoozeUntil } from '@/lib/funnel/deal-snooze';
 import { lossReasons, type StatusChange } from '@/lib/funnel/status-sync';
 import { syncAfterResponse } from '@/lib/google/context';
 import { getMessages } from '@/lib/i18n/server';
-import { parseContactDate, parseDate, parseNumber } from '@/lib/leads/csv';
+import { parseContactDate, parseDate, parseNumber, parseTypedNumber } from '@/lib/leads/csv';
 import { snoozeDeal, unsnoozeDeal } from '@/lib/services/deal-snooze';
 import {
   applyStageLeadStatus,
@@ -33,9 +33,9 @@ import {
 import { interactionDecision } from '@/lib/validation/settings';
 
 /**
- * "1.500,00" → "1500.00"; vazio → null.
+ * "1.500,00" → "1500.00"; empty → null.
  */
-const money = (s: string): null | string => (s.trim() ? parseNumber(s).toFixed(2) : null);
+const money = (s: string): null | string => (s.trim() ? parseTypedNumber(s).toFixed(2) : null);
 const uuid = z.string().uuid();
 
 const moveSchema = z.object({

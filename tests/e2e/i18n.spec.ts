@@ -7,6 +7,10 @@ const html = (page: Page): ReturnType<Page['locator']> => page.locator('html');
 const h1 = (page: Page, name: string): ReturnType<Page['getByRole']> =>
   page.getByRole('heading', { name, level: 1, exact: true });
 
+// interface words that never appear in stored data
+const PT_UI_WORDS =
+  /\b(?:Salvar|Cancelar|Fechar|Editar|Excluir|Adicionar|Buscar|Nenhuma?|Carregando|Voltar|Configurações|Negociações|Lembretes|Etapas?|Situação|Prioridade|Hoje|Ontem|Amanhã)\b/;
+
 test('the language changes in Settings, stays after a reload and changes back, without a URL change', async ({
   page,
 }) => {
@@ -52,6 +56,56 @@ test('the language changes in Settings, stays after a reload and changes back, w
   await expect(h1(page, 'Configurações')).toBeVisible();
 });
 
+test('the language stays as it was, with a warning, when it cannot be saved', async ({ page }) => {
+  await page.goto('/api/e2e/login?next=/settings');
+  await page.route('**/settings', (route) =>
+    route.request().method() === 'POST' ? route.abort() : route.fallback(),
+  );
+
+  const english = page.getByRole('radio', { name: 'English' });
+
+  await expect(async () => {
+    await english.click(); // before hydration the click may be lost
+    await expect(page.getByText('Não foi possível trocar o idioma')).toBeVisible({ timeout: 3000 });
+  }).toPass();
+  await expect(page.getByRole('radio', { name: 'Português (Brasil)' })).toBeChecked();
+  await expect(html(page)).toHaveAttribute('lang', 'pt-BR');
+  await expect(h1(page, 'Configurações')).toBeVisible();
+});
+
+test('the arrow keys choose the language, with a single Tab stop', async ({ page }) => {
+  await page.goto('/api/e2e/login?next=/settings');
+
+  const english = page.getByRole('radio', { name: 'English' });
+  const portuguese = page.getByRole('radio', { name: 'Português (Brasil)' });
+
+  await expect(portuguese).toHaveAttribute('tabindex', '0');
+  await expect(english).toHaveAttribute('tabindex', '-1');
+  await expect(async () => {
+    await portuguese.press('ArrowRight'); // before hydration the key may be lost
+    await expect(english).toBeChecked({ timeout: 3000 });
+  }).toPass();
+  await expect(english).toBeFocused();
+  await expect(english).toHaveAttribute('tabindex', '0');
+  await expect(h1(page, 'Settings')).toBeVisible();
+});
+
+test('another tab follows the language on coming back to it', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto('/api/e2e/login?next=/settings');
+  await expect(h1(page, 'Configurações')).toBeVisible();
+  await setLocale(context, baseURL, 'en');
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(html(page)).toHaveAttribute('lang', 'en', { timeout: 3000 });
+  }).toPass();
+  await expect(h1(page, 'Settings')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+});
+
 test('every screen opens in English', async ({ page, context, baseURL }) => {
   const errors = watchErrors(page);
   const [lead] = await seedDeals([`E2E English ${Date.now()}`], 'to_diagnose');
@@ -75,6 +129,7 @@ test('every screen opens in English', async ({ page, context, baseURL }) => {
       await page.goto(path);
       await expect(h1(page, heading), path).toBeVisible();
       await expect(html(page), path).toHaveAttribute('lang', 'en');
+      expect(await page.locator('main').innerText(), path).not.toMatch(PT_UI_WORDS);
     }
 
     await expect(page.getByRole('button', { name: 'Log interaction', exact: true })).toBeVisible();
@@ -103,6 +158,25 @@ test('a validation error of a Server Action comes in English', async ({
   await expect(dialog.getByRole('alert')).toHaveText(
     'Name, niche and "City / neighborhood" are required',
   );
+});
+
+test('a number typed the English way is refused instead of shrinking', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await setLocale(context, baseURL, 'en');
+  await page.goto('/api/e2e/login?next=/leads');
+  await page.getByRole('button', { name: 'New lead' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'New lead' });
+
+  await dialog.getByLabel('Business name').fill('E2E English number');
+  await dialog.getByLabel('Niche').selectOption({ index: 1 });
+  await dialog.getByLabel('City / neighborhood').fill('Xaxim, Curitiba/PR');
+  await dialog.getByLabel('Maps reviews').fill('1,250');
+  await dialog.getByRole('button', { name: 'Create lead' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('not in the Brazilian number format');
 });
 
 test('the login and the public pages follow the cookie without a session', async ({

@@ -18,7 +18,7 @@ const I18nContext = createContext<I18n | null>(null);
 /**
  * Supported locale in the cookie, if any.
  */
-const cookieLocale = (): Locale | undefined => {
+export const cookieLocale = (): Locale | undefined => {
   const value = document.cookie
     .split('; ')
     .find((c) => c.startsWith(`${LOCALE_COOKIE}=`))
@@ -29,9 +29,9 @@ const cookieLocale = (): Locale | undefined => {
 
 /**
  * Language of the client tree. It hydrates with the locale the server rendered
- * and follows it on every refresh. Both catalogs ship with the app, so the
- * language can change offline: the cached `/~offline` page may be in the
- * language of the day it was stored, and the cookie corrects it after mount.
+ * and follows it on every refresh. Both catalogs ship with the app: the cached
+ * `/~offline` page may be in the language of the day it was stored, and the
+ * cookie corrects it after mount, with no network.
  */
 export function I18nProvider({
   locale: serverLocale,
@@ -94,10 +94,14 @@ export const useFormat = (): Format => useI18n().format;
  * Help text of the fields typed in the Brazilian format whatever the language
  * (docs/DECISIONS.md "Runtime language"). In pt-BR they need none.
  */
-export function useInputHint(): { date?: string; money?: string } {
+export function useInputHint(): { date?: string; integer?: string; money?: string } {
   const { locale, m } = useI18n();
 
   return locale === DEFAULT_LOCALE
     ? {}
-    : { date: m.common.dateInputHint, money: m.common.moneyInputHint };
+    : {
+        date: m.common.dateInputHint,
+        integer: m.common.integerInputHint,
+        money: m.common.moneyInputHint,
+      };
 }

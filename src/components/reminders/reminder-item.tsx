@@ -366,7 +366,7 @@ export function ReminderItem({
                 {msg.channel === 'email' && msg.subject && (
                   <p>
                     <span className="text-text-muted">{m.calendar.message.subject}:</span>{' '}
-                    {msg.subject}
+                    <span lang="pt-BR">{msg.subject}</span>
                   </p>
                 )}
                 {msg.channel === 'email' && msg.bcc && (
@@ -374,7 +374,9 @@ export function ReminderItem({
                     <span className="text-text-muted">{m.calendar.message.bcc}:</span> {msg.bcc}
                   </p>
                 )}
-                <p className="whitespace-pre-wrap">{msg.body}</p>
+                <p className="whitespace-pre-wrap" lang="pt-BR">
+                  {msg.body}
+                </p>
               </div>
             )}
           </>

@@ -24,7 +24,8 @@ const ALLOWED: Array<{ file: string; reason: string; texts: RegExp }> = [
   {
     file: 'src/components/design-system/',
     reason: 'fictional business data of the samples',
-    texts: /Exemplo|Modelo|Clínicas odontológicas|Em negociação|Olá!|Ligar na segunda|Ligação de/,
+    texts:
+      /^(?:(?:Follow-up 1: |WhatsApp · )?(?:Clínica|Ateliê|Estúdio|Escritório|Oficina) (?:Exemplo(?: Um| Dois| Três)?|Modelo)|Clínicas odontológicas|Em negociação|Olá! Vi o site da clínica e tenho uma sugestão rápida\. Posso enviar\?|Ligação de apresentação registrada depois)$/,
   },
   {
     file: 'src/components/leads/create-lead-dialog.tsx',

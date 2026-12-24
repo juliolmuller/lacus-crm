@@ -18,7 +18,7 @@ export type TemplateValues = Partial<Record<TemplateVar, null | string | undefin
 
 /**
  * "Bom dia" until 11:59, "Boa tarde" until 17:59, "Boa noite" afterwards (São
- * Paulo Paulo).
+ * Paulo time).
  */
 export function greeting(now: Date): string {
   const h = Number(

@@ -106,9 +106,16 @@ export function LeadDataForm({ row, niches, regions, meta }: Props): React.JSX.E
               );
             case 'date':
             case 'datetime':
-              return <Field key={c.label} {...common} placeholder={m.leads.data.datePlaceholder} />;
+              return (
+                <Field
+                  key={c.label}
+                  {...common}
+                  placeholder={m.leads.data.datePlaceholder}
+                  help={hint.date}
+                />
+              );
             case 'int':
-              return <Field key={c.label} {...common} inputMode="numeric" />;
+              return <Field key={c.label} {...common} inputMode="numeric" help={hint.integer} />;
             case 'long':
               return <TextareaField key={c.label} {...common} className="sm:col-span-2" />;
             case 'money':

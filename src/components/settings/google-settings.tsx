@@ -13,6 +13,7 @@ import { useMessages } from '@/components/i18n/i18n-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { textOf } from '@/lib/i18n/text-of';
 
 interface Props {
   available: boolean;
@@ -31,7 +32,7 @@ export function GoogleSettings(p: Props): React.JSX.Element {
   const router = useRouter();
   const [pending, start] = useTransition();
   const connected = p.status === 'active' || p.status === 'needs_reauth';
-  const flash = p.flash && Object.hasOwn(t.flash, p.flash) ? t.flash[p.flash] : null;
+  const flash = p.flash ? textOf(t.flash, p.flash) : undefined;
 
   return (
     <div className="flex flex-col gap-4">

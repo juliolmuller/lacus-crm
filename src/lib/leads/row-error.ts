@@ -1,4 +1,5 @@
 import { type RowIssueCode, rowIssues } from '@/lib/i18n/messages/row-issues';
+import { textOf } from '@/lib/i18n/text-of';
 
 /**
  * One problem of a spreadsheet row or lead form, by stable code: the interface
@@ -40,14 +41,21 @@ export class RowError extends Error {
 export const issueOf = (e: unknown): RowIssue | undefined =>
   e instanceof RowError ? e.issue : undefined;
 
+/**
+ * Lead columns that store the id of a spreadsheet field.
+ */
+const FIELD_OF_ID: Record<string, string> = { nicheId: 'niche', regionId: 'place' };
+
 interface FieldNames {
   labels: { leadField: Record<string, string> };
 }
 
 /**
- * Name of a spreadsheet field (`COLUMNS` key) in the language of the catalog.
+ * Name of a spreadsheet field (`COLUMNS` key or lead column) in the language of
+ * the catalog.
  */
-export const leadFieldName = (m: FieldNames, key: string): string => m.labels.leadField[key] ?? key;
+export const leadFieldName = (m: FieldNames, key: string): string =>
+  textOf(m.labels.leadField, FIELD_OF_ID[key] ?? key) ?? key;
 
 /**
  * Text of an issue in the language of the catalog: "Field: problem".

@@ -1,4 +1,4 @@
-import { isValidElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +20,24 @@ const walk = (node: Node, path = ''): Array<[string, Exclude<Node, object>]> =>
 
 const pt = new Map(walk(catalogs['pt-BR'] as unknown as Node));
 const en = new Map(walk(catalogs.en as unknown as Node));
+
+// endonym, proper names and stored data quoted in a sentence
+const ALLOWED = /São Paulo|Português|Júlio|Müller|Sim\/Não|“Preparar diagnóstico”/g;
+const DIACRITICS = /[ãõçáéíóúâêôà]/i;
+
+const call = (message: unknown, n: number): unknown => {
+  const fn = message as Fn;
+  const args = Array.from({ length: fn.length }, () => n);
+
+  // a parameter is a number or a text: numbers first, then texts
+  try {
+    return fn(...args);
+  } catch {
+    return fn(...args.map(String));
+  }
+};
+const textOf = (out: unknown): string =>
+  typeof out === 'string' ? out : renderToStaticMarkup(out as ReactElement);
 
 describe('catalogs', () => {
   it('have the same keys', () => {
@@ -46,16 +64,7 @@ describe('catalogs', () => {
       else
         // 1 and 2 cover the singular and the plural
         for (const n of [1, 2]) {
-          const fn = v as unknown as Fn;
-          const args = Array.from({ length: fn.length }, () => n);
-          let out: unknown;
-
-          // a parameter is a number or a text: numbers first, then texts
-          try {
-            out = fn(...args);
-          } catch {
-            out = fn(...args.map(String));
-          }
+          const out = call(v, n);
 
           expect((typeof out === 'string' && out.trim() !== '') || isValidElement(out), k).toBe(
             true,
@@ -65,12 +74,16 @@ describe('catalogs', () => {
   });
 
   it('English text carries no Portuguese diacritics', () => {
-    // endonym, proper names and stored data quoted in a sentence
-    const allowed = /São Paulo|Português|Júlio|“Preparar diagnóstico”/g;
-
     for (const [k, v] of en)
-      if (typeof v === 'string')
-        expect(v.replaceAll(allowed, ''), k).not.toMatch(/[ãõçáéíóúâêôà]/i);
+      for (const text of typeof v === 'string' ? [v] : [1, 2].map((n) => textOf(call(v, n))))
+        expect(text.replaceAll(ALLOWED, ''), k).not.toMatch(DIACRITICS);
+  });
+
+  it('writes counts in the format of the language', () => {
+    expect(catalogs['pt-BR'].leadImport.created(1500)).toBe('Criar: 1.500');
+    expect(catalogs.en.leadImport.created(1500)).toBe('Create: 1,500');
+    expect(catalogs['pt-BR'].settings.score.recalculated(1)).toBe('1 lead recalculado');
+    expect(catalogs['pt-BR'].settings.score.recalculated(1500)).toBe('1.500 leads recalculados');
   });
 });
 
@@ -92,6 +105,7 @@ describe('long public pages', () => {
       expect(count(en, tag), tag).toBe(count(pt, tag));
     expect(links(en)).toEqual(links(pt));
     expect(en.includes('HOJE')).toBe(pt.includes('HOJE'));
+    expect(en.replaceAll(ALLOWED, '')).not.toMatch(DIACRITICS);
     expect(page.en.title).not.toBe(page['pt-BR'].title);
     expect(page.en.description).not.toBe(page['pt-BR'].description);
   });

@@ -39,12 +39,12 @@ describe('dates', () => {
   });
 
   it('formats calendar days without time zone drift', () => {
-    expect(pt.day('2026-01-01')).toBe('01/01/2026');
-    expect(en.day('2026-01-01')).toBe('01/01/2026');
-    expect(pt.day('2026-12-03')).toBe('03/12/2026');
-    expect(en.day('2026-12-03')).toBe('12/03/2026');
     expect(pt.dayMonth('2026-12-03')).toBe('03/12');
     expect(en.dayMonth('2026-12-03')).toBe('12/03');
+  });
+
+  it('keeps the year of a day before the year 100', () => {
+    expect(pt.dayLong('0099-01-01')).toBe('1 de janeiro de 99');
   });
 
   it('resumeDate omits the year only when it is the current one', () => {
@@ -86,20 +86,6 @@ describe('calendar days in words', () => {
     expect(en.weekday('2026-11-19')).toBe('Thu, 11/19/2026');
     expect(pt.dayLong('2026-11-21')).toBe('21 de novembro de 2026');
     expect(en.dayLong('2026-11-21')).toBe('November 21, 2026');
-  });
-});
-
-describe('relative', () => {
-  const now = new Date('2026-12-19T12:00:00Z');
-  const at = (minutes: number): Date => new Date(now.getTime() + minutes * 60_000);
-
-  it('picks the largest unit that fits, in the language of the UI', () => {
-    expect(pt.relative(at(-5), now)).toBe('há 5 minutos');
-    expect(en.relative(at(-5), now)).toBe('5 minutes ago');
-    expect(pt.relative(at(180), now)).toBe('em 3 horas');
-    expect(en.relative(at(180), now)).toBe('in 3 hours');
-    expect(pt.relative(at(-60 * 24), now)).toBe('ontem');
-    expect(en.relative(at(-60 * 24), now)).toBe('yesterday');
   });
 });
 

@@ -18,10 +18,6 @@ export interface Format {
    */
   dateTimeShort: (d: Date) => string;
   /**
-   * Calendar day "YYYY-MM-DD" as "19/11/2026" (no time zone involved).
-   */
-  day: (ymd: string) => string;
-  /**
    * Calendar day "YYYY-MM-DD" in words: "19 de novembro de 2026".
    */
   dayLong: (ymd: string) => string;
@@ -43,10 +39,6 @@ export interface Format {
    */
   rating: (v: number | string) => string;
   /**
-   * "há 5 minutos", "ontem", "em 3 horas".
-   */
-  relative: (d: Date, now: Date) => string;
-  /**
    * Resume date "YYYY-MM-DD" without the year when it is the year of `today`.
    */
   resumeDate: (ymd: string, today: string) => string;
@@ -66,11 +58,7 @@ const plainSpaces = (s: string): string => s.replaceAll('\u202F', ' ');
 /**
  * Noon UTC of a calendar day: formatted in UTC, it never drifts to another day.
  */
-const utcNoon = (ymd: string): Date => {
-  const [y, m, d] = ymd.split('-').map(Number) as [number, number, number];
-
-  return new Date(Date.UTC(y, m - 1, d, 12));
-};
+const utcNoon = (ymd: string): Date => new Date(`${ymd}T12:00:00Z`);
 
 /**
  * Every display format of the interface, in one language. The currency is
@@ -95,14 +83,12 @@ function buildFormat(locale: Locale): Format {
   const dayMonth = dates({ ...dayMonthOpts, timeZone: 'UTC' });
   const weekday = dates({ ...dayOpts, weekday: 'short', timeZone: 'UTC' });
   const currency = new Intl.NumberFormat(intl, { style: 'currency', currency: 'BRL' });
-  const rel = new Intl.RelativeTimeFormat(intl, { numeric: 'auto' });
 
   return {
     date,
     time,
     dateTime: (d) => `${date(d)}, ${time(d)}`,
     dateTimeShort: (d) => `${dayMonthAt(d)} ${time(d)}`,
-    day: (ymd) => day(utcNoon(ymd)),
     dayMonth: (ymd) => dayMonth(utcNoon(ymd)),
     dayLong: (ymd) => dayLong(utcNoon(ymd)),
     weekday: (ymd) => weekday(utcNoon(ymd)),
@@ -113,17 +99,6 @@ function buildFormat(locale: Locale): Format {
       Number(v).toLocaleString(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     money: (v) => (v === null || v === undefined || v === '' ? '—' : currency.format(Number(v))),
     percent: (rate) => (rate === null ? '—' : `${Math.round(rate * 100)}%`),
-    relative: (d, now): string => {
-      const minutes = Math.round((d.getTime() - now.getTime()) / 60_000);
-
-      if (Math.abs(minutes) < 60) return rel.format(minutes, 'minute');
-
-      const hours = Math.round(minutes / 60);
-
-      return Math.abs(hours) < 24
-        ? rel.format(hours, 'hour')
-        : rel.format(Math.round(hours / 24), 'day');
-    },
   };
 }
 

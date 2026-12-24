@@ -4,7 +4,7 @@ import { Rows2, Rows3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useMessages } from '@/components/i18n/i18n-provider';
-import { cn } from '@/lib/utils';
+import { Segmented } from '@/components/ui/segmented';
 
 type Density = 'comfortable' | 'compact';
 const options = [
@@ -41,27 +41,19 @@ export function DensitySelector(): React.JSX.Element {
   };
 
   return (
-    <div
-      role="radiogroup"
-      aria-label={m.common.density.label}
-      className="inline-flex rounded-md border border-border-strong bg-surface-3 p-0.5"
-    >
-      {options.map(({ value, Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={density === value}
-          onClick={() => choose(value)}
-          className={cn(
-            'flex min-h-9 items-center gap-1.5 rounded-sm px-2.5 text-label transition-colors duration-(--duration-fast)',
-            density === value ? 'bg-primary text-primary-fg' : 'text-text-muted hover:text-text',
-          )}
-        >
-          <Icon className="size-4" aria-hidden />
-          {m.common.density[value]}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label={m.common.density.label}
+      value={density}
+      options={options.map(({ value, Icon }) => ({
+        value,
+        content: (
+          <>
+            <Icon className="size-4" aria-hidden />
+            {m.common.density[value]}
+          </>
+        ),
+      }))}
+      onChange={choose}
+    />
   );
 }

@@ -30,6 +30,7 @@ import {
 import { useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { bareControl } from '@/components/ui/field';
+import { sortableAccessibility } from '@/components/ui/sortable-accessibility';
 import { stageColors } from '@/lib/funnel/status-sync';
 import { contactStatuses } from '@/lib/leads/labels';
 import { cn } from '@/lib/utils';
@@ -250,6 +251,7 @@ export function StageSettings({ stages }: { stages: StageRow[] }): React.JSX.Ele
         id="etapas"
         sensors={sensors}
         collisionDetection={closestCenter}
+        accessibility={sortableAccessibility(m.common.sortable, rows)}
         onDragEnd={onDragEnd}
       >
         <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>

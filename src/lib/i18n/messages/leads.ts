@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Leads list, lead record (drawer and page) and its quick actions. Field names
  * live in `labels.leadField`.
@@ -99,7 +101,7 @@ const ptBR = {
     doNotContact: 'Não contatar.',
     sections: 'Seções do lead',
     summary: 'Resumo',
-    interactions: (n: number) => `Interações (${n})`,
+    interactions: (n: number) => `Interações (${ptNumber(n)})`,
     deal: 'Negociação',
     reminders: 'Lembretes',
     data: 'Dados',
@@ -117,7 +119,8 @@ const ptBR = {
   },
   summary: {
     website: 'Site',
-    rating: (rating: string, reviews: number) => `${rating} (${reviews} avaliações)`,
+    rating: (rating: string, reviews: number) =>
+      `${rating} (${ptNumber(reviews)} ${reviews === 1 ? 'avaliação' : 'avaliações'})`,
     lastContact: 'Último contato',
     priority: 'Prioridade',
     proposalValue: 'Valor da proposta',
@@ -215,7 +218,7 @@ const en = {
     allNiches: 'All',
     region: 'Region',
     allRegions: 'All',
-    scoreBand: 'Score range',
+    scoreBand: 'Score band',
     allBands: 'All',
     bandHigh: (min) => `High (≥ ${min})`,
     bandMid: (min, max) => `Medium (${min}–${max})`,
@@ -240,7 +243,7 @@ const en = {
   },
   yes: 'Yes',
   no: 'No',
-  notInformed: 'Not informed',
+  notInformed: 'Not provided',
 
   create: {
     title: 'New lead',
@@ -273,7 +276,7 @@ const en = {
     doNotContact: 'Do not contact.',
     sections: 'Lead sections',
     summary: 'Summary',
-    interactions: (n) => `Interactions (${n})`,
+    interactions: (n) => `Interactions (${enNumber(n)})`,
     deal: 'Deal',
     reminders: 'Reminders',
     data: 'Details',
@@ -291,7 +294,8 @@ const en = {
   },
   summary: {
     website: 'Website',
-    rating: (rating, reviews) => `${rating} (${reviews} ${reviews === 1 ? 'review' : 'reviews'})`,
+    rating: (rating, reviews) =>
+      `${rating} (${enNumber(reviews)} ${reviews === 1 ? 'review' : 'reviews'})`,
     lastContact: 'Last contact',
     priority: 'Priority',
     proposalValue: 'Proposal value',
@@ -331,14 +335,14 @@ const en = {
     sessionSaved: 'Link saved',
     dnc: 'Do not contact',
     dncTitle: 'Mark as Do not contact',
-    dncHint: 'Cancels reminders, moves open deals to Lost and discards the lead.',
+    dncHint: 'Cancels reminders, moves open deals to Perdido (lost) and discards the lead.',
     dncDone: 'Lead marked as Do not contact',
     dncKind: 'Type',
     dncOptOut: 'Asked not to be contacted (opt-out)',
     dncOptOutHint: 'Goes to the suppression list: the routine will not add it again.',
     dncOther: 'Another reason',
     dncReason: 'Reason',
-    dncReasonPlaceholder: 'E.g.: Declined on WhatsApp on Nov 18',
+    dncReasonPlaceholder: 'E.g. Declined on WhatsApp on Nov 18',
     delete: 'Delete',
     deleteTitle: 'Delete lead',
     deleteHint:

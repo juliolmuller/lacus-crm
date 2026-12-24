@@ -17,10 +17,11 @@ const refuse = (code: RowIssueCode, ...params: string[]): LeadInput => ({
 
 /**
  * Lead form (field names = spreadsheet headers) → database values. The same
- * converters as the import: the screen and the CSV never diverge.
+ * converters as the import, so the screen and the CSV never diverge; numbers
+ * typed the English way are refused.
  */
 export async function prepareLeadInput(db: Db, row: Record<string, string>): Promise<LeadInput> {
-  const p = parseLeadRow(row);
+  const p = parseLeadRow(row, { typed: true });
 
   if (p.errors.length) return { ok: false, issues: p.issues };
 

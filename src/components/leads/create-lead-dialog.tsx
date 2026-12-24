@@ -5,10 +5,11 @@ import { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { createLeadAction } from '@/app/(app)/leads/actions';
-import { useMessages } from '@/components/i18n/i18n-provider';
+import { useInputHint, useMessages } from '@/components/i18n/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, SelectField } from '@/components/ui/field';
+import { textOf } from '@/lib/i18n/text-of';
 import { leadOrigins, originLabel, siteLabel, websiteStatuses } from '@/lib/leads/labels';
 
 interface Dup {
@@ -38,6 +39,7 @@ export function CreateLeadDialog({
   regions: string[];
 }): React.JSX.Element {
   const m = useMessages();
+  const hint = useInputHint();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -157,6 +159,7 @@ export function CreateLeadDialog({
             name="Nº de avaliações no Maps"
             label={m.leads.create.reviews}
             inputMode="numeric"
+            help={hint.integer}
           />
         </div>
         {error && (
@@ -176,7 +179,7 @@ export function CreateLeadDialog({
               >
                 <span>
                   <strong>{d.name}</strong> · {d.regionLabel} (
-                  {d.reasons.map((r) => m.labels.duplicateReason[r] ?? r).join(', ')})
+                  {d.reasons.map((r) => textOf(m.labels.duplicateReason, r) ?? r).join(', ')})
                 </span>
                 <Button
                   type="button"

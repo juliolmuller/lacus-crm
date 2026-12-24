@@ -34,11 +34,14 @@ const ptBR = {
     import: 'importação',
     prospecting: 'prospecção',
   },
+  /**
+   * Reasons `findDuplicates` returns (stable text, part of the API output).
+   */
   duplicateReason: {
     'place_id': 'place_id',
     'telefone': 'telefone',
     'nome + região': 'nome + região',
-  } as Record<string, string>,
+  },
 
   period: { '7': '7 dias', '30': '30 dias', '90': '90 dias', 'all': 'Tudo' },
   reminderSnooze: {
@@ -138,7 +141,7 @@ const en = {
     website: 'Website',
     instagram: 'Instagram',
     other: 'Other',
-    unknown: 'Not informed',
+    unknown: 'Not provided',
   },
   ticket: { high: 'High', medium: 'Medium', low: 'Low' },
   interaction: {
@@ -221,7 +224,7 @@ const en = {
     companySize: 'Company size (MEI, ME, EPP)',
     hasActiveAds: 'Active ads (Meta or Google)',
     instagramActive: 'Instagram up to date',
-    strongLocalCompetition: 'Strong local competition with website',
+    strongLocalCompetition: 'Local competition with a strong website',
     ticket: 'Niche ticket',
     score: 'Score (0 to 100)',
     contactStatus: 'Contact status',

@@ -6,6 +6,7 @@ import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
 import { WebAnalytics } from '@/components/analytics/web-analytics';
 import { I18nProvider } from '@/components/i18n/i18n-provider';
+import { LocaleSync } from '@/components/i18n/locale-sync';
 import { PwaProvider } from '@/components/pwa/pwa-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { analyticsEnabled } from '@/lib/analytics/before-send';
@@ -65,6 +66,7 @@ export default async function RootLayout({
       </head>
       <body>
         <I18nProvider locale={locale}>
+          <LocaleSync />
           <PwaProvider>
             <NuqsAdapter>{children}</NuqsAdapter>
           </PwaProvider>

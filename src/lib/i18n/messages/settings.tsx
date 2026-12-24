@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react';
 
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Settings screen, one block per section.
  */
@@ -30,11 +32,12 @@ const ptBR = {
     ticketPoints: 'Pontos por ticket do nicho (escala do peso)',
     ticket: { high: 'Ticket alto', medium: 'Ticket médio', low: 'Ticket baixo' },
     preview: (changed: number, total: number) =>
-      `${changed} de ${total} leads mudam de faixa com estes valores.`,
+      `${ptNumber(changed)} de ${ptNumber(total)} ${total === 1 ? 'lead' : 'leads'} ${changed === 1 ? 'muda' : 'mudam'} de faixa com estes valores.`,
     calculating: 'Calculando prévia…',
     saved: 'Pesos salvos. Clique em Recalcular para aplicar aos leads.',
     recalculate: 'Recalcular',
-    recalculated: (n: number) => `${n} lead(s) recalculado(s)`,
+    recalculated: (n: number) =>
+      `${ptNumber(n)} ${n === 1 ? 'lead recalculado' : 'leads recalculados'}`,
   },
 
   funnel: {
@@ -156,14 +159,14 @@ const ptBR = {
       error: 'Não foi possível concluir a conexão. Tente de novo.',
       preview: 'Disponível apenas em produção.',
       not_configured: 'Credenciais do Google ainda não configuradas (veja docs/GOOGLE.md).',
-    } as Record<string, string>,
+    },
     status: 'Status:',
     connected: 'Conectado',
     connectedAs: (email: string) => `Conectado (${email})`,
     needsReauth: 'Precisa reconectar',
     disconnected: 'Desconectado',
     summary: (pending: number, errors: number) =>
-      `Calendário: Lacus CRM – Follow-ups · ${pending} ${pending === 1 ? 'pendente' : 'pendentes'} · ${errors} com erro`,
+      `Calendário: Lacus CRM – Follow-ups · ${ptNumber(pending)} ${pending === 1 ? 'pendente' : 'pendentes'} · ${ptNumber(errors)} com erro`,
     lastError: (raw: string) => `Último erro do Google: ${raw}`,
     productionOnly:
       'Disponível apenas em produção (a conexão com o Google usa endereços de retorno fixos).',
@@ -174,7 +177,7 @@ const ptBR = {
     reconnect: 'Reconectar',
     resync: 'Re-sincronizar tudo',
     resynced: (synced: number, deleted: number, errors: number) =>
-      `Re-sincronizado: ${synced} ${synced === 1 ? 'atualizado' : 'atualizados'}, ${deleted} ${deleted === 1 ? 'removido' : 'removidos'}, ${errors} ${errors === 1 ? 'erro' : 'erros'}.`,
+      `Re-sincronizado: ${ptNumber(synced)} ${synced === 1 ? 'atualizado' : 'atualizados'}, ${ptNumber(deleted)} ${deleted === 1 ? 'removido' : 'removidos'}, ${ptNumber(errors)} ${errors === 1 ? 'erro' : 'erros'}.`,
     disconnect: 'Desconectar',
     confirmDisconnect:
       'Desconectar o Google Calendar? Os eventos já criados continuam no seu calendário.',
@@ -256,7 +259,7 @@ const ptBR = {
     identifier: 'Identificador',
     phoneHash: 'telefone (hash)',
     nameHash: 'nome + região (hash)',
-    showing: (n: number) => `Mostrando as ${n} mais recentes.`,
+    showing: (n: number) => `Mostrando as ${ptNumber(n)} mais recentes.`,
     empty: 'Nenhum item na lista de supressão.',
   },
 
@@ -299,11 +302,12 @@ const en = {
     minReviews: 'Minimum reviews',
     ticketPoints: 'Points per niche ticket (on the weight scale)',
     ticket: { high: 'High ticket', medium: 'Medium ticket', low: 'Low ticket' },
-    preview: (changed, total) => `${changed} of ${total} leads change band with these values.`,
+    preview: (changed, total) =>
+      `${enNumber(changed)} of ${enNumber(total)} ${total === 1 ? 'lead' : 'leads'} ${changed === 1 ? 'changes' : 'change'} band with these values.`,
     calculating: 'Calculating preview…',
     saved: 'Weights saved. Click Recalculate to apply them to the leads.',
     recalculate: 'Recalculate',
-    recalculated: (n) => `${n} ${n === 1 ? 'lead' : 'leads'} recalculated`,
+    recalculated: (n) => `${enNumber(n)} ${n === 1 ? 'lead' : 'leads'} recalculated`,
   },
 
   funnel: {
@@ -346,7 +350,12 @@ const en = {
       deal_stage_entered: 'Entered a stage',
       interaction_logged: 'Interaction logged',
     },
-    offset: (days) => (days < 0 ? `${-days} b.d. before the date` : `+${days} b.d.`),
+    offset: (days) => {
+      const n = Math.abs(days);
+      const unit = n === 1 ? 'business day' : 'business days';
+
+      return days < 0 ? `${n} ${unit} before the date` : `+${n} ${unit}`;
+    },
     active: 'Active',
     inactive: 'Disabled',
     edit: 'Edit',
@@ -429,7 +438,7 @@ const en = {
     needsReauth: 'Needs reconnecting',
     disconnected: 'Disconnected',
     summary: (pending, errors) =>
-      `Calendar: Lacus CRM – Follow-ups · ${pending} pending · ${errors} failed`,
+      `Calendar: Lacus CRM – Follow-ups · ${enNumber(pending)} pending · ${enNumber(errors)} failed`,
     lastError: (raw) => `Last Google error: ${raw}`,
     productionOnly:
       'Available in production only (the Google connection uses fixed return addresses).',
@@ -440,7 +449,7 @@ const en = {
     reconnect: 'Reconnect',
     resync: 'Resync everything',
     resynced: (synced, deleted, errors) =>
-      `Resynced: ${synced} updated, ${deleted} removed, ${errors} ${errors === 1 ? 'error' : 'errors'}.`,
+      `Resynced: ${enNumber(synced)} updated, ${enNumber(deleted)} removed, ${enNumber(errors)} ${errors === 1 ? 'error' : 'errors'}.`,
     disconnect: 'Disconnect',
     confirmDisconnect:
       'Disconnect Google Calendar? The events already created stay in your calendar.',
@@ -448,7 +457,7 @@ const en = {
     minutesInvalid: 'Use whole minutes separated by commas',
     minutes: 'Calendar notifications (minutes before)',
     minutesHelp:
-      'E.g. 10, 0 notifies 10 minutes before and on time. Applies to new or updated events.',
+      'E.g. 10, 0 notifies 10 minutes before and at the event time. Applies to new or updated events.',
     saveMinutes: 'Save notifications',
     minutesSaved: 'Default reminders saved',
   },
@@ -522,7 +531,7 @@ const en = {
     identifier: 'Identifier',
     phoneHash: 'phone (hash)',
     nameHash: 'name + region (hash)',
-    showing: (n) => `Showing the ${n} most recent.`,
+    showing: (n) => `Showing the ${enNumber(n)} most recent.`,
     empty: 'No items in the suppression list.',
   },
 

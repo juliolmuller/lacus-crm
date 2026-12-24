@@ -15,7 +15,8 @@ import {
   type ImportOptions,
   type ImportReport,
   inRollbackableTx,
-  issuesOf,
+  rowFailure,
+  type RowOutcome,
 } from './import';
 import { resolveNiche, resolveRegion, updateLead } from './leads';
 
@@ -62,7 +63,7 @@ const changedKeys = (cur: object, next: object): string[] =>
 
 /**
  * Niches: creates the missing ones and updates the fields that changed. Never
- * invents ticket nem abertura.
+ * invents a ticket or an opening.
  */
 export async function importNiches(
   db: Db,
@@ -276,11 +277,9 @@ export async function importTopLeads(
       const name = r['Lead'] ?? '';
       const done = (
         action: 'error' | 'unchanged' | 'update',
-        reason?: string,
-        changed?: string[],
-        issues?: RowIssue[],
+        rest: Pick<RowOutcome, 'changed' | 'errorKey' | 'issues' | 'reason'> = {},
       ): void => {
-        report.rows.push({ line, name, action, reason, changed, issues });
+        report.rows.push({ line, name, action, ...rest });
 
         if (action === 'update') report.updated++;
         else if (action === 'unchanged') report.unchanged++;
@@ -325,10 +324,10 @@ export async function importTopLeads(
             evidence,
           });
 
-        if (changed.length || report.deals > before) done('update', undefined, changed);
+        if (changed.length || report.deals > before) done('update', { changed });
         else done('unchanged');
       } catch (e) {
-        done('error', (e as Error).message, undefined, issuesOf(e));
+        done('error', rowFailure(e));
       }
     }
   });

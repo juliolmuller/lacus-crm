@@ -190,7 +190,7 @@ export function autoMapHeaders(csvHeaders: string[]): Record<string, null | stri
 
 /**
  * Applies the mapping: returns the row with the canonical headers (only the
- * mapeados).
+ * mapped ones).
  */
 export function applyMapping(
   row: Record<string, string>,
@@ -258,6 +258,18 @@ export function parseNumber(raw: string): number {
   return n;
 }
 
+/**
+ * Number typed in a form. "1,500.00" and "1,500" are how English writes
+ * thousands: the Brazilian format would read 1.5, so they are refused.
+ */
+export function parseTypedNumber(raw: string): number {
+  const v = raw.replace(/R\$|\s/g, '');
+
+  if (/,.*\./.test(v) || /^-?\d{1,3}(?:,\d{3})+$/.test(v)) throw new RowError('englishNumber', raw);
+
+  return parseNumber(raw);
+}
+
 const SITE_BY_LABEL = new Map<string, WebsiteStatus>([
   ...websiteStatuses.map((s) => [normalizeName(siteLabel[s]), s] as const),
   ['', 'unknown'],
@@ -309,9 +321,14 @@ export interface ParsedRow {
 
 /**
  * Converts a row with canonical headers. A missing field is left out; an empty
- * one becomes null/false.
+ * one becomes null/false. `typed`: the row comes from a form, not from a
+ * spreadsheet.
  */
-export function parseLeadRow(row: Record<string, string>): ParsedRow {
+export function parseLeadRow(
+  row: Record<string, string>,
+  { typed = false }: { typed?: boolean } = {},
+): ParsedRow {
+  const toNumber = typed ? parseTypedNumber : parseNumber;
   const out: ParsedRow = { values: {}, errors: [], issues: [] };
   for (const col of COLUMNS) {
     if (!(col.label in row)) continue;
@@ -350,14 +367,14 @@ export function parseLeadRow(row: Record<string, string>): ParsedRow {
 
           break;
         case 'int':
-          v[col.key] = raw ? Math.round(parseNumber(raw)) : null;
+          v[col.key] = raw ? Math.round(toNumber(raw)) : null;
           break;
         case 'long':
         case 'text':
           v[col.key] = raw || null;
           break;
         case 'money':
-          v[col.key] = raw ? parseNumber(raw).toFixed(2) : null;
+          v[col.key] = raw ? toNumber(raw).toFixed(2) : null;
           break;
         case 'niche':
           out.nicheName = raw;

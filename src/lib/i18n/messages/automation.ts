@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Automation screen: prospecting queue and API usage.
  */
@@ -60,7 +62,7 @@ const ptBR = {
      * Follows the number of requests: "12 / 30 requisições hoje · restam 18".
      */
     today: (budget: number, remaining: number) =>
-      `/ ${budget} requisições hoje · restam ${remaining}`,
+      `/ ${ptNumber(budget)} requisições hoje · restam ${ptNumber(remaining)}`,
     progress: 'Requisições de hoje',
     last30: 'Últimos 30 dias',
     day: 'Dia',
@@ -102,7 +104,7 @@ const en = {
     notes: 'Notes',
     lease: 'Lease',
   },
-  draggable: 'sortable queue item',
+  draggable: 'reorderable queue item',
   reorder: (item) => `Reorder ${item}`,
   leaseActive: (time) => `In progress until ${time}`,
   leaseExpired: 'Lease expired',
@@ -125,7 +127,8 @@ const en = {
 
   usage: {
     title: 'API usage',
-    today: (budget, remaining) => `/ ${budget} requests today · ${remaining} left`,
+    today: (budget, remaining) =>
+      `/ ${enNumber(budget)} requests today · ${enNumber(remaining)} left`,
     progress: 'Requests today',
     last30: 'Last 30 days',
     day: 'Day',

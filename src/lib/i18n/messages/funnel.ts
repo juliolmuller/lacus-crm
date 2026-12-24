@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Funnel board, deal page and stage settings. Stage names and loss reasons are
  * data: they are never translated.
@@ -15,12 +17,13 @@ const ptBR = {
     emptyHint: 'Abra um lead em Leads e use “Criar negociação” para começar o funil.',
     stages: 'Etapas',
     showSnoozed: 'Mostrar adiadas',
-    column: (stage: string, n: number) => `${stage}, ${n} negociações`,
+    column: (stage: string, n: number) =>
+      `${stage}, ${ptNumber(n)} ${n === 1 ? 'negociação' : 'negociações'}`,
     cards: (stage: string) => `Cartões de ${stage}`,
     columnEmpty: 'Nenhuma negociação',
     dropToClose: 'Solte aqui para encerrar',
     showingLatest: (shown: number, total: number) =>
-      `Mostrando as ${shown} mais recentes de ${total}`,
+      `Mostrando as ${ptNumber(shown)} mais recentes de ${ptNumber(total)}`,
     moveFailed: 'Sem conexão. A negociação voltou ao lugar.',
     statusFailed: 'Sem conexão. O status do lead não mudou.',
     moved: (lead: string, stage: string) => `${lead}: movida para ${stage}`,
@@ -33,7 +36,7 @@ const ptBR = {
     card: 'cartão',
     outside: 'fora das colunas',
     where: (stage: string, position: number, total: number) =>
-      `coluna ${stage}, posição ${position} de ${total}`,
+      `coluna ${stage}, posição ${ptNumber(position)} de ${ptNumber(total)}`,
     start: (card: string, where: string) => `Pegou o cartão ${card}, na ${where}.`,
     over: (card: string, where: string) => `Cartão ${card} sobre a ${where}.`,
     dropped: (card: string, where: string) => `Cartão ${card} solto na ${where}.`,
@@ -180,7 +183,7 @@ const ptBR = {
     archived: 'Etapa arquivada',
     wonStage: 'Etapa de Ganho.',
     lostStage: 'Etapa de Perdido.',
-    deals: (n: number) => `${n} ${n === 1 ? 'negociação' : 'negociações'}`,
+    deals: (n: number) => `${ptNumber(n)} ${n === 1 ? 'negociação' : 'negociações'}`,
     archivedNote: 'arquivada (some do quadro)',
     created: 'Etapa criada antes de Ganho',
     newStage: 'Nova etapa',
@@ -202,11 +205,12 @@ const en = {
     emptyHint: 'Open a lead in Leads and use “Create deal” to start the pipeline.',
     stages: 'Stages',
     showSnoozed: 'Show snoozed',
-    column: (stage, n) => `${stage}, ${n} ${n === 1 ? 'deal' : 'deals'}`,
+    column: (stage, n) => `${stage}, ${enNumber(n)} ${n === 1 ? 'deal' : 'deals'}`,
     cards: (stage) => `Cards in ${stage}`,
     columnEmpty: 'No deals',
     dropToClose: 'Drop here to close',
-    showingLatest: (shown, total) => `Showing the ${shown} most recent of ${total}`,
+    showingLatest: (shown, total) =>
+      `Showing the ${enNumber(shown)} most recent of ${enNumber(total)}`,
     moveFailed: 'No connection. The deal went back to its place.',
     statusFailed: 'No connection. The lead status did not change.',
     moved: (lead, stage) => `${lead}: moved to ${stage}`,
@@ -218,7 +222,8 @@ const en = {
       'To move the card, press space. Use the arrow keys to change its position or column, space to drop it and Esc to cancel. Enter opens the details.',
     card: 'card',
     outside: 'outside the columns',
-    where: (stage, position, total) => `column ${stage}, position ${position} of ${total}`,
+    where: (stage, position, total) =>
+      `column ${stage}, position ${enNumber(position)} of ${enNumber(total)}`,
     start: (card, where) => `Picked up card ${card}, in ${where}.`,
     over: (card, where) => `Card ${card} is over ${where}.`,
     dropped: (card, where) => `Card ${card} dropped in ${where}.`,
@@ -261,7 +266,7 @@ const en = {
     change: 'Change date',
     changeTitle: 'Change the resume date',
     save: 'Save date',
-    help: 'The open reminders of this deal will move to the new date, keeping the distance between them.',
+    help: 'The open reminders of this deal will move to the new date, keeping the spacing between them.',
     presets: 'Quick choices',
     resumeOn: 'Resume date',
     done: (date, moved) =>
@@ -365,11 +370,11 @@ const en = {
     archived: 'Stage archived',
     wonStage: 'Won stage.',
     lostStage: 'Lost stage.',
-    deals: (n) => `${n} ${n === 1 ? 'deal' : 'deals'}`,
+    deals: (n) => `${enNumber(n)} ${n === 1 ? 'deal' : 'deals'}`,
     archivedNote: 'archived (hidden from the board)',
-    created: 'Stage created before Won',
+    created: 'Stage created before Ganho (won)',
     newStage: 'New stage',
-    placeholder: 'E.g.: Proposal sent',
+    placeholder: 'E.g. Proposal sent',
     add: 'Add stage',
   },
 } satisfies typeof ptBR;

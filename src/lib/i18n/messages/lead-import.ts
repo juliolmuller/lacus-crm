@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * CSV import wizard and the errors of its routes. The problems of each row are
  * in `rowIssues`.
@@ -21,7 +23,8 @@ const ptBR = {
 
   mapping: '2. Mapeamento',
   mappingHint: 'Os cabeçalhos da planilha são reconhecidos sozinhos. Ajuste o que não bateu.',
-  missingColumns: (n: number) => `Sem coluna no arquivo: ${n} campos (ficam como estão).`,
+  missingColumns: (n: number) =>
+    `Sem coluna no arquivo: ${n} ${n === 1 ? 'campo (fica como está)' : 'campos (ficam como estão)'}.`,
   column: (header: string) => `Coluna "${header}"`,
   ignore: 'Ignorar',
   origin: 'Origem dos leads novos',
@@ -38,16 +41,17 @@ const ptBR = {
 
   preview: 'Prévia',
   result: 'Resultado',
-  created: (n: number) => `Criar: ${n}`,
-  updated: (n: number) => `Atualizar: ${n}`,
-  unchanged: (n: number) => `Sem mudança: ${n}`,
-  skipped: (n: number) => `Ignorar: ${n}`,
-  errors: (n: number) => `Erros: ${n}`,
-  deals: (n: number) => `Negociações: ${n}`,
-  interactions: (n: number) => `Interações: ${n}`,
+  created: (n: number) => `Criar: ${ptNumber(n)}`,
+  updated: (n: number) => `Atualizar: ${ptNumber(n)}`,
+  unchanged: (n: number) => `Sem mudança: ${ptNumber(n)}`,
+  skipped: (n: number) => `Ignorar: ${ptNumber(n)}`,
+  errors: (n: number) => `Erros: ${ptNumber(n)}`,
+  deals: (n: number) => `Negociações: ${ptNumber(n)}`,
+  interactions: (n: number) => `Interações: ${ptNumber(n)}`,
   scoreDivergences: (n: number, sample: string) =>
-    `Score diferente da planilha em ${n} leads (o CRM recalcula): ${sample}`,
-  ticketMismatches: (n: number) => `Ticket diferente do nicho em ${n} leads.`,
+    `Score diferente da planilha em ${ptNumber(n)} ${n === 1 ? 'lead' : 'leads'} (o CRM recalcula): ${sample}`,
+  ticketMismatches: (n: number) =>
+    `Ticket diferente do nicho em ${ptNumber(n)} ${n === 1 ? 'lead' : 'leads'}.`,
   newRegions: (names: string) => `Regiões novas: ${names}.`,
   atLine: (line: number, text: string) => `linha ${line}: ${text}`,
   unexpected: (raw: string) => `Erro inesperado: ${raw}`,
@@ -109,16 +113,17 @@ const en = {
 
   preview: 'Preview',
   result: 'Result',
-  created: (n) => `Create: ${n}`,
-  updated: (n) => `Update: ${n}`,
-  unchanged: (n) => `No change: ${n}`,
-  skipped: (n) => `Skip: ${n}`,
-  errors: (n) => `Errors: ${n}`,
-  deals: (n) => `Deals: ${n}`,
-  interactions: (n) => `Interactions: ${n}`,
+  created: (n) => `Create: ${enNumber(n)}`,
+  updated: (n) => `Update: ${enNumber(n)}`,
+  unchanged: (n) => `No change: ${enNumber(n)}`,
+  skipped: (n) => `Skip: ${enNumber(n)}`,
+  errors: (n) => `Errors: ${enNumber(n)}`,
+  deals: (n) => `Deals: ${enNumber(n)}`,
+  interactions: (n) => `Interactions: ${enNumber(n)}`,
   scoreDivergences: (n, sample) =>
-    `Score different from the spreadsheet in ${n} ${n === 1 ? 'lead' : 'leads'} (the CRM recalculates it): ${sample}`,
-  ticketMismatches: (n) => `Ticket different from the niche in ${n} ${n === 1 ? 'lead' : 'leads'}.`,
+    `Score different from the spreadsheet in ${enNumber(n)} ${n === 1 ? 'lead' : 'leads'} (the CRM recalculates it): ${sample}`,
+  ticketMismatches: (n) =>
+    `Ticket different from the niche in ${enNumber(n)} ${n === 1 ? 'lead' : 'leads'}.`,
   newRegions: (names) => `New regions: ${names}.`,
   atLine: (line, text) => `line ${line}: ${text}`,
   unexpected: (raw) => `Unexpected error: ${raw}`,

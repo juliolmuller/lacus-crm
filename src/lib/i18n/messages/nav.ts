@@ -76,7 +76,7 @@ const en = {
     newLead: 'New lead',
   },
   keywords: {
-    calendar: ['reminders', 'today reminders', 'agenda'],
+    calendar: ["today's reminders", 'todays reminders', 'agenda'],
     automation: ['queue', 'routine', 'prospecting'],
   },
 

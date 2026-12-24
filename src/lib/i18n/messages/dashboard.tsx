@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react';
 
+import { enNumber, ptNumber } from '../number';
+
 /**
  * Home screen ("Resumo").
  */
@@ -24,9 +26,9 @@ const ptBR = {
   alerts: {
     label: 'Alertas',
     queueErrors: (n: number) =>
-      `${n} ${n === 1 ? 'item da fila de prospecção está' : 'itens da fila de prospecção estão'} com erro.`,
+      `${ptNumber(n)} ${n === 1 ? 'item da fila de prospecção está' : 'itens da fila de prospecção estão'} com erro.`,
     overBudget: (requests: number, budget: number) =>
-      `O uso da API de Places hoje (${requests}) passou do orçamento diário (${budget}).`,
+      `O uso da API de Places hoje (${ptNumber(requests)}) passou do orçamento diário (${ptNumber(budget)}).`,
     seeQueue: 'Ver fila',
   },
   kpis: {
@@ -39,11 +41,14 @@ const ptBR = {
     newLeads: 'Leads novos',
     contacted: 'Abordados',
     responseRate: 'Taxa de resposta',
-    responseHint: (replied: number, contacted: number) => `${replied} de ${contacted} abordados`,
+    responseHint: (replied: number, contacted: number) =>
+      `${ptNumber(replied)} de ${ptNumber(contacted)} abordados`,
     winRate: 'Taxa de ganho',
-    winHint: (won: number, lost: number) => `${won} ganhos · ${lost} perdidos`,
+    winHint: (won: number, lost: number) =>
+      `${ptNumber(won)} ${won === 1 ? 'ganho' : 'ganhos'} · ${ptNumber(lost)} ${lost === 1 ? 'perdido' : 'perdidos'}`,
     openValue: 'Valor em aberto',
-    openHint: (weighted: string, deals: number) => `Ponderado ${weighted} · ${deals} negociações`,
+    openHint: (weighted: string, deals: number) =>
+      `Ponderado ${weighted} · ${ptNumber(deals)} negociações`,
     avgScore: 'Score médio',
     avgScoreHint: 'novos e a abordar',
   },
@@ -55,8 +60,9 @@ const ptBR = {
     today: 'Hoje',
     next7: 'Próximos 7 dias',
     bandEmpty: 'Nada por aqui.',
-    seeBand: (n: number) => `Ver os ${n} desta faixa`,
-    seeResumes: (n: number) => `Ver no funil mais ${n} ${n === 1 ? 'retomada' : 'retomadas'}`,
+    seeBand: (n: number) => `Ver os ${ptNumber(n)} desta faixa`,
+    seeResumes: (n: number) =>
+      `Ver no funil mais ${ptNumber(n)} ${n === 1 ? 'retomada' : 'retomadas'}`,
   },
   resume: {
     title: 'Retomar negociação',
@@ -89,8 +95,8 @@ const ptBR = {
     ),
     overBudget: 'Acima do orçamento',
     progress: 'Requisições de hoje',
-    progressValue: (n: number, budget: number) => `${n} de ${budget}`,
-    savedToday: (n: number) => `${n} ${n === 1 ? 'lead gravado' : 'leads gravados'} hoje`,
+    progressValue: (n: number, budget: number) => `${ptNumber(n)} de ${ptNumber(budget)}`,
+    savedToday: (n: number) => `${ptNumber(n)} ${n === 1 ? 'lead gravado' : 'leads gravados'} hoje`,
     chart: 'Requisições por dia nos últimos 14 dias; a linha tracejada é o orçamento diário',
     chartNote: 'Últimos 14 dias (tracejado: orçamento diário)',
     queue: { pending: 'Pendentes', done: 'Feitas', error: 'Com erro', skipped: 'Puladas' },
@@ -151,9 +157,9 @@ const en = {
   alerts: {
     label: 'Alerts',
     queueErrors: (n) =>
-      `${n} ${n === 1 ? 'item in the prospecting queue has' : 'items in the prospecting queue have'} an error.`,
+      `${enNumber(n)} ${n === 1 ? 'item in the prospecting queue has' : 'items in the prospecting queue have'} an error.`,
     overBudget: (requests, budget) =>
-      `Today's Places API usage (${requests}) is over the daily budget (${budget}).`,
+      `Today's Places API usage (${enNumber(requests)}) is over the daily budget (${enNumber(budget)}).`,
     seeQueue: 'See queue',
   },
   kpis: {
@@ -166,12 +172,13 @@ const en = {
     newLeads: 'New leads',
     contacted: 'Contacted',
     responseRate: 'Reply rate',
-    responseHint: (replied, contacted) => `${replied} of ${contacted} contacted`,
+    responseHint: (replied, contacted) =>
+      `${enNumber(replied)} of ${enNumber(contacted)} contacted`,
     winRate: 'Win rate',
-    winHint: (won, lost) => `${won} won · ${lost} lost`,
+    winHint: (won, lost) => `${enNumber(won)} won · ${enNumber(lost)} lost`,
     openValue: 'Open value',
     openHint: (weighted, deals) =>
-      `Weighted ${weighted} · ${deals} ${deals === 1 ? 'deal' : 'deals'}`,
+      `Weighted ${weighted} · ${enNumber(deals)} ${deals === 1 ? 'deal' : 'deals'}`,
     avgScore: 'Average score',
     avgScoreHint: 'new and to contact',
   },
@@ -183,8 +190,9 @@ const en = {
     today: 'Today',
     next7: 'Next 7 days',
     bandEmpty: 'Nothing here.',
-    seeBand: (n) => `See all ${n} in this group`,
-    seeResumes: (n) => `See ${n} more ${n === 1 ? 'deal' : 'deals'} to resume in the pipeline`,
+    seeBand: (n) => `See all ${enNumber(n)} in this group`,
+    seeResumes: (n) =>
+      `See ${enNumber(n)} more ${n === 1 ? 'deal' : 'deals'} to resume in the pipeline`,
   },
   resume: {
     title: 'Resume deal',
@@ -217,8 +225,8 @@ const en = {
     ),
     overBudget: 'Over budget',
     progress: "Today's requests",
-    progressValue: (n, budget) => `${n} of ${budget}`,
-    savedToday: (n) => `${n} ${n === 1 ? 'lead' : 'leads'} saved today`,
+    progressValue: (n, budget) => `${enNumber(n)} of ${enNumber(budget)}`,
+    savedToday: (n) => `${enNumber(n)} ${n === 1 ? 'lead' : 'leads'} saved today`,
     chart: 'Requests per day over the last 14 days; the dashed line is the daily budget',
     chartNote: 'Last 14 days (dashed: daily budget)',
     queue: { pending: 'Pending', done: 'Done', error: 'Failed', skipped: 'Skipped' },

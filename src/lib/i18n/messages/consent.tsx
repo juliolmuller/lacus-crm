@@ -15,7 +15,7 @@ const ptBR = {
     write: 'Criar e alterar leads, interações, negociações e lembretes',
     prospecting: 'Usar a fila de prospecção e registrar o uso da API (rotina)',
     offline_access: 'Manter a conexão sem pedir login de novo',
-  } as Record<string, string>,
+  },
   failed: 'Não foi possível concluir. Volte ao aplicativo e tente de novo.',
   allow: 'Permitir',
   deny: 'Negar',

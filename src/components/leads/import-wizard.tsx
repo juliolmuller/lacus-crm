@@ -105,9 +105,11 @@ export function ImportWizard({
   const detailOf = (r: RowOutcome): string =>
     r.issues
       ? r.issues.map((i) => rowIssueText(m, i)).join('; ')
-      : r.reason
-        ? m.leadImport.unexpected(r.reason)
-        : (r.changed?.join(', ') ?? '');
+      : r.errorKey
+        ? m.errors[r.errorKey]
+        : r.reason
+          ? m.leadImport.unexpected(r.reason)
+          : (r.changed?.map((k) => leadFieldName(m, k)).join(', ') ?? '');
   const messageText = (message: string): string => {
     const issue = report?.issues?.find((i) => i.message === message);
 

@@ -30,7 +30,7 @@ export const websiteStatuses = Object.keys(siteLabel) as WebsiteStatus[];
 
 /**
  * Lead origin (SPEC 4.2): where the contact came from. Single source of the
- * labels (the i18n work, issue #9, translates from here). The order follows the
+ * pt-BR labels; the screen shows `m.labels.origin`. The order follows the
  * `lead_origin` enum. To add an option, see docs/DECISIONS.md ("Lead origin").
  */
 export const originLabel = {

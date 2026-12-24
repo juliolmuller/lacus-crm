@@ -95,6 +95,9 @@ for (const [route, heading, ready] of routes) {
 const publicRoutes: Array<[string, Names]> = [
   ['/login', { 'pt-BR': 'Entrar', 'en': 'Sign in' }],
   ['/~offline', { 'pt-BR': 'Você está offline', 'en': 'You are offline' }],
+  ['/about', same('Lacus CRM')],
+  ['/privacy', { 'pt-BR': 'Política de Privacidade', 'en': 'Privacy Policy' }],
+  ['/terms', { 'pt-BR': 'Termos de Uso', 'en': 'Terms of Use' }],
 ];
 
 for (const [route, heading] of publicRoutes) {

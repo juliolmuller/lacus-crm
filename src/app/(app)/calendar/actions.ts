@@ -102,8 +102,11 @@ export async function completeReminderAction(
     .object({ interaction: interaction.nullable(), decision: interactionDecision.optional() })
     .safeParse(input);
 
-  if (!uuid.safeParse(id).success || !p.success)
+  if (!uuid.safeParse(id).success)
     return { ok: false, error: (await getMessages()).validation.invalid };
+
+  if (!p.success)
+    return invalid(p.error, (v) => ({ 'interaction.summary:too_small': v.summarizeInteraction }));
 
   try {
     const { decision } = p.data;

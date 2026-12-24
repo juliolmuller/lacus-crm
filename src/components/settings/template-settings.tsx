@@ -70,6 +70,7 @@ function Preview({
       <p
         className="whitespace-pre-line rounded-md bg-surface-3 p-3 text-body"
         data-testid="template-preview"
+        lang={rendered.text ? 'pt-BR' : undefined}
       >
         {rendered.text || t.emptyPreview}
       </p>
