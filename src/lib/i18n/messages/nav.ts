@@ -1,3 +1,5 @@
+import { enNumber, ptNumber } from '../number';
+
 /**
  * App shell: navigation, command palette, Google notice and sign out.
  */
@@ -41,7 +43,7 @@ const ptBR = {
     needsReauth:
       'O Google Calendar precisa ser reconectado. Seus lembretes continuam salvos e sincronizam de novo depois.',
     unsynced: (n: number) =>
-      `${n} ${n === 1 ? 'lembrete não sincronizou' : 'lembretes não sincronizaram'} com o Google Calendar.`,
+      `${ptNumber(n)} ${n === 1 ? 'lembrete não sincronizou' : 'lembretes não sincronizaram'} com o Google Calendar.`,
     reconnect: 'Reconectar',
     details: 'Ver detalhes',
   },
@@ -84,7 +86,7 @@ const en = {
     needsReauth:
       'Google Calendar needs to be reconnected. Your reminders stay saved and will sync again afterwards.',
     unsynced: (n) =>
-      `${n} ${n === 1 ? 'reminder did not sync' : 'reminders did not sync'} with Google Calendar.`,
+      `${enNumber(n)} ${n === 1 ? 'reminder did not sync' : 'reminders did not sync'} with Google Calendar.`,
     reconnect: 'Reconnect',
     details: 'See details',
   },

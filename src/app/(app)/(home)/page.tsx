@@ -95,8 +95,12 @@ export default async function Page({
       <DashboardAlerts alerts={d.alerts} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6" data-testid="kpis">
-        <KpiCard label={m.dashboard.kpis.newLeads} value={k.newLeads} hint={when} />
-        <KpiCard label={m.dashboard.kpis.contacted} value={k.contacted} hint={when} />
+        <KpiCard label={m.dashboard.kpis.newLeads} value={format.number(k.newLeads)} hint={when} />
+        <KpiCard
+          label={m.dashboard.kpis.contacted}
+          value={format.number(k.contacted)}
+          hint={when}
+        />
         <KpiCard
           label={m.dashboard.kpis.responseRate}
           value={format.percent(k.responseRate.rate)}

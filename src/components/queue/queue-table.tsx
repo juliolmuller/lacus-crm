@@ -112,7 +112,7 @@ function Row({ r, a, canDrag }: { a: Actions; canDrag: boolean; r: QueueRow }): 
           >
             <GripVertical className="size-4" aria-hidden />
           </button>
-          <span className="tabular">{r.position}</span>
+          <span className="tabular">{format.number(r.position)}</span>
         </div>
       </td>
       <td className={cell}>{r.region}</td>
@@ -123,7 +123,9 @@ function Row({ r, a, canDrag }: { a: Actions; canDrag: boolean; r: QueueRow }): 
       <td className={cn(cell, 'tabular')}>
         {r.executedAt ? format.dateTime(new Date(r.executedAt)) : '—'}
       </td>
-      <td className={cn(cell, 'tabular')}>{r.status === 'pending' ? '—' : r.leadsAdded}</td>
+      <td className={cn(cell, 'tabular')}>
+        {r.status === 'pending' ? '—' : format.number(r.leadsAdded)}
+      </td>
       <td className={cell}>{r.notes ?? '—'}</td>
       <td className={cell}>
         {r.lease === 'active' && r.leaseUntil ? (

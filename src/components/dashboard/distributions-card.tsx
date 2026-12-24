@@ -1,11 +1,8 @@
-import { getMessages } from '@/lib/i18n/server';
+import { getFormat, getMessages } from '@/lib/i18n/server';
 import { type Distributions } from '@/lib/services/dashboard';
 
 import { type BarDatum, HBarChart } from './charts';
 import { Empty, Panel } from './panel';
-
-const bars = (rows: Array<{ count: number; fill?: string; name: string }>): BarDatum[] =>
-  rows.map((r) => ({ name: r.name, value: r.count, text: String(r.count), fill: r.fill }));
 
 function Block({
   title,
@@ -27,7 +24,14 @@ function Block({
  * chosen period.
  */
 export async function DistributionsCard({ d }: { d: Distributions }): Promise<React.JSX.Element> {
-  const m = await getMessages();
+  const [m, format] = await Promise.all([getMessages(), getFormat()]);
+  const bars = (rows: Array<{ count: number; fill?: string; name: string }>): BarDatum[] =>
+    rows.map((r) => ({
+      name: r.name,
+      value: r.count,
+      text: format.number(r.count),
+      fill: r.fill,
+    }));
   const total = d.score.high + d.score.mid + d.score.low;
   const { green, yellow } = d.score.thresholds;
 

@@ -90,7 +90,7 @@ const ptBR = {
     openQueue: 'Abrir fila',
     requestsToday: (n: ReactNode, budget: number) => (
       <>
-        {n} / {budget} requisições hoje
+        {n} / {ptNumber(budget)} requisições hoje
       </>
     ),
     overBudget: 'Acima do orçamento',
@@ -220,7 +220,7 @@ const en = {
     openQueue: 'Open queue',
     requestsToday: (n, budget) => (
       <>
-        {n} / {budget} requests today
+        {n} / {enNumber(budget)} requests today
       </>
     ),
     overBudget: 'Over budget',

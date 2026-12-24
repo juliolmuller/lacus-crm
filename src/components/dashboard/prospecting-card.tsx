@@ -34,7 +34,7 @@ export async function ProspectingCard({ p }: { p: Prospecting }): Promise<React.
           <p className="tabular text-body">
             {m.dashboard.prospecting.requestsToday(
               <span className={cn('text-section', p.overBudget && 'text-danger-text')}>
-                {p.requestsToday}
+                {format.number(p.requestsToday)}
               </span>,
               p.budget,
             )}
@@ -83,7 +83,7 @@ export async function ProspectingCard({ p }: { p: Prospecting }): Promise<React.
                 status === 'error' && p.queue.error > 0 && 'text-danger-text',
               )}
             >
-              {p.queue[status]}
+              {format.number(p.queue[status])}
             </dd>
             <dt className="text-label text-text-muted">{m.dashboard.prospecting.queue[status]}</dt>
           </div>

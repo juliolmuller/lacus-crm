@@ -85,6 +85,14 @@ describe('catalogs', () => {
     expect(catalogs.en.leadImport.created(1500)).toBe('Create: 1,500');
     expect(catalogs['pt-BR'].settings.score.recalculated(1)).toBe('1 lead recalculado');
     expect(catalogs['pt-BR'].settings.score.recalculated(1500)).toBe('1.500 leads recalculados');
+    expect(catalogs['pt-BR'].nav.google.unsynced(1500)).toMatch(/^1\.500 lembretes/);
+    expect(catalogs.en.nav.google.unsynced(1500)).toMatch(/^1,500 reminders/);
+    expect(textOf(catalogs['pt-BR'].dashboard.prospecting.requestsToday('1.250', 1500))).toBe(
+      '1.250 / 1.500 requisições hoje',
+    );
+    expect(textOf(catalogs.en.dashboard.prospecting.requestsToday('1,250', 1500))).toBe(
+      '1,250 / 1,500 requests today',
+    );
   });
 });
 

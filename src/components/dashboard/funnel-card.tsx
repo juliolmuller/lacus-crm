@@ -13,7 +13,7 @@ export async function FunnelCard({ stages }: { stages: Funnel }): Promise<React.
   const data: BarDatum[] = stages.map((s) => ({
     name: s.name,
     value: s.count,
-    text: `${s.count} · ${format.money(s.value)}`,
+    text: `${format.number(s.count)} · ${format.money(s.value)}`,
     fill: s.isWon ? 'var(--success)' : s.isLost ? 'var(--danger)' : undefined,
   }));
   const steps = stages.filter((s) => s.toNext);

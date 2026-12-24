@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { useMessages } from '@/components/i18n/i18n-provider';
+import { useFormat, useMessages } from '@/components/i18n/i18n-provider';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 
 export interface BarDatum {
@@ -192,6 +192,7 @@ export function Sparkline({
   label: string;
 }): React.JSX.Element {
   const m = useMessages();
+  const format = useFormat();
   const top = Math.max(budget, ...data.map((d) => d.requests), 1);
 
   return (
@@ -230,7 +231,7 @@ export function Sparkline({
       <DataTable
         caption={label}
         head={[m.dashboard.charts.day, m.dashboard.charts.requests]}
-        rows={data.map((d) => [d.name, String(d.requests)])}
+        rows={data.map((d) => [d.name, format.number(d.requests)])}
       />
     </figure>
   );

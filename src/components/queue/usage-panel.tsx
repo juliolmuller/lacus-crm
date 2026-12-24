@@ -36,7 +36,7 @@ export async function UsagePanel({
       <h2 className="text-section">{t.title}</h2>
       <p className="tabular text-body">
         <span className={cn('text-section', over && 'text-danger-text')}>
-          {today.requestsToday}
+          {format.number(today.requestsToday)}
         </span>{' '}
         {t.today(today.budget, today.remaining)}
       </p>
@@ -68,8 +68,8 @@ export async function UsagePanel({
           {[...byDay].map(([day, v]) => (
             <tr key={day} className="border-t border-border tabular">
               <td className="py-1">{format.dayMonth(day)}</td>
-              <td className="py-1 text-right">{v.requests}</td>
-              <td className="py-1 text-right">{v.leads}</td>
+              <td className="py-1 text-right">{format.number(v.requests)}</td>
+              <td className="py-1 text-right">{format.number(v.leads)}</td>
             </tr>
           ))}
           {!byDay.size && (
