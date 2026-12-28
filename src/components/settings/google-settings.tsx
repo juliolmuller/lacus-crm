@@ -136,9 +136,11 @@ export function GoogleSettings(p: Props): React.JSX.Element {
             .filter(Boolean)
             .map(Number);
 
-          if (mins.some((m) => !Number.isInteger(m) || m < 0)) toast.error(t.minutesInvalid);
+          if (mins.some((m) => !Number.isInteger(m) || m < 0)) {
+            toast.error(t.minutesInvalid);
 
-          return;
+            return;
+          }
 
           start(async () => {
             const r = await saveCalendarDefaultsAction(mins);
