@@ -1215,3 +1215,18 @@ _(Placement of the interaction trigger superseded by #148.)_
 - `loading.tsx` files that show text are Client Components: a server one would have to be async, and would suspend while it is itself the fallback.
 - The browser downloads both catalogs.
 - A new language needs an entry in `LOCALES`, a catalog per feature and an Intl locale; the types point to every place.
+
+## Author assignment on `pull_request` (28/12/2026)
+
+**Context.** Since 02/12/2026 GitHub blocks `pull_request_target` by default in public repositories, so `pr-author-assign.yml` ended as `startup_failure` on every run, with no jobs and no logs. The same workflow ran in 15 of Júlio's public repositories, in five slightly different versions.
+
+**Decision.**
+
+1. **Trigger**: `pull_request` with `opened`, `reopened` and `synchronize`. `synchronize` makes it run again on each push, so a pull request opened with a merge conflict (when `pull_request` workflows do not run) gets its assignee once the conflict is resolved. The action does nothing when someone is already assigned.
+2. **Forks are skipped**: the job runs only when `github.event.pull_request.head.repo.full_name == github.repository`. A fork pull request gets a read-only token on `pull_request`, so it would fail; those authors are assigned by hand.
+3. **One file in every repository**: `toshimaru/auto-author-assign` v3.1.1 pinned by commit SHA, on `ubuntu-26.04`, with only `pull-requests: write`.
+
+**Consequences.**
+
+- Pull requests from forks are no longer assigned automatically.
+- A change to this workflow goes to the 15 repositories with the same YAML.
